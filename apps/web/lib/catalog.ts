@@ -10,7 +10,11 @@ export type ItemId =
   | "swipe-action-row"
   | "morphing-action-button"
   | "spring-toggle"
-  | "rubber-band-refresh";
+  | "rubber-band-refresh"
+  | "tactile-keypad"
+  | "haptic-slider"
+  | "scrubbing-chart"
+  | "confetti-burst";
 
 export type CatalogItem = {
   id: ItemId;
@@ -165,6 +169,64 @@ export const ITEMS: CatalogItem[] = [
     ],
     rules: ["R1", "R3", "R4"],
     try: "목록 맨 위에서 아래로 끌어당겼다 놓아 보세요.",
+  },
+  {
+    id: "tactile-keypad",
+    kind: "motion",
+    name: "Tactile Keypad & PIN Input",
+    short: "PinInput",
+    desc: "키를 누르면 깊이감 있게 들어가고, PIN 점은 스프링으로 튀며 채워진다. 틀리면 점 줄이 흔들리며 비워진다. 보안 키패드(숫자 섞기)도 지원.",
+    file: "tactile_keypad.dart",
+    widget: "PinInput",
+    haptics: [
+      { at: "키 누름", type: "lightImpact" },
+      { at: "입력 완료", type: "heavyImpact" },
+      { at: "틀림", type: "mediumImpact" },
+    ],
+    rules: ["R1", "R3", "A1"],
+    try: "아무 숫자 6자리를 눌러 보세요. 정답은 123456 이에요.",
+  },
+  {
+    id: "haptic-slider",
+    kind: "motion",
+    name: "Haptic Slider & Stepper",
+    short: "HapticSlider",
+    desc: "눈금을 지날 때마다 딸깍(selectionClick), 끝에 닿으면 묵직하게(mediumImpact). 끄는 동안 가까운 눈금이 커지고 값 말풍선이 뜬다. 스테퍼는 숫자가 위아래로 굴러 바뀐다.",
+    file: "haptic_slider.dart",
+    widget: "HapticSlider",
+    haptics: [
+      { at: "눈금 통과", type: "selectionClick" },
+      { at: "끝 도달", type: "mediumImpact" },
+    ],
+    rules: ["R1", "R3", "R4", "A1"],
+    try: "슬라이더를 천천히 끌어 보고, 인원 수를 바꿔 보세요.",
+  },
+  {
+    id: "scrubbing-chart",
+    kind: "motion",
+    name: "Interactive Scrubbing Chart",
+    short: "ScrubChart",
+    desc: "차트를 문지르면 세로 가이드·점·툴팁이 따라오고, 위쪽 큰 숫자도 같이 바뀐다. 최고·최저점에선 더 또렷한 햅틱. 처음엔 선이 그려지며 나타난다.",
+    file: "scrubbing_chart.dart",
+    widget: "ScrubbingChart",
+    haptics: [
+      { at: "데이터 점 이동", type: "selectionClick" },
+      { at: "최고·최저점", type: "lightImpact" },
+    ],
+    rules: ["R1", "R3", "R5", "A1"],
+    try: "차트 위를 손가락으로 좌우로 문질러 보세요.",
+  },
+  {
+    id: "confetti-burst",
+    kind: "motion",
+    name: "Confetti & Particle Burst",
+    short: "Confetti",
+    desc: "목표 달성 순간 heavyImpact 와 함께 종이 조각이 중력·공기저항을 받아 흩어진다. 터치를 막지 않고, 애니메이션 줄이기 설정이면 햅틱만.",
+    file: "confetti_burst.dart",
+    widget: "ConfettiBurst",
+    haptics: [{ at: "축하", type: "heavyImpact" }],
+    rules: ["R1", "R3"],
+    try: "물 한 잔 마시기를 눌러 오늘 목표를 채워 보세요.",
   },
 ];
 

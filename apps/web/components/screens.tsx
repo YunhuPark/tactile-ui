@@ -14,6 +14,10 @@ import { MorphingButton } from "@/components/motions/morphing-button";
 import { RubberBandRefresh } from "@/components/motions/rubber-band-refresh";
 import { SpringToggle } from "@/components/motions/spring-toggle";
 import { SwipeActionRow } from "@/components/motions/swipe-action-row";
+import { Confetti, type ConfettiHandle } from "@/components/motions/confetti";
+import { HapticSlider, HapticStepper } from "@/components/motions/haptic-slider";
+import { ScrubbingChart } from "@/components/motions/scrubbing-chart";
+import { PinInput, type PinInputHandle } from "@/components/motions/tactile-keypad";
 
 const BG = "#F2F4F6";
 
@@ -545,6 +549,187 @@ function RefreshDemo() {
   );
 }
 
+/* ───────────── Phase 3 · 묶음 2 ───────────── */
+
+function KeypadDemo() {
+  const pin = useRef<PinInputHandle>(null);
+  const [ok, setOk] = useState(false);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col justify-end px-6 pb-10">
+        {ok ? (
+          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mb-auto mt-40 text-center">
+            <div className="text-[48px]">🔓</div>
+            <div className="mt-2 text-[20px] font-bold">잠금이 풀렸어요</div>
+            <button type="button" onClick={() => setOk(false)} className="mt-6 text-[14px] text-black/45 underline">
+              다시 해보기
+            </button>
+          </motion.div>
+        ) : (
+          <XRay label="PinInput">
+            <PinInput
+              ref={pin}
+              onCompleted={(code) =>
+                setTimeout(() => (code === "123456" ? setOk(true) : pin.current?.shake()), 250)
+              }
+            />
+          </XRay>
+        )}
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function SliderDemo() {
+  const [amount, setAmount] = useState(30000);
+  const [people, setPeople] = useState(2);
+  const each = Math.round(amount / people / 10) * 10;
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="flex-1 px-4 pb-10" style={{ background: BG }}>
+        <h1 className="px-1 pb-3 pt-3 text-[28px] font-bold tracking-tight">더치페이</h1>
+        <div className="rounded-[24px] bg-white p-5">
+          <div className="text-[14px] text-black/50">모은 금액</div>
+          <div className="mt-1 text-[28px] font-extrabold">{amount.toLocaleString()}원</div>
+          <XRay label="HapticSlider">
+            <HapticSlider
+              value={amount}
+              onChange={setAmount}
+              min={0}
+              max={100000}
+              step={5000}
+              label="모은 금액"
+              format={(v) => `${(v / 10000).toFixed(1)}만원`}
+            />
+          </XRay>
+        </div>
+        <div className="mt-3 flex items-center justify-between rounded-[24px] bg-white p-5">
+          <div>
+            <div className="text-[14px] text-black/50">인원</div>
+            <div className="text-[16px] font-semibold">{people}명</div>
+          </div>
+          <XRay label="HapticStepper">
+            <HapticStepper value={people} onChange={setPeople} min={1} max={8} label="인원" />
+          </XRay>
+        </div>
+        <div className="mt-3 rounded-[24px] bg-white p-5 text-center">
+          <div className="text-[14px] text-black/50">한 사람당</div>
+          <div className="mt-1 text-[32px] font-extrabold" style={{ color: "var(--brand)" }}>
+            {each.toLocaleString()}원
+          </div>
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const STEPS = [
+  { label: "월", value: 4200 },
+  { label: "화", value: 6100 },
+  { label: "수", value: 3000 },
+  { label: "목", value: 8800 },
+  { label: "금", value: 5000 },
+  { label: "토", value: 11200 },
+  { label: "일", value: 7400 },
+];
+
+function ChartDemo() {
+  const [i, setI] = useState<number | null>(null);
+  const shown = STEPS[i ?? STEPS.length - 1];
+  const avg = Math.round(STEPS.reduce((a, p) => a + p.value, 0) / STEPS.length);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex-1 px-5 pb-10">
+        <div className="pt-6 text-[15px] text-black/50">{i === null ? "오늘 걸음 수" : `${shown.label}요일 걸음 수`}</div>
+        <div className="mt-1 text-[36px] font-extrabold tabular-nums">
+          {shown.value.toLocaleString()}
+          <span className="ml-1 text-[18px] font-bold text-black/45">보</span>
+        </div>
+        <div className="mt-1 text-[14px] text-black/40">주간 평균 {avg.toLocaleString()}보</div>
+        <div className="mt-8">
+          <XRay label="ScrubbingChart">
+            <ScrubbingChart points={STEPS} label="주간 걸음 수" format={(v) => `${v.toLocaleString()}보`} onScrub={setI} />
+          </XRay>
+        </div>
+        <div className="mt-2 flex justify-between px-1 text-[12px] text-black/40">
+          {STEPS.map((p, k) => (
+            <span key={p.label} style={{ color: k === i ? "var(--brand)" : undefined, fontWeight: k === i ? 700 : undefined }}>
+              {p.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const GOAL = 8;
+
+function ConfettiDemo() {
+  const confetti = useRef<ConfettiHandle>(null);
+  const [cups, setCups] = useState(5);
+  const done = cups >= GOAL;
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col items-center px-6 pb-12" style={{ background: BG }}>
+        <div className="mt-16 text-[15px] text-black/50">오늘의 물 마시기</div>
+        <div className="mt-1 text-[40px] font-extrabold">
+          {Math.min(cups, GOAL)} <span className="text-black/30">/ {GOAL}잔</span>
+        </div>
+        <div className="mt-6 grid grid-cols-4 gap-3">
+          {Array.from({ length: GOAL }, (_, k) => (
+            <motion.div
+              key={k}
+              initial={false}
+              animate={{ scale: k < cups ? 1 : 0.9, opacity: k < cups ? 1 : 0.35 }}
+              className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-[26px]"
+            >
+              💧
+            </motion.div>
+          ))}
+        </div>
+        {done && (
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-6 text-[17px] font-bold" style={{ color: "var(--brand)" }}>
+            오늘 목표 달성! 🎉
+          </motion.div>
+        )}
+        <div className="flex-1" />
+        <div className="flex w-full gap-2">
+          {done ? (
+            <Press primary onClick={() => setCups(5)}>
+              다시 해보기
+            </Press>
+          ) : (
+            <Press
+              primary
+              onClick={() => {
+                const next = cups + 1;
+                setCups(next);
+                if (next === GOAL) confetti.current?.burst();
+              }}
+            >
+              물 한 잔 마시기
+            </Press>
+          )}
+        </div>
+      </div>
+      <XRay label="ConfettiBurst">
+        <Confetti ref={confetti} />
+      </XRay>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "rolling-counter": RollingDemo,
@@ -556,4 +741,8 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "morphing-action-button": MorphDemo,
   "spring-toggle": ToggleDemo,
   "rubber-band-refresh": RefreshDemo,
+  "tactile-keypad": KeypadDemo,
+  "haptic-slider": SliderDemo,
+  "scrubbing-chart": ChartDemo,
+  "confetti-burst": ConfettiDemo,
 };

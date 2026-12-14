@@ -180,6 +180,118 @@
       "codePath": {
         "flutter": "packages/skills/templates/flutter/rubber_band_refresh.dart"
       }
+    },
+    {
+      "motionId": "tactile-keypad",
+      "name": "Tactile Keypad & PIN Input",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 400,
+        "damping": 18
+      },
+      "hapticPattern": [
+        {
+          "at": "press",
+          "type": "lightImpact"
+        },
+        {
+          "at": "complete",
+          "type": "heavyImpact"
+        },
+        {
+          "at": "failure",
+          "type": "mediumImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/tactile_keypad.dart"
+      }
+    },
+    {
+      "motionId": "haptic-slider",
+      "name": "Haptic Slider & Stepper",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "tick",
+          "type": "selectionClick"
+        },
+        {
+          "at": "edge",
+          "type": "mediumImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/haptic_slider.dart"
+      }
+    },
+    {
+      "motionId": "scrubbing-chart",
+      "name": "Interactive Scrubbing Chart",
+      "category": "data",
+      "status": "beta",
+      "physics": {
+        "drawInMs": 900
+      },
+      "hapticPattern": [
+        {
+          "at": "point",
+          "type": "selectionClick"
+        },
+        {
+          "at": "extreme",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R5",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/scrubbing_chart.dart"
+      }
+    },
+    {
+      "motionId": "confetti-burst",
+      "name": "Confetti & Particle Burst",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "gravity": 1400,
+        "count": 90
+      },
+      "hapticPattern": [
+        {
+          "at": "complete",
+          "type": "heavyImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/confetti_burst.dart"
+      }
     }
   ],
   "kits": [

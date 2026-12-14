@@ -16,13 +16,13 @@ AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한
 | :--- | :--- |
 | `packages/skills/MOBILE_ANTI_SLOP.md` | 에이전트가 항상 지키는 5대 규칙 + SDK 버전 가드레일 |
 | `packages/skills/commands/` | `/tactile-audit`, `/tactile-polish`, `/tactile-flow` 스킬 |
-| `packages/skills/templates/flutter/` | 모션 9종 + Fintech & Wallet 키트 (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
+| `packages/skills/templates/flutter/` | 모션 13종 + Fintech & Wallet 키트 (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
 | `registry.json` / `registry.schema.json` | 모션 메타데이터와 기여 규격 (`motionId · category · physics · hapticPattern · codePath`) |
 | `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) |
 
-## 모션 9종
+## 모션 13종
 
-Rolling Counter · Slide to Act · Snapping Bottom Sheet · Collapsing Sliver Header · Hero Card · Swipeable Action Row · Morphing Action Button · Spring Toggle · Rubber-band Pull-to-Refresh
+Rolling Counter · Slide to Act · Snapping Bottom Sheet · Collapsing Sliver Header · Hero Card · Swipeable Action Row · Morphing Action Button · Spring Toggle · Rubber-band Pull-to-Refresh · Tactile Keypad · Haptic Slider & Stepper · Scrubbing Chart · Confetti Burst
 
 ## 웹 쇼케이스 실행
 
