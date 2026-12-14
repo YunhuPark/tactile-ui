@@ -9,6 +9,8 @@ npx tactile-ui init
 
 Flutter 프로젝트 루트에서 실행하세요. Node 22.12 이상이 필요합니다.
 
+**라이브 데모:** https://tactile-ui-gules.vercel.app — 모든 모션을 폰 화면에서 직접 만져 보고, AI Director로 앱 스펙을 만들 수 있습니다.
+
 ## 명령
 
 | 명령 | 하는 일 |
@@ -20,9 +22,9 @@ Flutter 프로젝트 루트에서 실행하세요. Node 22.12 이상이 필요�
 
 공통 옵션: `--dry-run`(미리 보기), `--cwd <dir>`, `init -y`(질문 없이 감지 결과로 설치), `init -a claude,cursor,codex`.
 
-## 모션 5종 + 키트
+## 모션 9종 + 키트
 
-`rolling-counter` · `slide-to-act` · `snapping-sheet` · `collapsing-sliver-header` · `hero-card`, 그리고 이를 조립한 `fintech-wallet` 키트.
+`rolling-counter` · `slide-to-act` · `snapping-sheet` · `collapsing-sliver-header` · `hero-card` · `swipe-action-row` · `morphing-action-button` · `spring-toggle` · `rubber-band-refresh`, 그리고 이를 조립한 `fintech-wallet` 키트.
 모든 모션은 스프링 물리와 햅틱 규칙(완료=heavy, 임계=medium, 스냅/탭=selection, 누름=light)을 따르고, `MediaQuery.disableAnimationsOf`를 존중합니다.
 
 Flutter 3.47+는 `material_ui`를 씁니다. `pubspec.yaml`에 `material_ui`가 없으면(3.24–3.46) import를 `package:flutter/material.dart`로 자동으로 바꿉니다.
