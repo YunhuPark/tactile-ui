@@ -621,6 +621,35 @@
       "codePath": {
         "flutter": "packages/skills/templates/flutter/delivery_status_kit.dart"
       }
+    },
+    {
+      "kitId": "local-market",
+      "name": "Local Commerce & Market Kit",
+      "persona": "bouncy",
+      "brandColor": "#FF6F0F",
+      "motions": [
+        "parallax-card",
+        "swipe-action-row",
+        "pinch-zoom",
+        "snapping-sheet"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/local_market_kit.dart"
+      }
+    },
+    {
+      "kitId": "health-habit",
+      "name": "Health & Habit Tracker Kit",
+      "persona": "fluid",
+      "brandColor": "#12B886",
+      "motions": [
+        "sticky-tab-sync",
+        "scrubbing-chart",
+        "spring-toggle"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/health_habit_kit.dart"
+      }
     }
   ]
 }

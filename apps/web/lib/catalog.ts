@@ -5,6 +5,8 @@ export type ItemId =
   | "secure-onboarding"
   | "social-discovery"
   | "delivery-status"
+  | "local-market"
+  | "health-habit"
   | "rolling-counter"
   | "slide-to-act"
   | "snapping-sheet"
@@ -115,6 +117,41 @@ export const ITEMS: CatalogItem[] = [
     rules: ["R1", "R2", "R3", "R4", "R5", "A1"],
     composed: ["morphing-action-button", "floating-pill", "snapping-sheet"],
     try: "[주문하기]를 누르고 위쪽 알약과 지도 속 라이더를 지켜보세요. 알약을 눌러 펼치거나, 시트를 끌어 지도를 넓혀 볼 수 있어요.",
+  },
+  {
+    id: "local-market",
+    kind: "kit",
+    name: "Local Commerce & Market Kit",
+    short: "동네 마켓",
+    desc: "동네 장터 배너가 스크롤에 시차를 두고 움직이고, 상품 행을 밀어 찜·채팅한다. 상세에서는 사진을 핀치로 확대하고, 옵션 시트를 위로 끌어 고른 뒤 구매. Bouncy & Playful 페르소나(400/18).",
+    file: "local_market_kit.dart",
+    widget: "LocalMarketApp",
+    haptics: [
+      { at: "찜·옵션 시트 열기", type: "lightImpact" },
+      { at: "옵션 고름·시트 스냅·확대 한계", type: "selectionClick" },
+      { at: "행 밀기 임계점·구매 실패", type: "mediumImpact" },
+      { at: "끝까지 밀어 찜·구매 완료", type: "heavyImpact" },
+    ],
+    rules: ["R1", "R2", "R3", "R4", "R5", "A1"],
+    composed: ["parallax-card", "swipe-action-row", "pinch-zoom", "snapping-sheet"],
+    try: "목록을 스크롤해 배너의 시차를 보고, 상품 행을 왼쪽으로 끝까지 밀어 찜해 보세요. 상품을 눌러 사진을 두 번 탭하고 [옵션 선택]으로 시트를 열어 보세요.",
+  },
+  {
+    id: "health-habit",
+    kind: "kit",
+    name: "Health & Habit Tracker Kit",
+    short: "건강·습관",
+    desc: "걸음·수면·습관 탭이 스크롤과 맞물리고, 주간 차트를 손가락으로 훑으면 그날 값이 크게 뜬다. 습관을 켤 때마다 완료율 링이 부드럽게 차오르고, 모두 채우면 크게 축하. Fluid & Editorial 페르소나(180/24).",
+    file: "health_habit_kit.dart",
+    widget: "HealthHabitApp",
+    haptics: [
+      { at: "탭 바뀜·차트 점 이동·토글", type: "selectionClick" },
+      { at: "차트 잡기", type: "lightImpact" },
+      { at: "오늘 습관 모두 완료", type: "heavyImpact" },
+    ],
+    rules: ["R1", "R3", "R4", "A1"],
+    composed: ["sticky-tab-sync", "scrubbing-chart", "spring-toggle"],
+    try: "걸음 차트를 좌우로 훑어 보고, [습관] 탭을 눌러 남은 습관을 모두 켜 보세요. 오른쪽 위 링이 차올라요.",
   },
   {
     id: "rolling-counter",
@@ -450,8 +487,6 @@ export const ITEMS: CatalogItem[] = [
 export const byId = (id: string) => ITEMS.find((i) => i.id === id);
 
 export const UPCOMING_KITS = [
-  "Local Commerce & Market",
-  "Health & Habit Tracker",
   "Media & Editorial Reader",
   "AI Assistant Workspace",
 ];
