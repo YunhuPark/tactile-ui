@@ -43,6 +43,18 @@
               "swiftui": { "type": "string" }
             },
             "minProperties": 1
+          },
+          "dependencies": {
+            "description": "템플릿이 import 하는 서드파티 패키지(프레임워크별). React Native 는 expo-haptics 가 기본이라 적지 않는다.",
+            "type": "object",
+            "properties": {
+              "react-native": {
+                "type": "array",
+                "items": { "enum": ["react-native-reanimated", "react-native-gesture-handler"] },
+                "uniqueItems": true
+              }
+            },
+            "additionalProperties": false
           }
         }
       }

@@ -6,3 +6,6 @@ jest.mock("expo-haptics", () => ({
   ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy", Soft: "soft", Rigid: "rigid" },
   NotificationFeedbackType: { Success: "success", Warning: "warning", Error: "error" },
 }));
+
+// Reanimated 4 의 공식 jest 설정 (공유 값·애니메이션 스타일을 JS 에서 바로 계산).
+require("react-native-reanimated").setUpTests();

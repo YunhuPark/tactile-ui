@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { antiSlop, commands, FRAMEWORK_LABEL, loadRegistry, registryRaw, templates, type Framework } from "./assets.js";
+import { antiSlop, BASE_DEPENDENCIES, commands, FRAMEWORK_LABEL, loadRegistry, registryRaw, templates, type Framework } from "./assets.js";
 import type { Agent, MaterialImport } from "./detect.js";
 
 export type FileOp = { path: string; content: string };
@@ -124,9 +124,11 @@ export function planInit(opts: { root: string; agents: Agent[]; materialImport: 
 export function resolveTemplates(
   ids: string[],
   fw: Framework = "flutter",
-): { files: string[]; unknown: string[]; unsupported: string[] } {
+): { files: string[]; unknown: string[]; unsupported: string[]; dependencies: string[] } {
   const reg = loadRegistry();
   const files = new Set<string>();
+  const deps = new Set<string>();
+  const depsOf = (id: string) => reg.motions.find((x) => x.motionId === id)?.dependencies?.[fw] ?? [];
   const unknown: string[] = [];
   const unsupported: string[] = [];
   const fileOf = (p?: string) => p?.split("/").pop();
@@ -137,8 +139,10 @@ export function resolveTemplates(
     const kit = reg.kits.find((k) => k.kitId === id);
     if (motion) {
       const f = motionFile(id);
-      if (f) files.add(f);
-      else unsupported.push(id);
+      if (f) {
+        files.add(f);
+        for (const d of depsOf(id)) deps.add(d);
+      } else unsupported.push(id);
     } else if (kit) {
       const f = fileOf(kit.codePath[fw]);
       const parts = kit.motions.map(motionFile);
@@ -148,20 +152,22 @@ export function resolveTemplates(
       }
       files.add(f);
       for (const p of parts) files.add(p!);
+      for (const m of kit.motions) for (const d of depsOf(m)) deps.add(d);
     } else unknown.push(id);
   }
-  return { files: [...files], unknown, unsupported };
+  if (files.size) for (const d of BASE_DEPENDENCIES[fw]) deps.add(d);
+  return { files: [...files], unknown, unsupported, dependencies: [...deps].sort() };
 }
 
 export function planAdd(opts: { ids: string[]; dir: string; materialImport: MaterialImport; framework?: Framework }) {
   const fw = opts.framework ?? "flutter";
-  const { files, unknown, unsupported } = resolveTemplates(opts.ids, fw);
+  const { files, unknown, unsupported, dependencies } = resolveTemplates(opts.ids, fw);
   const tpl = templates(fw);
   const ops: FileOp[] = files.map((f) => ({
     path: `${opts.dir.replace(/\/$/, "")}/${f}`,
     content: adaptTemplate(tpl[f], opts.materialImport, fw),
   }));
-  return { ops, unknown, unsupported };
+  return { ops, unknown, unsupported, dependencies };
 }
 
 export function applyOps(root: string, ops: FileOp[], dryRun: boolean): OpResult[] {

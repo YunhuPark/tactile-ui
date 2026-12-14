@@ -63,3 +63,22 @@ export function layout(el: ReactTestInstance, width: number, height: number) {
     fireEvent(el, "layout", { nativeEvent: { layout: { x: 0, y: 0, width, height } } });
   });
 }
+
+/**
+ * Reanimated 의 useAnimatedScrollHandler 는 onScroll 에 함수 대신 worklet 핸들러 객체를 넣는다.
+ * fireEvent.scroll 로는 닿지 않으므로 그 worklet 을 직접 부른다.
+ */
+export function scrollTo(el: ReactTestInstance, y: number) {
+  const h = el.props.onScroll as { workletEventHandler?: { worklet: (e: unknown) => void } } | undefined;
+  if (!h?.workletEventHandler) throw new Error("onScroll 에 Reanimated 스크롤 핸들러가 없습니다");
+  act(() => {
+    h.workletEventHandler!.worklet({
+      eventName: "onScroll",
+      contentOffset: { x: 0, y },
+      contentSize: { width: 375, height: 4000 },
+      layoutMeasurement: { width: 375, height: 800 },
+      contentInset: { top: 0, left: 0, bottom: 0, right: 0 },
+      zoomScale: 1,
+    });
+  });
+}

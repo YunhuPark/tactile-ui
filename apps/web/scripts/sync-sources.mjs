@@ -25,6 +25,9 @@ const templates = readDir(join(skills, "templates", "flutter"), ".dart");
 const rnTemplates = readDir(join(skills, "templates", "react-native"), ".tsx");
 // id → RN 파일명 (registry.json 이 단일 원본)
 const registry = JSON.parse(readFileSync(join(here, "..", "..", "..", "registry.json"), "utf8"));
+const rnDeps = Object.fromEntries(
+  registry.motions.filter((m) => m.dependencies?.["react-native"]).map((m) => [m.motionId, m.dependencies["react-native"]]),
+);
 const rnFiles = Object.fromEntries(
   [...registry.motions.map((m) => [m.motionId, m.codePath]), ...(registry.kits ?? []).map((k) => [k.kitId, k.codePath])]
     .filter(([, p]) => p?.["react-native"])
@@ -39,6 +42,7 @@ writeFileSync(
     `export const FLUTTER_TEMPLATES: Record<string, string> = ${JSON.stringify(templates, null, 2)};\n` +
     `export const RN_TEMPLATES: Record<string, string> = ${JSON.stringify(rnTemplates, null, 2)};\n` +
     `export const RN_FILES: Record<string, string> = ${JSON.stringify(rnFiles, null, 2)};\n` +
+    `export const RN_DEPS: Record<string, string[]> = ${JSON.stringify(rnDeps, null, 2)};\n` +
     `export const COMMANDS: Record<string, string> = ${JSON.stringify(commands, null, 2)};\n` +
     `export const ANTI_SLOP = ${JSON.stringify(antiSlop)};\n`,
 );

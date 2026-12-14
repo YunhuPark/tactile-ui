@@ -155,7 +155,7 @@ program
     const root = resolve(o.cwd);
     const project = detectProject(root);
     const fw = pickFramework(o.framework, project);
-    const { ops, unknown, unsupported } = planAdd({ ids, dir: o.dir ?? DEFAULT_DIR[fw], materialImport: project.materialImport, framework: fw });
+    const { ops, unknown, unsupported, dependencies } = planAdd({ ids, dir: o.dir ?? DEFAULT_DIR[fw], materialImport: project.materialImport, framework: fw });
     if (unknown.length) {
       console.error(c.red(`알 수 없는 id: ${unknown.join(", ")}  →  tactile-ui list 로 확인하세요.`));
       process.exit(1);
@@ -166,8 +166,13 @@ program
     }
     console.log();
     printResults(applyOps(root, ops, !!o.dryRun), !!o.dryRun);
-    if (fw === "react-native" && !project.hasExpoHaptics) {
-      console.log(c.yellow(`\n  ! 템플릿은 expo-haptics 를 씁니다. 아직 없다면: ${EXPO_HAPTICS_HINT}`));
+    const missing = dependencies.filter((d) => !project.packages.includes(d));
+    if (fw === "react-native" && missing.length) {
+      console.log(c.yellow(`\n  ! 이 템플릿에 필요한 패키지가 없습니다: ${missing.join(", ")}`));
+      console.log(`    ${c.blue(`npx expo install ${missing.join(" ")}`)}`);
+    }
+    if (fw === "react-native" && dependencies.includes("react-native-gesture-handler")) {
+      console.log(c.dim(`\n  · Gesture Handler 는 앱 루트가 <GestureHandlerRootView style={{ flex: 1 }}> 로 감싸져 있어야 합니다 (expo-router 는 이미 감쌈).`));
     }
     console.log();
   });

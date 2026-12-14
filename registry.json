@@ -57,7 +57,11 @@
       "physics": { "curve": "easeOutCubic", "expandedHeight": 140 },
       "hapticPattern": [],
       "rules": ["T2", "R5"],
-      "codePath": { "flutter": "packages/skills/templates/flutter/collapsing_sliver_header.dart" }
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/collapsing_sliver_header.dart",
+        "react-native": "packages/skills/templates/react-native/CollapsingHeader.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated"] }
     },
     {
       "motionId": "hero-card",
@@ -67,7 +71,11 @@
       "physics": { "durationMs": 420, "reverseDurationMs": 320, "pressedScale": 0.97 },
       "hapticPattern": [{ "at": "tap", "type": "lightImpact" }],
       "rules": ["T1"],
-      "codePath": { "flutter": "packages/skills/templates/flutter/hero_card.dart" }
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/hero_card.dart",
+        "react-native": "packages/skills/templates/react-native/HeroCard.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
     },
     {
       "motionId": "swipe-action-row",
@@ -329,8 +337,10 @@
         "A1"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/swipe_card_deck.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/swipe_card_deck.dart",
+        "react-native": "packages/skills/templates/react-native/SwipeCardDeck.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
     },
     {
       "motionId": "context-menu",
@@ -479,8 +489,10 @@
         "R3"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/sticky_tab_sync.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/sticky_tab_sync.dart",
+        "react-native": "packages/skills/templates/react-native/StickyTabSync.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated"] }
     },
     {
       "motionId": "pinch-zoom",
@@ -509,8 +521,10 @@
         "A1"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/pinch_zoom.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/pinch_zoom.dart",
+        "react-native": "packages/skills/templates/react-native/PinchZoom.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
     },
     {
       "motionId": "scrollytelling-bento",

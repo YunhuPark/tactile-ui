@@ -13,13 +13,19 @@ export const FRAMEWORKS: Framework[] = ["flutter", "react-native"];
 export const FRAMEWORK_LABEL: Record<Framework, string> = { flutter: "Flutter", "react-native": "React Native" };
 
 export type CodePath = Partial<Record<Framework, string>>;
+/** 템플릿이 import 하는 서드파티 패키지. React Native 는 expo-haptics 가 늘 기본이라 적지 않는다. */
+export type Dependencies = Partial<Record<Framework, string[]>>;
 export type Motion = {
   motionId: string;
   name: string;
   category: string;
   status: string;
   codePath: CodePath;
+  dependencies?: Dependencies;
 };
+
+/** 프레임워크마다 모든 템플릿이 기본으로 쓰는 패키지 */
+export const BASE_DEPENDENCIES: Record<Framework, string[]> = { flutter: [], "react-native": ["expo-haptics"] };
 export type Kit = { kitId: string; name: string; motions: string[]; codePath: CodePath };
 export type Registry = { version: string; motions: Motion[]; kits: Kit[] };
 

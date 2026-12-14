@@ -27,6 +27,7 @@ argument-hint: "[파일 경로]"
 | T3 | 확인창 결제 | `Alert.alert` 로 송금/결제 확정 | -10 |
 | T4 | 기본 스위치 | 브랜드 화면의 RN 기본 `<Switch` | -5 |
 | D1 | 구식 터치 | 새 코드의 `TouchableOpacity`/`TouchableHighlight`, `Vibration.vibrate` | -5 (각) |
+| D3 | 허용 밖 의존성 | `@gorhom/bottom-sheet`, `lottie-react-native`, `moti` 등 새로 추가 | -5 (각) |
 | D2 | JS 프레임 루프 | `setInterval`/`requestAnimationFrame` + `setState` 로 애니메이션 | -10 |
 | A1 | 감속 설정 무시 | 애니메이션이 있는데 `isReduceMotionEnabled` 처리 없음 | -5 |
 | A2 | 라벨 없는 아이콘 버튼 | 아이콘만 있는 `Pressable` 에 `accessibilityLabel` 없음 | -5 |

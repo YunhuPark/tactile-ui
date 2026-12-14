@@ -11,7 +11,7 @@ argument-hint: "[파일 경로] [--persona crisp|bouncy|fluid]"
 ## 원칙
 
 - **동작(비즈니스 로직)은 바꾸지 않는다.** 콜백·상태·API 호출 순서는 그대로 두고 표현층만 교체한다.
-- **`expo-haptics` 외의 패키지를 추가하지 않는다.** 필요한 부품은 `templates/react-native/` 단일 파일을
+- **허용 목록(`expo-haptics` · `react-native-reanimated` · `react-native-gesture-handler`) 밖의 패키지를 추가하지 않는다.** 뒤의 둘은 그 템플릿이 필요로 할 때만. 필요한 부품은 `templates/react-native/` 단일 파일을
   `npx tactile-ui add <id>` 로 프로젝트에 복사해 import 한다(이미 있으면 재사용).
 - `MOBILE_ANTI_SLOP.md` 의 SDK 가드레일을 지킨다.
 
@@ -30,6 +30,8 @@ argument-hint: "[파일 경로] [--persona crisp|bouncy|fluid]"
 | R5 데드엔드 로딩 | `<SkeletonSwitcher loading={…} skeleton={<Shimmer>…</Shimmer>}>` | `SkeletonShimmer.tsx` (`skeleton-shimmer`) |
 | 리스트 행 삭제 버튼 | `<SwipeActionRow actions={[{ label: "삭제", color, onPress }]}>` | `SwipeActionRow.tsx` (`swipe-action-row`) |
 | 숫자 TextInput 으로 수량·금액 | `<HapticStepper />` / `<HapticSlider step={…} />` | `HapticSlider.tsx` (`haptic-slider`) |
+| T1 하드 라우트 (카드 → 상세) | `<HeroCard renderDetail={({ close }) => …}>카드</HeroCard>` | `HeroCard.tsx` (`hero-card`) |
+| T2 고정 헤더 | `<CollapsingHeaderScrollView title="…">` | `CollapsingHeader.tsx` (`collapsing-sliver-header`) |
 | R3 햅틱 누락 | 규칙 3 표에 맞는 `Haptics.*` 를 콜백 첫 줄(눌림) 또는 성공 분기(완료)에 1회 | — |
 | R4a 선형 이징 | `Animated.spring` + 페르소나 값, 또는 `Easing.out(Easing.cubic)` | — |
 | D1 구식 터치 | `Pressable` + 눌림 스케일 0.97 | — |

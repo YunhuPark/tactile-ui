@@ -112,15 +112,23 @@ test("RN add: components/tactile 로 복사하고, RN 템플릿이 없는 id 는
   assert.deepEqual(readdirSync(join(dir, "components/tactile")).sort(), ["RollingCounter.tsx", "SlideToAct.tsx"]);
   assert.doesNotMatch(r.stdout, /expo-haptics/, "이미 설치돼 있으면 안내하지 않는다");
 
-  const bad = run(dir, "add", "hero-card");
+  const bad = run(dir, "add", "container-transform");
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: hero-card/);
+  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: container-transform/);
   assert.equal(run(dir, "add", "fintech-wallet").status, 1, "구성 모션의 RN 템플릿이 없는 키트");
   assert.equal(run(dir, "scaffold", "--spec", "x.json").status, 1, "scaffold 는 Flutter 전용");
 
+  // Reanimated · Gesture Handler 가 필요한 템플릿은 없는 패키지만 골라 설치 명령을 알려 준다
+  const hero = run(dir, "add", "hero-card");
+  assert.equal(hero.status, 0, hero.stderr);
+  assert.match(hero.stdout, /npx expo install react-native-gesture-handler react-native-reanimated/);
+  assert.doesNotMatch(hero.stdout, /install[^\n]*expo-haptics/, "이미 있는 expo-haptics 는 빼고 안내");
+  assert.match(hero.stdout, /GestureHandlerRootView/);
+  assert.doesNotMatch(run(dir, "add", "spring-toggle").stdout, /npx expo install/, "기본 API 템플릿은 추가 패키지 없음");
+
   // 명시하면 같은 프로젝트에도 Flutter 템플릿을 받을 수 있다
-  assert.equal(run(dir, "add", "hero-card", "--framework", "flutter").status, 0);
-  assert.ok(existsSync(join(dir, "lib/tactile/hero_card.dart")));
+  assert.equal(run(dir, "add", "container-transform", "--framework", "flutter").status, 0);
+  assert.ok(existsSync(join(dir, "lib/tactile/container_transform.dart")));
 });
 
 test("add fintech-wallet 은 키트와 구성 모션 5종을 함께 복사한다", () => {
@@ -144,5 +152,6 @@ test("list 는 레지스트리의 모션과 키트를 보여준다", () => {
   assert.match(r.stdout, /fintech-wallet/);
   assert.match(r.stdout, /rolling-counter/);
   assert.match(r.stdout, /slide-to-act\s+RN /);
-  assert.doesNotMatch(r.stdout, /hero-card\s+RN /);
+  assert.match(r.stdout, /hero-card\s+RN /);
+  assert.doesNotMatch(r.stdout, /container-transform\s+RN /);
 });

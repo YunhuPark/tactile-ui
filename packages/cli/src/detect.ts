@@ -19,6 +19,8 @@ export type Project = {
   isFlutter: boolean;
   /** React Native 프로젝트에 expo-haptics 가 이미 있는지 */
   hasExpoHaptics: boolean;
+  /** package.json 의 dependencies + devDependencies 이름 */
+  packages: string[];
   isExpo: boolean;
   appName?: string;
   materialImport: MaterialImport;
@@ -54,6 +56,7 @@ export function detectProject(root: string): Project {
     framework,
     isFlutter,
     hasExpoHaptics: "expo-haptics" in deps,
+    packages: Object.keys(deps),
     isExpo: "expo" in deps,
     appName: isFlutter ? pubspec.match(/^name:\s*([\w-]+)/m)?.[1] : pkg.name,
     materialImport,

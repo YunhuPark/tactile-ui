@@ -14,9 +14,21 @@ description: Mobile UX constitution for React Native / Expo apps. Always apply w
 | :--- | :--- |
 | React Native | **0.76 이상** (New Architecture 기본). 템플릿은 0.81 + React 19.1 에서 `tsc --strict`·Jest 로 검증됨 |
 | Expo | **SDK 52 이상** (bare RN 이면 `expo-haptics` 만 설치: `npx install-expo-modules` 후 `npx expo install expo-haptics`) |
-| 외부 패키지 | **`expo-haptics` 1개만.** 애니메이션·제스처는 RN 기본 `Animated`·`PanResponder` 로 쓴다 |
+| 외부 패키지 | **허용 목록 3개만:** `expo-haptics`(모든 템플릿), `react-native-reanimated`·`react-native-gesture-handler`(필요한 템플릿만) |
 
-프로젝트에 이미 `react-native-reanimated` / `react-native-gesture-handler` 가 있으면 그것을 써도 된다. **없으면 새로 추가하지 않는다.**
+허용 의존성 규칙:
+
+| 패키지 | 언제 | 왜 |
+| :--- | :--- | :--- |
+| `expo-haptics` | 항상 | RN 에는 햅틱 API 가 없다 |
+| `react-native-reanimated` (3.16+ / 4) | 스크롤에 붙는 헤더·탭, 화면 전환처럼 **JS 스레드가 바빠도 끊기면 안 되는** 모션 | 스크롤 위치·애니메이션을 UI 스레드에서 계산 |
+| `react-native-gesture-handler` (2.20+) | 핀치·카드 던지기·끌어서 닫기처럼 **손가락을 그대로 따라가야 하는** 제스처 | 제스처를 네이티브에서 인식, 여러 제스처 동시 처리 |
+
+- 두 패키지는 Expo 기본 템플릿·Expo Go 에 이미 들어 있다. 없으면 `npx expo install react-native-reanimated react-native-gesture-handler`.
+- Gesture Handler 를 쓰면 앱 루트를 `<GestureHandlerRootView style={{ flex: 1 }}>` 로 감싼다(expo-router 는 이미 감쌈).
+- RN 기본 `Animated`·`PanResponder` 로 충분한 모션(토글·카운터·버튼·키패드 등)에는 **넣지 않는다.**
+- 실험 단계 API(Reanimated `sharedTransitionTag` 등)는 쓰지 않는다.
+- 이 셋 밖의 패키지(`@gorhom/bottom-sheet`, `lottie-react-native`, `moti` 등)는 새로 추가하지 않는다.
 
 금지된 구버전/Deprecated API — 아래를 쓰지 말고 오른쪽을 써라.
 
@@ -28,6 +40,8 @@ description: Mobile UX constitution for React Native / Expo apps. Always apply w
 | 애니메이션에 `setState` + `setInterval` 프레임 루프 | `Animated.Value` (+ 가능하면 `useNativeDriver: true`) |
 | `AccessibilityInfo.fetch` | `AccessibilityInfo.isReduceMotionEnabled()` |
 | 패키지 `lottie-react-native`, `react-native-shimmer`, `@gorhom/bottom-sheet` 등을 새로 추가 | 이 하네스의 `templates/react-native/*.tsx` 단일 파일 |
+| Reanimated 워크릿 안에서 JS 함수(햅틱·setState) 직접 호출 | `runOnJS(fn)()` |
+| `Animated.event` + JS 드라이버 `onScroll` 로 헤더 계산 | Reanimated `useAnimatedScrollHandler` |
 
 ## 1. 다섯 가지 절대 규칙
 
@@ -110,5 +124,10 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 | 데이터 로딩 | `SkeletonShimmer.tsx` (`Shimmer` · `SkeletonBox` · `SkeletonText` · `SkeletonSwitcher`) |
 | 비밀번호·PIN | `TactileKeypad.tsx` (`PinInput` · `TactileKeypad`) |
 | 완료 축하 | `ConfettiBurst.tsx` |
+| 메인 화면 헤더 | `CollapsingHeader.tsx` (`CollapsingHeaderScrollView`) — Reanimated |
+| 섹션 탭(메뉴·리뷰·정보) | `StickyTabSync.tsx` — Reanimated |
+| 사진 확대 | `PinchZoom.tsx` — Reanimated + Gesture Handler |
+| 좌우로 넘기는 카드 | `SwipeCardDeck.tsx` — Reanimated + Gesture Handler |
+| 카드 → 상세 | `HeroCard.tsx` — Reanimated + Gesture Handler |
 
-나머지 모션(Hero 전환, Container Transform 등)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.
+나머지 모션(Container Transform 등)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.

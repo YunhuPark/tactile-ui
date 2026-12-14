@@ -44,10 +44,13 @@ function checkTemplate(id, codePath) {
   if (!existsSync(join(root, test))) fail(id, `위젯 테스트가 없습니다: ${test}`);
 }
 
-// React Native 템플릿은 선택. 있으면 expo-haptics 외 서드파티 금지 + 하네스 테스트 필수.
-const RN_IMPORT = /^(react|react-native|expo-haptics|\.\/[A-Za-z]+)$/;
+// React Native 템플릿은 선택. 기본 허용은 react · react-native · expo-haptics.
+// Reanimated · Gesture Handler 는 registry 의 dependencies["react-native"] 에 적은 템플릿만 import 할 수 있다.
+const RN_BASE_IMPORT = /^(react|react-native|expo-haptics|\.\/[A-Za-z]+)$/;
+const RN_ALLOWED_DEPS = ["react-native-reanimated", "react-native-gesture-handler"];
 const rnFiles = new Set();
-function checkRNTemplate(id, codePath) {
+function checkRNTemplate(id, codePath, deps = []) {
+  for (const d of deps) if (!RN_ALLOWED_DEPS.includes(d)) fail(id, `허용되지 않은 RN 의존성: ${d} (가능: ${RN_ALLOWED_DEPS.join(", ")})`);
   if (!codePath) return;
   if (!codePath.startsWith("packages/skills/templates/react-native/") || !codePath.endsWith(".tsx"))
     return fail(id, `codePath["react-native"] 는 packages/skills/templates/react-native/*.tsx 여야 합니다 (${codePath})`);
@@ -58,8 +61,14 @@ function checkRNTemplate(id, codePath) {
   if (!lines[0].startsWith("// Tactile")) fail(id, "RN 템플릿 첫 줄은 '// Tactile · <이름>' 헤더 주석이어야 합니다");
   if (!lines.slice(0, 3).some((l) => l.includes("React Native 0.76+")))
     fail(id, "RN 템플릿 헤더 2~3줄에 'React Native 0.76+ (Expo SDK 52+) · …' 안내가 있어야 합니다");
-  for (const m of src.matchAll(/^import [^"]*"([^"]+)"/gm))
-    if (!RN_IMPORT.test(m[1])) fail(id, `RN 템플릿 서드파티 import 금지 (expo-haptics 만 허용): ${m[1]}`);
+  const used = new Set();
+  for (const m of src.matchAll(/^import [^"]*"([^"]+)"/gm)) {
+    const pkg = m[1];
+    if (RN_BASE_IMPORT.test(pkg)) continue;
+    if (deps.includes(pkg)) used.add(pkg);
+    else fail(id, `RN 템플릿이 registry 에 적지 않은 패키지를 import 합니다: ${pkg} (dependencies["react-native"] 에 적거나, 허용 목록 밖이면 빼세요)`);
+  }
+  for (const d of deps) if (!used.has(d)) fail(id, `dependencies 에 적었지만 import 하지 않는 패키지: ${d}`);
   const test = `packages/rn-harness/test/${basename(codePath, ".tsx")}.test.tsx`;
   if (!existsSync(join(root, test))) fail(id, `RN 테스트가 없습니다: ${test}`);
 }
@@ -86,7 +95,7 @@ for (const m of registry.motions) {
   for (const r of m.rules ?? []) if (!RULES.includes(r)) fail(id, `알 수 없는 규칙 ${r}`);
   if (m.status === "planned") continue; // 계획 단계는 파일 없이 등록만 가능
   checkTemplate(id, m.codePath?.flutter);
-  checkRNTemplate(id, m.codePath?.["react-native"]);
+  checkRNTemplate(id, m.codePath?.["react-native"], m.dependencies?.["react-native"]);
   checkWeb(id);
 }
 

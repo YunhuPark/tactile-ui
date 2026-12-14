@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { ITEMS, NPX, PERSONAS, RULES, byId, type ItemId } from "@/lib/catalog";
-import { FLUTTER_TEMPLATES, RN_FILES, RN_TEMPLATES } from "@/lib/generated/sources";
+import { FLUTTER_TEMPLATES, RN_DEPS, RN_FILES, RN_TEMPLATES } from "@/lib/generated/sources";
 import { HAPTIC_COLOR } from "@/lib/haptics";
 import { PhysicsProvider, usePhysics } from "@/lib/physics";
 import { ScaledPhone } from "@/components/scaled-phone";
@@ -212,12 +212,12 @@ function Inspector({ id, copied, copy }: { id: ItemId; copied: string | null; co
     .replace(/0xFF3182F6/g, `0xFF${p.brand.replace("#", "").toUpperCase()}`)
     .replace(/"#3182F6"/g, `"${p.brand.toUpperCase()}"`);
 
-  const component = file.replace(/\.tsx$/, "");
+  const rnDeps = ["expo-haptics", ...(RN_DEPS[item.id] ?? [])];
   const aiPrompt =
     fw === "react-native"
       ? `React Native(Expo) 프로젝트에서 Tactile MOBILE_ANTI_SLOP 규칙을 지켜 작업해줘.
 1. 아래 코드를 components/tactile/${file} 로 추가해 (폴더가 없으면 만들어).
-2. <${component} /> 를 지금 화면의 해당 부분에 연결해. 패키지는 expo-haptics 외에 추가하지 마 (없으면 npx expo install expo-haptics).
+2. 파일 맨 위 주석의 사용 예대로 지금 화면의 해당 부분에 연결해. 패키지는 ${rnDeps.join(", ")} 외에 추가하지 마 (없는 것만 npx expo install ${rnDeps.join(" ")}).${rnDeps.includes("react-native-gesture-handler") ? " 앱 루트가 GestureHandlerRootView 로 감싸져 있는지 확인해." : ""}
 3. 스프링은 stiffness ${p.stiffness} / damping ${p.damping}, 브랜드 컬러는 ${p.brand} 를 써.
 4. 끝나면 npx tsc --noEmit 으로 타입 오류 0을 확인해.
 
