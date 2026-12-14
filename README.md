@@ -5,6 +5,9 @@
 AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한 모바일 UI(Mobile AI Slop)를
 스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. v1.0은 Flutter 전용입니다.
 
+- **라이브 데모:** https://tactile-ui-gules.vercel.app — 모션 쇼케이스 · [AI App Director](https://tactile-ui-gules.vercel.app/director) · [CLI 문서](https://tactile-ui-gules.vercel.app/docs)
+- **npm:** [`tactile-ui`](https://www.npmjs.com/package/tactile-ui) — `npx tactile-ui init`
+
 ## v1.0에 들어 있는 것
 
 | 경로 | 내용 |
