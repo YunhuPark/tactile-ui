@@ -112,10 +112,10 @@ test("RN add: components/tactile 로 복사하고, RN 템플릿이 없는 id 는
   assert.deepEqual(readdirSync(join(dir, "components/tactile")).sort(), ["RollingCounter.tsx", "SlideToAct.tsx"]);
   assert.doesNotMatch(r.stdout, /expo-haptics/, "이미 설치돼 있으면 안내하지 않는다");
 
-  const bad = run(dir, "add", "rubber-band-refresh");
+  // 모션은 24종 모두 RN 템플릿이 있지만, 키트 화면은 아직 Flutter 전용
+  const bad = run(dir, "add", "fintech-wallet");
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: rubber-band-refresh/);
-  assert.equal(run(dir, "add", "fintech-wallet").status, 1, "구성 모션의 RN 템플릿이 없는 키트");
+  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: fintech-wallet/);
   assert.equal(run(dir, "scaffold", "--spec", "x.json").status, 1, "scaffold 는 Flutter 전용");
 
   // Reanimated · Gesture Handler 가 필요한 템플릿은 없는 패키지만 골라 설치 명령을 알려 준다
@@ -129,6 +129,8 @@ test("RN add: components/tactile 로 복사하고, RN 템플릿이 없는 id 는
   // 명시하면 같은 프로젝트에도 Flutter 템플릿을 받을 수 있다
   assert.equal(run(dir, "add", "rubber-band-refresh", "--framework", "flutter").status, 0);
   assert.ok(existsSync(join(dir, "lib/tactile/rubber_band_refresh.dart")));
+  assert.equal(run(dir, "add", "rubber-band-refresh").status, 0, "자동 감지로는 RN 템플릿");
+  assert.ok(existsSync(join(dir, "components/tactile/RubberBandRefresh.tsx")));
 });
 
 test("add fintech-wallet 은 키트와 구성 모션 5종을 함께 복사한다", () => {
@@ -153,5 +155,6 @@ test("list 는 레지스트리의 모션과 키트를 보여준다", () => {
   assert.match(r.stdout, /rolling-counter/);
   assert.match(r.stdout, /slide-to-act\s+RN /);
   assert.match(r.stdout, /hero-card\s+RN /);
-  assert.doesNotMatch(r.stdout, /rubber-band-refresh\s+RN /);
+  assert.match(r.stdout, /rubber-band-refresh\s+RN /);
+  assert.doesNotMatch(r.stdout, /fintech-wallet\s+RN /, "키트 화면은 아직 Flutter 전용");
 });

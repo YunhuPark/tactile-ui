@@ -28,7 +28,7 @@ description: Mobile UX constitution for React Native / Expo apps. Always apply w
 - Gesture Handler 를 쓰면 앱 루트를 `<GestureHandlerRootView style={{ flex: 1 }}>` 로 감싼다(expo-router 는 이미 감쌈).
 - RN 기본 `Animated`·`PanResponder` 로 충분한 모션(토글·카운터·버튼·키패드 등)에는 **넣지 않는다.**
 - 실험 단계 API(Reanimated `sharedTransitionTag` 등)는 쓰지 않는다.
-- 이 셋 밖의 패키지(`@gorhom/bottom-sheet`, `lottie-react-native`, `moti` 등)는 새로 추가하지 않는다.
+- 이 셋 밖의 패키지(`@gorhom/bottom-sheet`, `lottie-react-native`, `moti`, `react-native-svg` 등)는 새로 추가하지 않는다. 차트 선도 View 로 그린다.
 
 금지된 구버전/Deprecated API — 아래를 쓰지 말고 오른쪽을 써라.
 
@@ -134,5 +134,9 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 | 진행 상황 알약 | `FloatingPill.tsx` (`FloatingPillHost`) — Reanimated |
 | 끌어 옮기는 플로팅 버튼 | `MagneticFab.tsx` — Reanimated + Gesture Handler |
 | 시차 카드 목록 | `ParallaxCard.tsx` (`ParallaxScrollView`·`ParallaxCard`) — Reanimated |
+| 당겨서 새로고침 | `RubberBandRefresh.tsx` (`RubberBandScrollView`) — Reanimated + Gesture Handler |
+| 문지르는 차트 | `ScrubbingChart.tsx` — Reanimated + Gesture Handler (선은 View 로, SVG 없음) |
+| 스크롤로 넘기는 소개 | `ScrollytellingBento.tsx` — Reanimated |
+| 카드형 모달 | `StackedCardModal.tsx` (`StackedCardScope`·`useStackedCardModal`) — Reanimated + Gesture Handler |
 
-나머지 모션(Rubber-band Refresh · Scrubbing Chart · Scrollytelling Bento · Stacked Card Modal)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.
+24개 모션 모두 RN 템플릿이 있다. 스타터 키트 화면(`add fintech-wallet` 등)은 아직 Flutter 전용이니, RN 에서는 구성 모션을 하나씩 받아 조립한다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.

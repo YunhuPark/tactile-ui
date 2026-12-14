@@ -33,6 +33,8 @@ argument-hint: "[파일 경로] [--persona crisp|bouncy|fluid]"
 | T1 하드 라우트 (카드 → 상세) | `<HeroCard renderDetail={({ close }) => …}>카드</HeroCard>` | `HeroCard.tsx` (`hero-card`) |
 | T1 하드 라우트 (검색창 → 검색 화면) | `<ContainerTransform renderClosed={(open) => …} renderOpen={(close) => …} />` | `ContainerTransform.tsx` (`container-transform`) |
 | T2 고정 헤더 | `<CollapsingHeaderScrollView title="…">` | `CollapsingHeader.tsx` (`collapsing-sliver-header`) |
+| R2 기본 전체 화면 모달 (`presentationStyle="pageSheet"` 없이) | `<StackedCardScope>` + `useStackedCardModal().open((close) => …)` | `StackedCardModal.tsx` (`stacked-card-modal`) |
+| R4b `bounces={false}` 목록 + 기본 `RefreshControl` | `<RubberBandScrollView onRefresh={…}>` | `RubberBandRefresh.tsx` (`rubber-band-refresh`) |
 | R3 햅틱 누락 | 규칙 3 표에 맞는 `Haptics.*` 를 콜백 첫 줄(눌림) 또는 성공 분기(완료)에 1회 | — |
 | R4a 선형 이징 | `Animated.spring` + 페르소나 값, 또는 `Easing.out(Easing.cubic)` | — |
 | D1 구식 터치 | `Pressable` + 눌림 스케일 0.97 | — |

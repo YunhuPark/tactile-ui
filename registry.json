@@ -192,8 +192,10 @@
         "R4"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/rubber_band_refresh.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/rubber_band_refresh.dart",
+        "react-native": "packages/skills/templates/react-native/RubberBandRefresh.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
     },
     {
       "motionId": "tactile-keypad",
@@ -283,8 +285,10 @@
         "A1"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/scrubbing_chart.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/scrubbing_chart.dart",
+        "react-native": "packages/skills/templates/react-native/ScrubbingChart.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
     },
     {
       "motionId": "confetti-burst",
@@ -553,8 +557,10 @@
         "R3"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/scrollytelling_bento.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/scrollytelling_bento.dart",
+        "react-native": "packages/skills/templates/react-native/ScrollytellingBento.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated"] }
     },
     {
       "motionId": "parallax-card",
@@ -600,8 +606,10 @@
         "R4"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/stacked_card_modal.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/stacked_card_modal.dart",
+        "react-native": "packages/skills/templates/react-native/StackedCardModal.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
     }
   ],
   "kits": [

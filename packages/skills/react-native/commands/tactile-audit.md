@@ -22,7 +22,7 @@ argument-hint: "[파일 경로]"
 | R2 | 뻣뻣한 바텀시트 | `<Modal animationType="slide"`, 스냅 없는 시트 | -15 |
 | R3 | 햅틱 누락 | 결제·송금·삭제·토글 콜백 안에 `Haptics.` 없음 | -15 |
 | R4a | 선형 이징 | `Easing.linear` (연속 루프 제외) | -10 |
-| R4b | 플랫폼 물리 무시 | `bounces={false}` 고정, `overScrollMode="never"` 남용 | -5 |
+| R4b | 플랫폼 물리 무시 | `bounces={false}` 고정, `overScrollMode="never"` 남용 (당김을 직접 처리하는 `RubberBandScrollView` 안은 제외) | -5 |
 | R5 | 데드엔드 로딩 | `<ActivityIndicator` 단독 화면, 로딩 중 `return null` | -15 |
 | T3 | 확인창 결제 | `Alert.alert` 로 송금/결제 확정 | -10 |
 | T4 | 기본 스위치 | 브랜드 화면의 RN 기본 `<Switch` | -5 |
