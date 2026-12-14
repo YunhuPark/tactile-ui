@@ -1,6 +1,6 @@
 {
   "name": "tactile-ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Mobile UX & motion harness for AI coding agents. Installs anti-slop rules, /tactile-* skills and zero-dependency Flutter motion templates into Claude Code, Cursor and Codex.",
   "keywords": [
     "flutter",
