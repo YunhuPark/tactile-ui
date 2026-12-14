@@ -123,7 +123,7 @@ npm --prefix packages/cli test     # CLI
 1. `packages/skills/templates/react-native/<PascalCase>.tsx` — 첫 줄 `// Tactile · <이름>`, 둘째 줄 `// React Native 0.76+ (Expo SDK 52+) · …`.
    import 는 `react` · `react-native` · `expo-haptics` 만. 물리값·햅틱 순간은 Flutter 판과 같게, `AccessibilityInfo.isReduceMotionEnabled()` 를 존중하고 제스처에는 `accessibilityActions` 대체 조작을 둡니다.
 2. `registry.json` 의 해당 모션 `codePath` 에 `"react-native": "packages/skills/templates/react-native/<PascalCase>.tsx"` 추가.
-3. `packages/rn-harness/test/<PascalCase>.test.tsx` — `test/util.ts`(햅틱 목·`flush`)와 `test/gesture.ts`(`drag`·`layout`)를 씁니다. 정상·취소·접근성 동작을 확인하세요.
+3. `packages/rn-harness/test/<PascalCase>.test.tsx` — `test/util.ts`(햅틱 목·`flush`)와 `test/gesture.ts`(`drag`·`dragPath`·`layout`)를 씁니다. 정상·취소·접근성 동작을 확인하세요.
 
 ```bash
 cd packages/rn-harness

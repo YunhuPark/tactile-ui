@@ -39,7 +39,7 @@ npx expo install expo-haptics
 npx tactile-ui add slide-to-act rolling-counter   # → components/tactile/
 ```
 
-지금 RN 템플릿이 있는 모션: `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button`.
+지금 RN 템플릿이 있는 모션(10종): `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button` · `swipe-action-row` · `haptic-slider` · `skeleton-shimmer` · `tactile-keypad` · `confetti-burst`.
 나머지는 `tactile-ui list`의 `RN` 표시로 확인하세요. 모두 '동작 줄이기' 설정과 스크린리더 대체 조작을 지원합니다.
 
 ## 라이선스

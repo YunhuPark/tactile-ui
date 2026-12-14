@@ -75,7 +75,7 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 
 ### 규칙 5 — Zero Dead-End Loading
 - 데이터 로딩 중 빈 화면, `<ActivityIndicator />` 단독 배치 금지.
-- 실제 콘텐츠 레이아웃을 닮은 **Skeleton** 을 그린다(같은 높이·라운드·간격).
+- 실제 콘텐츠 레이아웃을 닮은 **Skeleton Shimmer** 를 그린다(같은 높이·라운드·간격) → `templates/react-native/SkeletonShimmer.tsx`
 - 버튼 내부 로딩은 **Morphing Action Button**(폭이 줄며 스피너 → 체크) 으로 처리 → `templates/react-native/MorphingActionButton.tsx`
 
 ## 2. 추가 금지 목록 (Slop Smells)
@@ -105,5 +105,10 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 | 바텀시트 | `SnappingSheet.tsx` |
 | 켜기/끄기 | `SpringToggle.tsx` |
 | 버튼 안 로딩·완료 | `MorphingActionButton.tsx` |
+| 리스트 행 삭제·보관 | `SwipeActionRow.tsx` |
+| 금액·수량 조절 | `HapticSlider.tsx` (`HapticSlider` · `HapticStepper`) |
+| 데이터 로딩 | `SkeletonShimmer.tsx` (`Shimmer` · `SkeletonBox` · `SkeletonText` · `SkeletonSwitcher`) |
+| 비밀번호·PIN | `TactileKeypad.tsx` (`PinInput` · `TactileKeypad`) |
+| 완료 축하 | `ConfettiBurst.tsx` |
 
-나머지 모션(Hero 전환, Skeleton, Container Transform 등)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.
+나머지 모션(Hero 전환, Container Transform 등)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.

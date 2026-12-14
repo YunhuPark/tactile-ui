@@ -27,6 +27,9 @@ argument-hint: "[파일 경로] [--persona crisp|bouncy|fluid]"
 | T3 확인창 결제 | `<SlideToAct label="밀어서 송금" onComplete={기존콜백} />` | `SlideToAct.tsx` (`slide-to-act`) |
 | T4 기본 스위치 | `<SpringToggle value={on} onValueChange={setOn} accessibilityLabel="…" />` | `SpringToggle.tsx` (`spring-toggle`) |
 | R5 버튼 안 스피너 | `<MorphingActionButton label="결제하기" onPress={기존콜백} />` | `MorphingActionButton.tsx` (`morphing-action-button`) |
+| R5 데드엔드 로딩 | `<SkeletonSwitcher loading={…} skeleton={<Shimmer>…</Shimmer>}>` | `SkeletonShimmer.tsx` (`skeleton-shimmer`) |
+| 리스트 행 삭제 버튼 | `<SwipeActionRow actions={[{ label: "삭제", color, onPress }]}>` | `SwipeActionRow.tsx` (`swipe-action-row`) |
+| 숫자 TextInput 으로 수량·금액 | `<HapticStepper />` / `<HapticSlider step={…} />` | `HapticSlider.tsx` (`haptic-slider`) |
 | R3 햅틱 누락 | 규칙 3 표에 맞는 `Haptics.*` 를 콜백 첫 줄(눌림) 또는 성공 분기(완료)에 1회 | — |
 | R4a 선형 이징 | `Animated.spring` + 페르소나 값, 또는 `Easing.out(Easing.cubic)` | — |
 | D1 구식 터치 | `Pressable` + 눌림 스케일 0.97 | — |
