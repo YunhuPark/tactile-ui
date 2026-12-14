@@ -22,9 +22,9 @@ Flutter 프로젝트 루트에서 실행하세요. Node 22.12 이상이 필요�
 
 공통 옵션: `--dry-run`(미리 보기), `--cwd <dir>`, `init -y`(질문 없이 감지 결과로 설치), `init -a claude,cursor,codex`.
 
-## 모션 13종 + 키트
+## 모션 13종 + 키트 2종
 
-`rolling-counter` · `slide-to-act` · `snapping-sheet` · `collapsing-sliver-header` · `hero-card` · `swipe-action-row` · `morphing-action-button` · `spring-toggle` · `rubber-band-refresh` · `tactile-keypad` · `haptic-slider` · `scrubbing-chart` · `confetti-burst`, 그리고 이를 조립한 `fintech-wallet` 키트.
+`rolling-counter` · `slide-to-act` · `snapping-sheet` · `collapsing-sliver-header` · `hero-card` · `swipe-action-row` · `morphing-action-button` · `spring-toggle` · `rubber-band-refresh` · `tactile-keypad` · `haptic-slider` · `scrubbing-chart` · `confetti-burst`, 그리고 이를 조립한 `fintech-wallet` · `secure-onboarding` 키트.
 모든 모션은 스프링 물리와 햅틱 규칙(완료=heavy, 임계=medium, 스냅/탭=selection, 누름=light)을 따르고, `MediaQuery.disableAnimationsOf`를 존중합니다.
 
 Flutter 3.47+는 `material_ui`를 씁니다. `pubspec.yaml`에 `material_ui`가 없으면(3.24–3.46) import를 `package:flutter/material.dart`로 자동으로 바꿉니다.

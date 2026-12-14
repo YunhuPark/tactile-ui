@@ -302,6 +302,20 @@
       "brandColor": "#3182F6",
       "motions": ["collapsing-sliver-header", "rolling-counter", "hero-card", "snapping-sheet", "slide-to-act"],
       "codePath": { "flutter": "packages/skills/templates/flutter/fintech_wallet_kit.dart" }
+    },
+    {
+      "kitId": "secure-onboarding",
+      "name": "Security & Onboarding Auth Kit",
+      "persona": "crisp",
+      "brandColor": "#3182F6",
+      "motions": [
+        "spring-toggle",
+        "tactile-keypad",
+        "morphing-action-button"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/secure_onboarding_kit.dart"
+      }
     }
   ]
 }

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { ItemId } from "@/lib/catalog";
 import { haptic } from "@/lib/haptics";
+import { useSpring, useTimeScale } from "@/lib/physics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { CollapsingScreen, Skeleton } from "@/components/motions/collapsing-header";
 import { HeroTxList, signed, type Tx } from "@/components/motions/hero-cards";
@@ -730,8 +731,180 @@ function ConfettiDemo() {
   );
 }
 
+/* ───────────── Starter Kit: Security & Onboarding Auth ───────────── */
+
+const AUTH_STEPS = 4;
+const TERMS = [
+  { key: "service", label: "서비스 이용약관 (필수)", required: true },
+  { key: "privacy", label: "개인정보 수집·이용 (필수)", required: true },
+  { key: "marketing", label: "혜택 소식 받기 (선택)", required: false },
+] as const;
+
+function AuthKit() {
+  const [step, setStep] = useState(0);
+  const [dir, setDir] = useState(1);
+  const [agree, setAgree] = useState<Record<string, boolean>>({ service: false, privacy: false, marketing: false });
+  const [pin, setPin] = useState("");
+  const confirm = useRef<PinInputHandle>(null);
+  const spring = useSpring();
+  const go = (n: number) => {
+    haptic("selectionClick");
+    setDir(n > step ? 1 : -1);
+    setStep(n);
+  };
+  const all = Object.values(agree).every(Boolean);
+  const ok = TERMS.filter((t) => t.required).every((t) => agree[t.key]);
+  const done = step === AUTH_STEPS;
+  const reset = () => {
+    setAgree({ service: false, privacy: false, marketing: false });
+    setPin("");
+    setDir(-1);
+    setStep(0);
+  };
+
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex h-14 shrink-0 items-center px-2">
+        <button
+          type="button"
+          aria-label="이전 단계"
+          onClick={() => go(step - 1)}
+          className="grid h-12 w-12 place-items-center text-[22px]"
+          style={{ visibility: step > 0 && !done ? "visible" : "hidden" }}
+        >
+          ‹
+        </button>
+        <XRay label="StepProgressBar" className="flex-1">
+          <div className="h-1.5 rounded-full bg-black/[.08]" role="progressbar" aria-valuemin={1} aria-valuemax={AUTH_STEPS} aria-valuenow={Math.min(step + 1, AUTH_STEPS)} aria-label={`${AUTH_STEPS}단계 중 ${Math.min(step + 1, AUTH_STEPS)}단계`}>
+            <motion.div className="h-full rounded-full" style={{ background: "var(--brand)" }} initial={false} animate={{ width: `${(Math.min(step + 1, AUTH_STEPS) / AUTH_STEPS) * 100}%` }} transition={spring} />
+          </div>
+        </XRay>
+        <div className="w-12" />
+      </div>
+      <div className="relative flex-1 overflow-hidden">
+        <motion.div
+          key={step}
+          initial={{ x: dir * 60, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ duration: 0.28, ease: [0.33, 1, 0.68, 1] }}
+          className="absolute inset-0 flex flex-col px-6 pb-10"
+        >
+          {step === 0 && (
+            <>
+              <h1 className="pt-6 text-[26px] font-extrabold">약관에 동의해 주세요</h1>
+              <div className="mt-7 flex items-center justify-between py-2 text-[18px] font-bold">
+                모두 동의
+                <SpringToggle value={all} label="모두 동의" onChange={(v) => setAgree({ service: v, privacy: v, marketing: v })} />
+              </div>
+              <div className="my-3 h-px bg-black/[.08]" />
+              {TERMS.map((t) => (
+                <div key={t.key} className="flex items-center justify-between py-2 text-[16px] font-medium">
+                  {t.label}
+                  <SpringToggle value={agree[t.key]} label={t.label} onChange={(v) => setAgree((a) => ({ ...a, [t.key]: v }))} />
+                </div>
+              ))}
+              <div className="flex-1" />
+              <motion.button
+                type="button"
+                disabled={!ok}
+                whileTap={ok ? { scale: 0.97 } : undefined}
+                onClick={() => go(1)}
+                className="h-14 rounded-2xl text-[16px] font-bold text-white transition-opacity disabled:opacity-35"
+                style={{ background: "var(--brand)" }}
+              >
+                다음
+              </motion.button>
+            </>
+          )}
+          {step === 1 && (
+            <div className="mt-auto">
+              <PinInput
+                title="비밀번호 6자리를 만들어 주세요"
+                onCompleted={(code) => {
+                  setPin(code);
+                  setTimeout(() => go(2), 220);
+                }}
+              />
+            </div>
+          )}
+          {step === 2 && (
+            <div className="mt-auto">
+              <PinInput
+                ref={confirm}
+                title="한 번 더 입력해 주세요"
+                onCompleted={(code) => (code === pin ? setTimeout(() => go(3), 220) : confirm.current?.shake())}
+              />
+            </div>
+          )}
+          {step === 3 && (
+            <>
+              <h1 className="pt-6 text-[26px] font-extrabold">거의 다 됐어요</h1>
+              <p className="mt-3 text-[16px] text-black/55">버튼을 누르면 가입을 마치고 비밀번호를 등록해요.</p>
+              <div className="flex-1" />
+              <MorphingButton
+                label="가입 완료하기"
+                successLabel="가입 완료"
+                onPress={async () => {
+                  await new Promise((r) => setTimeout(r, 1200));
+                  setTimeout(() => {
+                    setDir(1);
+                    setStep(AUTH_STEPS);
+                  }, 600);
+                }}
+              />
+            </>
+          )}
+          {done && <SuccessRipple onReset={reset} />}
+        </motion.div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function SuccessRipple({ onReset }: { onReset: () => void }) {
+  const timeScale = useTimeScale();
+  useEffect(() => haptic("heavyImpact"), []);
+  return (
+    <div className="flex flex-1 flex-col items-center" role="status" aria-label="가입이 끝났어요">
+      <div className="flex-1" />
+      <XRay label="SuccessRipple">
+        <div className="relative grid h-[220px] w-[220px] place-items-center">
+          {[0, 1, 2].map((i) => (
+            <motion.span
+              key={i}
+              className="absolute rounded-full border-[3px]"
+              style={{ borderColor: "var(--brand)", width: 84, height: 84 }}
+              initial={{ scale: 1, opacity: 0.5 }}
+              animate={{ scale: 220 / 84, opacity: 0 }}
+              transition={{ duration: 1.15 * timeScale, delay: i * 0.32 * timeScale, ease: [0.33, 1, 0.68, 1] }}
+            />
+          ))}
+          <motion.div
+            className="grid h-[84px] w-[84px] place-items-center rounded-full text-[44px] font-bold text-white"
+            style={{ background: "var(--brand)" }}
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 400 / timeScale ** 2, damping: 14 / timeScale }}
+          >
+            ✓
+          </motion.div>
+        </div>
+      </XRay>
+      <div className="mt-6 text-[24px] font-extrabold">가입이 끝났어요</div>
+      <div className="mt-2 text-[15px] text-black/50">이제 비밀번호로 안전하게 로그인할 수 있어요</div>
+      <div className="flex-1" />
+      <button type="button" onClick={onReset} className="text-[14px] text-black/45 underline">
+        처음부터 다시 해보기
+      </button>
+    </div>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
+  "secure-onboarding": AuthKit,
   "rolling-counter": RollingDemo,
   "slide-to-act": SlideDemo,
   "snapping-sheet": SheetDemo,

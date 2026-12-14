@@ -2,6 +2,7 @@ import type { HapticType } from "./haptics";
 
 export type ItemId =
   | "fintech-wallet"
+  | "secure-onboarding"
   | "rolling-counter"
   | "slide-to-act"
   | "snapping-sheet"
@@ -48,6 +49,24 @@ export const ITEMS: CatalogItem[] = [
     rules: ["R1", "R2", "R3", "R4", "R5", "T1", "T2"],
     composed: ["collapsing-sliver-header", "rolling-counter", "hero-card", "snapping-sheet", "slide-to-act"],
     try: "목록을 스크롤해 헤더가 줄어드는 걸 보고, [송금]을 눌러 시트를 위로 던진 뒤 슬라이드로 송금해 보세요.",
+  },
+  {
+    id: "secure-onboarding",
+    kind: "kit",
+    name: "Security & Onboarding Auth Kit",
+    short: "인증 온보딩",
+    desc: "스텝 진행률 바가 스프링으로 차오르며 약관 동의(Spring Toggle) → 보안 키패드로 PIN 만들기·확인 → Morphing 버튼으로 가입 → 성공 파동까지. 핀테크 가입 흐름을 그대로 조립했다.",
+    file: "secure_onboarding_kit.dart",
+    widget: "SecureOnboardingApp",
+    haptics: [
+      { at: "단계 이동·토글", type: "selectionClick" },
+      { at: "키 누름", type: "lightImpact" },
+      { at: "PIN 불일치", type: "mediumImpact" },
+      { at: "PIN 완성·가입 완료", type: "heavyImpact" },
+    ],
+    rules: ["R1", "R3", "R4", "R5", "A1"],
+    composed: ["spring-toggle", "tactile-keypad", "morphing-action-button"],
+    try: "필수 약관 두 개를 켜고, 같은 PIN 을 두 번 입력한 뒤 가입을 마쳐 보세요. 두 번째에 다르게 입력하면 흔들려요.",
   },
   {
     id: "rolling-counter",
@@ -238,7 +257,6 @@ export const UPCOMING_KITS = [
   "Health & Habit Tracker",
   "Delivery & Live Status",
   "Media & Editorial Reader",
-  "Security & Onboarding Auth",
   "AI Assistant Workspace",
 ];
 
