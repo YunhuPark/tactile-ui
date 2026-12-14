@@ -65,6 +65,10 @@ Flutter 프로젝트 루트에서 실행합니다.
 
 `packages/flutter-harness`는 템플릿을 사용자와 똑같이 CLI(`add fintech-wallet` · `scaffold`)로 설치한 뒤 `flutter analyze`와 위젯 테스트를 돌립니다. PR과 `main` 푸시마다 GitHub Actions가 세 가지를 모두 실행합니다.
 
+## 기여하기
+
+새 모션 추가 방법과 체크리스트는 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다.
+
 ## 로드맵
 
 - **Phase 2 (완료, 배포 전):** CLI `init/add/scaffold/list`, BYOK AI App Director

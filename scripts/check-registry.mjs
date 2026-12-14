@@ -1,0 +1,89 @@
+// registry.json 이 가리키는 모든 것이 실제로 갖춰져 있는지 확인한다 (의존성 없음).
+//   node scripts/check-registry.mjs
+// 새 모션 PR 이 CONTRIBUTING.md 의 체크리스트를 빠뜨리면 여기서 이유와 함께 실패한다.
+import { existsSync, readFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(join(root, p), "utf8");
+const registry = JSON.parse(read("registry.json"));
+const catalog = read("apps/web/lib/catalog.ts");
+const screens = read("apps/web/components/screens.tsx");
+
+const CATEGORIES = ["scroll", "gesture", "sheet", "navigation", "data", "delight"];
+const STATUS = ["stable", "beta", "planned"];
+const HAPTICS = ["lightImpact", "mediumImpact", "heavyImpact", "selectionClick"];
+// MOBILE_ANTI_SLOP 규칙(R) + /tactile-audit 체크리스트(T 템플릿 · D 데드엔드 · A 접근성)
+const RULES = ["R1", "R2", "R3", "R4", "R5", "T1", "T2", "T3", "D1", "D2", "A1"];
+const ALLOWED_IMPORT = /^(dart:|package:flutter\/|package:material_ui\/|\.{0,2}\/?[a-z0-9_]+\.dart$)/;
+
+const errors = [];
+const fail = (id, msg) => errors.push(`  ✗ ${id}: ${msg}`);
+const ids = new Set();
+
+function checkTemplate(id, codePath) {
+  if (!codePath) return fail(id, "codePath.flutter 가 없습니다");
+  if (!codePath.startsWith("packages/skills/templates/flutter/") || !codePath.endsWith(".dart"))
+    return fail(id, `codePath.flutter 는 packages/skills/templates/flutter/*.dart 여야 합니다 (${codePath})`);
+  if (!existsSync(join(root, codePath))) return fail(id, `템플릿 파일이 없습니다: ${codePath}`);
+
+  const src = read(codePath);
+  const lines = src.split("\n");
+  if (!lines[0].startsWith("// Tactile")) fail(id, "첫 줄은 '// Tactile · <이름>' 헤더 주석이어야 합니다");
+  if (!lines.slice(0, 3).some((l) => l.includes("zero 3rd-party deps")))
+    fail(id, "헤더 2~3줄에 'Flutter 3.47+ (material_ui) · zero 3rd-party deps …' 안내가 있어야 합니다");
+
+  const imports = [...src.matchAll(/^import '([^']+)'/gm)].map((m) => m[1]);
+  const firstPackage = imports.find((i) => i.startsWith("package:"));
+  if (firstPackage !== "package:material_ui/material_ui.dart")
+    fail(id, "첫 package import 는 'package:material_ui/material_ui.dart' 여야 합니다 (CLI 가 3.24–3.46 용으로 바꿔 씁니다)");
+  for (const i of imports) if (!ALLOWED_IMPORT.test(i)) fail(id, `서드파티 import 금지: ${i}`);
+
+  const test = `packages/flutter-harness/test/${basename(codePath, ".dart")}_test.dart`;
+  if (!existsSync(join(root, test))) fail(id, `위젯 테스트가 없습니다: ${test}`);
+}
+
+function checkWeb(id) {
+  if (!catalog.includes(`"${id}"`)) fail(id, "apps/web/lib/catalog.ts 의 ItemId · ITEMS 에 없습니다");
+  if (!screens.includes(`"${id}":`)) fail(id, "apps/web/components/screens.tsx 의 SCREENS 에 데모가 없습니다");
+}
+
+for (const m of registry.motions) {
+  const id = m.motionId ?? "(motionId 없음)";
+  if (!/^[a-z0-9-]+$/.test(id)) fail(id, "motionId 는 kebab-case 여야 합니다");
+  if (ids.has(id)) fail(id, "motionId 가 중복됩니다");
+  ids.add(id);
+  if (!m.name) fail(id, "name 이 없습니다");
+  if (!CATEGORIES.includes(m.category)) fail(id, `category 는 ${CATEGORIES.join("|")} 중 하나`);
+  if (m.status && !STATUS.includes(m.status)) fail(id, `status 는 ${STATUS.join("|")} 중 하나`);
+  if (!m.physics || typeof m.physics !== "object") fail(id, "physics 가 없습니다");
+  if (!Array.isArray(m.hapticPattern)) fail(id, "hapticPattern 배열이 없습니다 (없으면 [])");
+  for (const h of m.hapticPattern ?? []) {
+    if (!h.at) fail(id, "hapticPattern 항목에 at 이 없습니다");
+    if (!HAPTICS.includes(h.type)) fail(id, `haptic type 은 ${HAPTICS.join("|")} 중 하나 (${h.type})`);
+  }
+  for (const r of m.rules ?? []) if (!RULES.includes(r)) fail(id, `알 수 없는 규칙 ${r}`);
+  if (m.status === "planned") continue; // 계획 단계는 파일 없이 등록만 가능
+  checkTemplate(id, m.codePath?.flutter);
+  checkWeb(id);
+}
+
+for (const k of registry.kits ?? []) {
+  const id = k.kitId;
+  if (ids.has(id)) fail(id, "kitId 가 motionId 와 겹칩니다");
+  ids.add(id);
+  for (const m of k.motions ?? [])
+    if (!registry.motions.some((x) => x.motionId === m)) fail(id, `키트가 없는 모션을 참조합니다: ${m}`);
+  if (k.status === "planned") continue;
+  checkTemplate(id, k.codePath?.flutter);
+  checkWeb(id);
+}
+
+const motions = registry.motions.filter((m) => m.status !== "planned").length;
+const kits = (registry.kits ?? []).filter((k) => k.status !== "planned").length;
+if (errors.length) {
+  console.error(`registry 검사 실패 (${errors.length}건)\n${errors.join("\n")}\n\nCONTRIBUTING.md 의 '새 모션 체크리스트'를 확인하세요.`);
+  process.exit(1);
+}
+console.log(`registry OK — 모션 ${motions} · 키트 ${kits}`);

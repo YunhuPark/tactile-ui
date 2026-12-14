@@ -13,6 +13,16 @@ permissions:
   contents: read
 
 jobs:
+  registry:
+    name: Registry (모션 규격 검사)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: node scripts/check-registry.mjs
+
   cli:
     name: CLI (Node ${{ matrix.node }})
     runs-on: ubuntu-latest

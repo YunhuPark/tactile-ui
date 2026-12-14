@@ -1,7 +1,8 @@
 // lib/tactile/ 을 실제 사용자와 똑같이 CLI 로 채운다 → 템플릿 + CLI(add · scaffold) 를 함께 검사.
+// registry.json 의 모든 모션·키트(planned 제외)를 설치하므로, 새 모션은 registry 에 등록만 하면 여기서 검사된다.
 // CLI 는 빌드 때 템플릿을 assets/ 로 복사하므로, 항상 먼저 빌드해 최신 템플릿을 쓴다.
 import { execFileSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,8 +10,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const cli = join(here, "../cli/dist/index.js");
 const run = (...args) => execFileSync(process.execPath, [cli, ...args, "--cwd", here], { stdio: "inherit" });
 
-execFileSync(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "build"], { cwd: join(here, "../cli"), stdio: "inherit", shell: process.platform === "win32" });
+const win = process.platform === "win32";
+execFileSync(win ? "npm.cmd" : "npm", ["run", "build"], { cwd: join(here, "../cli"), stdio: "inherit", shell: win });
+
+const registry = JSON.parse(readFileSync(join(here, "../../registry.json"), "utf8"));
+const live = (x) => x.status !== "planned";
+const ids = [
+  ...registry.motions.filter(live).map((m) => m.motionId),
+  ...(registry.kits ?? []).filter(live).map((k) => k.kitId),
+];
 
 rmSync(join(here, "lib/tactile"), { recursive: true, force: true });
-run("add", "fintech-wallet");
+run("add", ...ids);
 run("scaffold", "--spec", join(here, "test/specs/all_kinds.json"), "-o", "lib/tactile/app_shell.dart");
