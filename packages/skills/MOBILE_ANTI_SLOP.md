@@ -108,3 +108,5 @@ const crisp = SpringDescription(mass: 1, stiffness: 320, damping: 30);
 | 바텀시트 | `snapping_sheet.dart` |
 | 메인 화면 헤더 | `collapsing_sliver_header.dart` |
 | 카드 → 상세 | `hero_card.dart` |
+| 데이터 로딩 | `skeleton_shimmer.dart` |
+| 검색창·버튼 → 전체 화면 | `container_transform.dart` |

@@ -407,6 +407,100 @@
       "codePath": {
         "flutter": "packages/skills/templates/flutter/magnetic_fab.dart"
       }
+    },
+    {
+      "motionId": "skeleton-shimmer",
+      "name": "Skeleton Shimmer Loading",
+      "category": "data",
+      "status": "beta",
+      "physics": {
+        "periodMs": 1400,
+        "crossfadeMs": 320
+      },
+      "hapticPattern": [],
+      "rules": [
+        "R2",
+        "R5"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/skeleton_shimmer.dart"
+      }
+    },
+    {
+      "motionId": "container-transform",
+      "name": "Container Transform (Morphing)",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "durationMs": 420,
+        "curve": "fastOutSlowIn"
+      },
+      "hapticPattern": [
+        {
+          "at": "open",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R2"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/container_transform.dart"
+      }
+    },
+    {
+      "motionId": "sticky-tab-sync",
+      "name": "Sticky Section & Tab Sync",
+      "category": "scroll",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "section-change",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/sticky_tab_sync.dart"
+      }
+    },
+    {
+      "motionId": "pinch-zoom",
+      "name": "Pinch-to-Zoom & Pan Canvas",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "maxScale": 4
+      },
+      "hapticPattern": [
+        {
+          "at": "limit",
+          "type": "selectionClick"
+        },
+        {
+          "at": "double-tap",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/pinch_zoom.dart"
+      }
     }
   ],
   "kits": [

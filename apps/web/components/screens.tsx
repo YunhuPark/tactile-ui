@@ -23,6 +23,10 @@ import { CardDeck, type DeckHandle } from "@/components/motions/card-deck";
 import { ContextMenu } from "@/components/motions/context-menu";
 import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
 import { MagneticFab } from "@/components/motions/magnetic-fab";
+import { SkeletonBox, SkeletonSwitcher, SkeletonText } from "@/components/motions/skeleton-shimmer";
+import { ContainerTransform } from "@/components/motions/container-transform";
+import { StickyTabSync } from "@/components/motions/sticky-tab-sync";
+import { PinchZoom } from "@/components/motions/pinch-zoom";
 
 const BG = "#F2F4F6";
 
@@ -951,6 +955,231 @@ function FabDemo() {
   );
 }
 
+/* ───────────── Phase 3 · 묶음 4 ───────────── */
+
+const NEWS = [
+  { emoji: "📈", bg: "#E8F3FF", title: "코스피, 외국인 매수에 2,900선 회복", sub: "경제 · 12분 전" },
+  { emoji: "🌧️", bg: "#EEF1F5", title: "주말 전국 비… 일요일 오후부터 그쳐", sub: "날씨 · 30분 전" },
+  { emoji: "⚽", bg: "#E5F8EC", title: "대표팀, 평가전 3-1 역전승", sub: "스포츠 · 1시간 전" },
+];
+
+function SkeletonDemo() {
+  const [loading, setLoading] = useState(true);
+  const ts = useTimeScale();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const load = () => {
+    setLoading(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setLoading(false), 1800 * ts);
+  };
+  useEffect(() => {
+    timer.current = setTimeout(() => setLoading(false), 1800 * ts);
+    return () => clearTimeout(timer.current);
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-5 pb-12" style={{ background: BG }}>
+        <div className="flex items-center justify-between pb-3 pt-3">
+          <h1 className="text-[28px] font-bold tracking-tight">오늘의 소식</h1>
+          <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={load} className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-black/60">
+            새로고침
+          </motion.button>
+        </div>
+        <XRay label="SkeletonSwitcher">
+          <SkeletonSwitcher
+            loading={loading}
+            skeleton={
+              <div className="flex flex-col gap-3">
+                <div className="rounded-[24px] bg-white p-4">
+                  <SkeletonBox className="h-[150px] w-full !rounded-[16px]" />
+                  <SkeletonText lines={2} className="mt-4" />
+                </div>
+                {[0, 1].map((i) => (
+                  <div key={i} className="flex items-center gap-3 rounded-[20px] bg-white p-4">
+                    <SkeletonBox className="h-14 w-14 shrink-0 !rounded-[14px]" />
+                    <SkeletonText lines={2} className="flex-1" />
+                  </div>
+                ))}
+              </div>
+            }
+          >
+            <div className="flex flex-col gap-3">
+              <div className="rounded-[24px] bg-white p-4">
+                <div className="grid h-[150px] place-items-center rounded-[16px] text-[64px]" style={{ background: NEWS[0].bg }}>
+                  {NEWS[0].emoji}
+                </div>
+                <div className="mt-4 text-[17px] font-bold leading-snug">{NEWS[0].title}</div>
+                <div className="mt-1 text-[13px] text-black/45">{NEWS[0].sub}</div>
+              </div>
+              {NEWS.slice(1).map((n) => (
+                <div key={n.title} className="flex items-center gap-3 rounded-[20px] bg-white p-4">
+                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-[14px] text-[28px]" style={{ background: n.bg }}>
+                    {n.emoji}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold leading-snug">{n.title}</div>
+                    <div className="mt-0.5 text-[13px] text-black/45">{n.sub}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </SkeletonSwitcher>
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const PROMPTS = ["이번 주 일정 정리해 줘", "회의록을 세 줄로 요약", "영어 메일 답장 초안", "오늘 할 일 우선순위"];
+
+function TransformDemo() {
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col px-5 pb-12" style={{ background: BG }}>
+        <h1 className="pb-1 pt-6 text-[28px] font-bold tracking-tight">무엇을 도와드릴까요?</h1>
+        <p className="pb-6 text-[15px] text-black/45">Tactile 어시스턴트</p>
+        <XRay label="ContainerTransform">
+          <ContainerTransform
+            label="어시스턴트에게 물어보기"
+            radius={20}
+            closed={
+              <div className="flex h-14 items-center gap-2.5 px-4 text-[16px] text-black/40">
+                <span aria-hidden>✦</span> 무엇이든 물어보세요
+              </div>
+            }
+            open={(close) => (
+              <div className="flex h-full flex-col">
+                <div className="h-[47px]" />
+                <div className="flex items-center gap-2 px-3 pb-2">
+                  <button type="button" onClick={close} aria-label="닫기" className="grid h-11 w-11 place-items-center rounded-full text-[22px] hover:bg-black/5">
+                    ←
+                  </button>
+                  <input placeholder="무엇이든 물어보세요" className="h-11 flex-1 rounded-[14px] bg-[#F2F4F6] px-4 text-[16px] outline-none" />
+                </div>
+                <div className="px-5 pt-4 text-[13px] font-semibold text-black/45">이렇게 물어볼 수 있어요</div>
+                <div className="flex flex-col gap-2 px-5 pt-3">
+                  {PROMPTS.map((p) => (
+                    <button key={p} type="button" className="rounded-[14px] bg-[#F2F4F6] px-4 py-3 text-left text-[15px]">
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          />
+        </XRay>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          {["📅 일정", "📝 메모", "✉️ 메일", "✅ 할 일"].map((t) => (
+            <div key={t} className="rounded-[20px] bg-white p-4 text-[15px] font-semibold">
+              {t}
+            </div>
+          ))}
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const MENU: { label: string; items: [string, string, string][] }[] = [
+  { label: "추천", items: [["🍜", "진한 사골 칼국수", "11,000원"], ["🥟", "고기 왕만두 (6개)", "7,000원"], ["🍲", "얼큰 수제비", "10,000원"]] },
+  { label: "면류", items: [["🍜", "바지락 칼국수", "11,000원"], ["🍝", "들깨 칼국수", "12,000원"], ["🥢", "비빔국수", "9,000원"], ["🍜", "잔치국수", "8,000원"]] },
+  { label: "밥류", items: [["🍚", "보리밥 정식", "10,000원"], ["🍙", "참치 주먹밥", "4,000원"], ["🍛", "제육 덮밥", "10,500원"]] },
+  { label: "사이드", items: [["🥟", "김치 만두 (6개)", "7,000원"], ["🍳", "계란말이", "6,000원"], ["🥗", "도토리묵 무침", "9,000원"]] },
+  { label: "음료", items: [["🥤", "콜라", "2,000원"], ["🍵", "식혜", "3,000원"]] },
+];
+
+function StickyDemo() {
+  return (
+    <ScreenRoot>
+      <div className="bg-white">
+        <StatusBar />
+      </div>
+      <XRay label="StickyTabSync" className="flex min-h-0 flex-1 flex-col">
+        <StickyTabSync
+          className="flex-1 bg-white"
+          header={
+            <div className="px-5 pb-5 pt-2">
+              <div className="grid h-[120px] place-items-center rounded-[20px] text-[56px]" style={{ background: "#FFF2E5" }}>
+                🍜
+              </div>
+              <div className="mt-4 text-[24px] font-extrabold">Tactile 분식</div>
+              <div className="mt-1 text-[14px] text-black/45">⭐ 4.9 · 배달 25~35분 · 최소주문 12,000원</div>
+            </div>
+          }
+          sections={MENU.map((m) => ({
+            label: m.label,
+            content: (
+              <div className="px-5 pb-4 pt-5">
+                <h2 className="pb-2 text-[19px] font-bold">{m.label}</h2>
+                {m.items.map(([e, n, p]) => (
+                  <div key={n} className="flex items-center gap-3 border-b border-black/[.05] py-3.5 last:border-0">
+                    <div className="grid h-14 w-14 place-items-center rounded-[14px] bg-[#F2F4F6] text-[28px]">{e}</div>
+                    <div>
+                      <div className="text-[16px] font-semibold">{n}</div>
+                      <div className="mt-0.5 text-[14px] text-black/55">{p}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ),
+          }))}
+        />
+      </XRay>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function ZoomDemo() {
+  const [pct, setPct] = useState(100);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="flex flex-1 flex-col" style={{ background: BG }}>
+        <XRay label="PinchZoom" className="relative aspect-square w-full bg-white">
+          <PinchZoom label="상품 사진: 니트 스웨터" onScale={(v) => setPct(Math.round(v * 100))}>
+            <svg viewBox="0 0 200 200" className="h-full w-full" aria-hidden>
+              <defs>
+                <pattern id="knit" width="10" height="10" patternUnits="userSpaceOnUse">
+                  <rect width="10" height="10" fill="#F4E3C8" />
+                  <path d="M0 0 L5 6 L10 0 M0 5 L5 11 L10 5" fill="none" stroke="#D9B98B" strokeWidth="1.2" />
+                </pattern>
+              </defs>
+              <rect width="200" height="200" fill="#FAF6F0" />
+              <path d="M60 40 L85 30 Q100 42 115 30 L140 40 L172 78 L150 96 L140 84 L140 170 L60 170 L60 84 L50 96 L28 78 Z" fill="url(#knit)" stroke="#C9A574" strokeWidth="1.5" />
+              <path d="M85 30 Q100 50 115 30" fill="none" stroke="#C9A574" strokeWidth="3" />
+              <text x="100" y="128" textAnchor="middle" fontSize="7" fill="#A88457" fontFamily="sans-serif">
+                TACTILE · WOOL 100%
+              </text>
+              <text x="100" y="138" textAnchor="middle" fontSize="3" fill="#A88457" fontFamily="sans-serif">
+                hand finished · size M · made with care
+              </text>
+            </svg>
+          </PinchZoom>
+          <div className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[12px] font-semibold tabular-nums text-white" aria-hidden>
+            {pct}%
+          </div>
+        </XRay>
+        <div className="flex-1 px-5 pt-5">
+          <div className="text-[14px] text-black/45">Tactile 니트</div>
+          <div className="mt-1 text-[22px] font-bold">울 100% 케이블 스웨터</div>
+          <div className="mt-2 text-[24px] font-extrabold">59,000원</div>
+          <p className="mt-3 text-[14px] leading-relaxed text-black/55">사진을 두 번 탭하면 원단 결까지 확대돼요. 라벨의 작은 글씨도 확인해 보세요.</p>
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 /* ───────────── Starter Kit: Security & Onboarding Auth ───────────── */
 
 const AUTH_STEPS = 4;
@@ -1142,4 +1371,8 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "context-menu": MenuDemo,
   "floating-pill": PillDemo,
   "magnetic-fab": FabDemo,
+  "skeleton-shimmer": SkeletonDemo,
+  "container-transform": TransformDemo,
+  "sticky-tab-sync": StickyDemo,
+  "pinch-zoom": ZoomDemo,
 };

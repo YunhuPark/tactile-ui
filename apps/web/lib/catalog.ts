@@ -19,7 +19,11 @@ export type ItemId =
   | "swipe-card-deck"
   | "context-menu"
   | "floating-pill"
-  | "magnetic-fab";
+  | "magnetic-fab"
+  | "skeleton-shimmer"
+  | "container-transform"
+  | "sticky-tab-sync"
+  | "pinch-zoom";
 
 export type CatalogItem = {
   id: ItemId;
@@ -310,6 +314,57 @@ export const ITEMS: CatalogItem[] = [
     ],
     rules: ["R1", "R3", "R4", "A1"],
     try: "연필 버튼을 화면 반대편으로 끌어다 놓아 보세요.",
+  },
+  {
+    id: "skeleton-shimmer",
+    kind: "motion",
+    name: "Skeleton Shimmer Loading",
+    short: "SkeletonShimmer",
+    desc: "빙글빙글 스피너 대신, 곧 나타날 내용과 같은 모양의 자리에 빛이 흐른다. 내용이 오면 자리와 크로스페이드로 바뀐다. 스크린리더는 '불러오는 중' 한 번만 읽는다.",
+    file: "skeleton_shimmer.dart",
+    widget: "SkeletonSwitcher",
+    haptics: [],
+    rules: ["R2", "R5"],
+    try: "새로고침을 눌러 로딩 자리와 내용이 바뀌는 순간을 보세요.",
+  },
+  {
+    id: "container-transform",
+    kind: "motion",
+    name: "Container Transform (Morphing)",
+    short: "ContainerTransform",
+    desc: "누른 검색창이 그 자리에서 커지며 전체 화면이 된다. 모서리는 둥근 → 각진, 내용은 중간에 크로스페이드. 닫으면 원래 자리로 돌아간다.",
+    file: "container_transform.dart",
+    widget: "ContainerTransform",
+    haptics: [{ at: "열림", type: "lightImpact" }],
+    rules: ["R1", "R2"],
+    try: "입력창을 눌러 열고, 왼쪽 위 화살표나 Esc 로 닫아 보세요.",
+  },
+  {
+    id: "sticky-tab-sync",
+    kind: "motion",
+    name: "Sticky Section & Tab Sync",
+    short: "StickyTabSync",
+    desc: "탭 바가 위에 붙고, 스크롤하면 지금 보이는 섹션의 탭으로 밑줄이 스프링처럼 미끄러진다. 탭을 누르면 그 섹션으로 부드럽게 스크롤.",
+    file: "sticky_tab_sync.dart",
+    widget: "StickyTabSync",
+    haptics: [{ at: "섹션 바뀜", type: "selectionClick" }],
+    rules: ["R1", "R3"],
+    try: "메뉴를 스크롤해 보고, 위쪽 탭도 눌러 보세요.",
+  },
+  {
+    id: "pinch-zoom",
+    kind: "motion",
+    name: "Pinch-to-Zoom & Pan Canvas",
+    short: "PinchZoom",
+    desc: "손가락 사이 그 지점을 중심으로 확대된다. 1배·최대 배율이나 가장자리를 넘으면 고무줄처럼 버티다 놓는 순간 스프링으로 돌아온다. 두 번 탭하면 확대 ↔ 원래대로.",
+    file: "pinch_zoom.dart",
+    widget: "PinchZoom",
+    haptics: [
+      { at: "한계에 닿음", type: "selectionClick" },
+      { at: "두 번 탭 확대", type: "lightImpact" },
+    ],
+    rules: ["R1", "R3", "R4", "A1"],
+    try: "사진을 두 번 탭하거나, 트랙패드로 핀치·끌어 보세요. (+/− 키도 돼요)",
   },
 ];
 
