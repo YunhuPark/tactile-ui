@@ -27,6 +27,9 @@ import { SkeletonBox, SkeletonSwitcher, SkeletonText } from "@/components/motion
 import { ContainerTransform } from "@/components/motions/container-transform";
 import { StickyTabSync } from "@/components/motions/sticky-tab-sync";
 import { PinchZoom } from "@/components/motions/pinch-zoom";
+import { ScrollytellingBento } from "@/components/motions/scrollytelling-bento";
+import { ParallaxCard } from "@/components/motions/parallax-card";
+import { StackedCardModal } from "@/components/motions/stacked-card-modal";
 
 const BG = "#F2F4F6";
 
@@ -1180,6 +1183,184 @@ function ZoomDemo() {
   );
 }
 
+/* ───────────── Phase 3 · 묶음 5 ───────────── */
+
+const STORY = [
+  { title: "모으기", body: "흩어진 계좌를 한 곳에서 봐요", emoji: "🏦", color: "#E8F3FF" },
+  { title: "나누기", body: "월급날 목적별 통장으로 자동 분배", emoji: "🧺", color: "#E5F8EC" },
+  { title: "불리기", body: "남는 돈은 하루만 맡겨도 이자", emoji: "🌱", color: "#FFF4D6" },
+  { title: "지키기", body: "낯선 결제는 바로 알려 드려요", emoji: "🛡️", color: "#F1E6FF" },
+];
+
+function BentoDemo() {
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <XRay label="ScrollytellingBento" className="flex min-h-0 flex-1 flex-col">
+        <ScrollytellingBento
+          className="flex-1"
+          stepExtent={300}
+          header={
+            <div className="px-5 pb-2 pt-4">
+              <div className="text-[14px] font-semibold" style={{ color: "var(--brand)" }}>
+                Tactile 통장
+              </div>
+              <h1 className="mt-1 text-[26px] font-extrabold leading-tight">돈 관리,
+                <br />네 단계면 끝</h1>
+              <p className="mt-2 text-[14px] text-black/45">아래로 스크롤해 보세요</p>
+            </div>
+          }
+          steps={STORY.map((x) => ({
+            title: x.title,
+            body: x.body,
+            color: x.color,
+            tile: (
+              <div className="flex h-full flex-col justify-between p-4">
+                <span className="text-[40px]">{x.emoji}</span>
+                <span className="text-[16px] font-bold">{x.title}</span>
+              </div>
+            ),
+          }))}
+          footer={
+            <div className="px-5 pb-14 pt-4">
+              <Press primary onClick={() => haptic("heavyImpact")}>
+                통장 만들기
+              </Press>
+            </div>
+          }
+        />
+      </XRay>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const PLACES = [
+  { name: "제주 협재", sub: "에메랄드빛 바다", from: "#5FD4C4", to: "#1E8FB8", emoji: "🏝️" },
+  { name: "설악산", sub: "단풍이 절정이에요", from: "#F7A25B", to: "#B5462F", emoji: "🍁" },
+  { name: "경주 대릉원", sub: "밤 산책 명소", from: "#3B3F7A", to: "#151735", emoji: "🌙" },
+  { name: "강릉 안목", sub: "커피 거리", from: "#C9A27E", to: "#6E4B32", emoji: "☕" },
+  { name: "부산 해운대", sub: "여름 바다", from: "#56B7F5", to: "#1D5FBF", emoji: "🌊" },
+  { name: "전주 한옥마을", sub: "골목 따라 걷기", from: "#9BC27A", to: "#3F6E35", emoji: "🏯" },
+];
+
+function ParallaxDemo() {
+  const list = useRef<HTMLDivElement>(null);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div ref={list} className="no-scrollbar flex-1 overflow-y-auto px-5 pb-14" style={{ background: BG }}>
+        <h1 className="pb-3 pt-3 text-[28px] font-bold tracking-tight">이번 주말 어디 갈까</h1>
+        <XRay label="ParallaxCard" className="flex flex-col gap-4">
+          {PLACES.map((p) => (
+            <ParallaxCard
+              key={p.name}
+              container={list}
+              height={200}
+              background={
+                <div className="relative h-full w-full" style={{ background: `linear-gradient(160deg, ${p.from}, ${p.to})` }}>
+                  <span className="absolute left-1/2 top-[38%] -translate-x-1/2 text-[110px] opacity-90">{p.emoji}</span>
+                  <span className="absolute left-[12%] top-[18%] h-16 w-16 rounded-full bg-white/15" />
+                  <span className="absolute right-[10%] top-[58%] h-24 w-24 rounded-full bg-white/10" />
+                </div>
+              }
+            >
+              <div className="flex h-full flex-col justify-end bg-gradient-to-t from-black/45 to-transparent p-5 text-white">
+                <div className="text-[22px] font-extrabold">{p.name}</div>
+                <div className="text-[14px] text-white/80">{p.sub}</div>
+              </div>
+            </ParallaxCard>
+          ))}
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function ModalDemo() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("김토스");
+  const [draft, setDraft] = useState(name);
+  return (
+    <ScreenRoot>
+      <XRay label="StackedCardModal" className="flex min-h-0 flex-1 flex-col">
+        <StackedCardModal
+          open={open}
+          onClose={() => setOpen(false)}
+          sheet={
+            <div className="flex flex-col px-5 pb-10">
+              <div className="flex items-center justify-between pb-4 pt-1">
+                <button type="button" onClick={() => setOpen(false)} className="text-[16px] text-black/50">
+                  취소
+                </button>
+                <div className="text-[17px] font-bold">프로필 편집</div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setName(draft || name);
+                    haptic("lightImpact");
+                    setOpen(false);
+                  }}
+                  className="text-[16px] font-bold"
+                  style={{ color: "var(--brand)" }}
+                >
+                  저장
+                </button>
+              </div>
+              <div className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#F2F4F6] text-[44px]">🐻</div>
+              <label className="mt-6 text-[13px] font-semibold text-black/45" htmlFor="nick">
+                닉네임
+              </label>
+              <input id="nick" value={draft} onChange={(e) => setDraft(e.target.value)} className="mt-2 h-12 rounded-[14px] bg-[#F2F4F6] px-4 text-[16px] outline-none" />
+              <label className="mt-5 text-[13px] font-semibold text-black/45" htmlFor="bio">
+                소개
+              </label>
+              <textarea id="bio" defaultValue="러닝과 커피를 좋아해요" rows={3} className="mt-2 resize-none rounded-[14px] bg-[#F2F4F6] px-4 py-3 text-[16px] outline-none" />
+            </div>
+          }
+        >
+          <StatusBar />
+          <div className="flex flex-1 flex-col px-5 pb-12" style={{ background: BG }}>
+            <h1 className="pb-5 pt-3 text-[28px] font-bold tracking-tight">내 정보</h1>
+            <div className="flex items-center gap-4 rounded-[24px] bg-white p-5">
+              <div className="grid h-16 w-16 place-items-center rounded-full bg-[#F2F4F6] text-[32px]">🐻</div>
+              <div>
+                <div className="text-[19px] font-bold">{name}</div>
+                <div className="text-[14px] text-black/45">러닝과 커피를 좋아해요</div>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-col divide-y divide-black/5 rounded-[24px] bg-white">
+              {["알림 설정", "결제 수단", "보안"].map((t) => (
+                <div key={t} className="px-5 py-4 text-[16px]">
+                  {t}
+                </div>
+              ))}
+            </div>
+            <div className="flex-1" />
+            <div className="flex">
+              <Press
+                primary
+                onClick={() => {
+                  setDraft(name);
+                  setOpen(true);
+                }}
+              >
+                프로필 편집
+              </Press>
+            </div>
+          </div>
+          <HomeIndicator />
+        </StackedCardModal>
+      </XRay>
+    </ScreenRoot>
+  );
+}
+
 /* ───────────── Starter Kit: Security & Onboarding Auth ───────────── */
 
 const AUTH_STEPS = 4;
@@ -1375,4 +1556,7 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "container-transform": TransformDemo,
   "sticky-tab-sync": StickyDemo,
   "pinch-zoom": ZoomDemo,
+  "scrollytelling-bento": BentoDemo,
+  "parallax-card": ParallaxDemo,
+  "stacked-card-modal": ModalDemo,
 };

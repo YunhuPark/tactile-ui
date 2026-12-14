@@ -501,6 +501,74 @@
       "codePath": {
         "flutter": "packages/skills/templates/flutter/pinch_zoom.dart"
       }
+    },
+    {
+      "motionId": "scrollytelling-bento",
+      "name": "Scrollytelling Bento Grid",
+      "category": "scroll",
+      "status": "beta",
+      "physics": {
+        "stepExtent": 360,
+        "curve": "easeOutCubic"
+      },
+      "hapticPattern": [
+        {
+          "at": "step-change",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/scrollytelling_bento.dart"
+      }
+    },
+    {
+      "motionId": "parallax-card",
+      "name": "Parallax Card Stack",
+      "category": "scroll",
+      "status": "beta",
+      "physics": {
+        "depth": 0.25
+      },
+      "hapticPattern": [],
+      "rules": [
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/parallax_card.dart"
+      }
+    },
+    {
+      "motionId": "stacked-card-modal",
+      "name": "Stacked Card Sheet Modal",
+      "category": "sheet",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "dismissAt": 0.7
+      },
+      "hapticPattern": [
+        {
+          "at": "open",
+          "type": "lightImpact"
+        },
+        {
+          "at": "dismiss-threshold",
+          "type": "mediumImpact"
+        }
+      ],
+      "rules": [
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/stacked_card_modal.dart"
+      }
     }
   ],
   "kits": [

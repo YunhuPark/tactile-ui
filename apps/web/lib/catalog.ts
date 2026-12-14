@@ -23,7 +23,10 @@ export type ItemId =
   | "skeleton-shimmer"
   | "container-transform"
   | "sticky-tab-sync"
-  | "pinch-zoom";
+  | "pinch-zoom"
+  | "scrollytelling-bento"
+  | "parallax-card"
+  | "stacked-card-modal";
 
 export type CatalogItem = {
   id: ItemId;
@@ -365,6 +368,45 @@ export const ITEMS: CatalogItem[] = [
     ],
     rules: ["R1", "R3", "R4", "A1"],
     try: "사진을 두 번 탭하거나, 트랙패드로 핀치·끌어 보세요. (+/− 키도 돼요)",
+  },
+  {
+    id: "scrollytelling-bento",
+    kind: "motion",
+    name: "Scrollytelling Bento Grid",
+    short: "ScrollytellingBento",
+    desc: "화면이 고정된 채, 스크롤한 만큼 벤토 카드가 하나씩 떠오르고 아래 설명이 단계별로 바뀐다. 진행이 손가락에 묶여 있어 되감기도 자연스럽다.",
+    file: "scrollytelling_bento.dart",
+    widget: "ScrollytellingBento",
+    haptics: [{ at: "단계 바뀜", type: "selectionClick" }],
+    rules: ["R1", "R3"],
+    try: "천천히 스크롤해 보고, 다시 위로 되감아 보세요.",
+  },
+  {
+    id: "parallax-card",
+    kind: "motion",
+    name: "Parallax Card Stack",
+    short: "ParallaxCard",
+    desc: "목록을 스크롤하면 카드 속 배경은 느리게, 글자는 살짝 반대로 움직여 입체감이 생긴다. 다시 그리기 없이 그리기 단계에서만 움직여 긴 목록에서도 가볍다.",
+    file: "parallax_card.dart",
+    widget: "ParallaxCard",
+    haptics: [],
+    rules: ["R4"],
+    try: "여행지 목록을 위아래로 스크롤해 보세요.",
+  },
+  {
+    id: "stacked-card-modal",
+    kind: "motion",
+    name: "Stacked Card Sheet Modal",
+    short: "StackedCardModal",
+    desc: "모달이 스프링으로 올라오는 동안 뒤 화면은 살짝 작아지며 모서리가 둥글어진다. 손잡이를 끌어 내리면 뒤 화면도 함께 돌아오고, 속도·거리로 닫을지 정한다.",
+    file: "stacked_card_modal.dart",
+    widget: "showStackedCardModal",
+    haptics: [
+      { at: "열림", type: "lightImpact" },
+      { at: "닫힘 임계점", type: "mediumImpact" },
+    ],
+    rules: ["R2", "R3", "R4"],
+    try: "프로필 편집을 누르고, 손잡이를 끌어 내려 보세요.",
   },
 ];
 
