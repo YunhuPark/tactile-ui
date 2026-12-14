@@ -49,7 +49,8 @@ function checkTemplate(id, codePath) {
 const RN_BASE_IMPORT = /^(react|react-native|expo-haptics|\.\/[A-Za-z]+)$/;
 const RN_ALLOWED_DEPS = ["react-native-reanimated", "react-native-gesture-handler"];
 const rnFiles = new Set();
-function checkRNTemplate(id, codePath, deps = []) {
+/** localFiles: 키트처럼 같은 폴더의 정해진 템플릿만 import 해야 할 때, 허용 파일명 집합 (CLI 가 함께 복사하는 것만) */
+function checkRNTemplate(id, codePath, deps = [], localFiles = null) {
   for (const d of deps) if (!RN_ALLOWED_DEPS.includes(d)) fail(id, `허용되지 않은 RN 의존성: ${d} (가능: ${RN_ALLOWED_DEPS.join(", ")})`);
   if (!codePath) return;
   if (!codePath.startsWith("packages/skills/templates/react-native/") || !codePath.endsWith(".tsx"))
@@ -64,6 +65,8 @@ function checkRNTemplate(id, codePath, deps = []) {
   const used = new Set();
   for (const m of src.matchAll(/^import [^"]*"([^"]+)"/gm)) {
     const pkg = m[1];
+    if (localFiles && pkg.startsWith("./") && !localFiles.has(`${pkg.slice(2)}.tsx`))
+      fail(id, `키트가 구성 모션이 아닌 템플릿을 import 합니다: ${pkg} (CLI 가 함께 복사하지 않음 — motions 에 넣거나 키트 안에 직접 구현)`);
     if (RN_BASE_IMPORT.test(pkg)) continue;
     if (deps.includes(pkg)) used.add(pkg);
     else fail(id, `RN 템플릿이 registry 에 적지 않은 패키지를 import 합니다: ${pkg} (dependencies["react-native"] 에 적거나, 허용 목록 밖이면 빼세요)`);
@@ -107,6 +110,12 @@ for (const k of registry.kits ?? []) {
     if (!registry.motions.some((x) => x.motionId === m)) fail(id, `키트가 없는 모션을 참조합니다: ${m}`);
   if (k.status === "planned") continue;
   checkTemplate(id, k.codePath?.flutter);
+  if (k.codePath?.["react-native"]) {
+    const parts = (k.motions ?? []).map((m) => registry.motions.find((x) => x.motionId === m)?.codePath?.["react-native"]);
+    if (parts.some((p) => !p)) fail(id, "RN 키트의 구성 모션 중 RN 템플릿이 없는 것이 있습니다");
+    // 키트 파일 자체는 외부 패키지를 직접 import 하지 않는다 (필요한 건 구성 템플릿이 가져온다)
+    checkRNTemplate(id, k.codePath["react-native"], [], new Set(parts.filter(Boolean).map((p) => basename(p))));
+  }
   checkWeb(id);
 }
 

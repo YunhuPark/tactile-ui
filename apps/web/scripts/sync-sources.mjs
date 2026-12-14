@@ -25,8 +25,13 @@ const templates = readDir(join(skills, "templates", "flutter"), ".dart");
 const rnTemplates = readDir(join(skills, "templates", "react-native"), ".tsx");
 // id → RN 파일명 (registry.json 이 단일 원본)
 const registry = JSON.parse(readFileSync(join(here, "..", "..", "..", "registry.json"), "utf8"));
+const depsOf = (id) => registry.motions.find((m) => m.motionId === id)?.dependencies?.["react-native"] ?? [];
 const rnDeps = Object.fromEntries(
-  registry.motions.filter((m) => m.dependencies?.["react-native"]).map((m) => [m.motionId, m.dependencies["react-native"]]),
+  [
+    ...registry.motions.map((m) => [m.motionId, depsOf(m.motionId)]),
+    // 키트는 구성 모션의 의존성을 모두 합친다
+    ...(registry.kits ?? []).map((k) => [k.kitId, [...new Set(k.motions.flatMap(depsOf))].sort()]),
+  ].filter(([, d]) => d.length),
 );
 const rnFiles = Object.fromEntries(
   [...registry.motions.map((m) => [m.motionId, m.codePath]), ...(registry.kits ?? []).map((k) => [k.kitId, k.codePath])]

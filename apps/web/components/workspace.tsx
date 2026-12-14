@@ -213,10 +213,15 @@ function Inspector({ id, copied, copy }: { id: ItemId; copied: string | null; co
     .replace(/"#3182F6"/g, `"${p.brand.toUpperCase()}"`);
 
   const rnDeps = ["expo-haptics", ...(RN_DEPS[item.id] ?? [])];
+  // 키트는 구성 템플릿 파일이 함께 있어야 컴파일되므로 CLI 로 한 번에 받게 한다
+  const step1 = (dir: string, f: string) =>
+    item.kind === "kit"
+      ? `npx tactile-ui add ${item.id} 를 실행해 키트 화면과 구성 템플릿을 ${dir}/ 에 함께 받아 (아래가 그 키트 화면 ${f} 코드).`
+      : `아래 코드를 ${dir}/${f} 로 추가해 (폴더가 없으면 만들어).`;
   const aiPrompt =
     fw === "react-native"
       ? `React Native(Expo) 프로젝트에서 Tactile MOBILE_ANTI_SLOP 규칙을 지켜 작업해줘.
-1. 아래 코드를 components/tactile/${file} 로 추가해 (폴더가 없으면 만들어).
+1. ${step1("components/tactile", file)}
 2. 파일 맨 위 주석의 사용 예대로 지금 화면의 해당 부분에 연결해. 패키지는 ${rnDeps.join(", ")} 외에 추가하지 마 (없는 것만 npx expo install ${rnDeps.join(" ")}).${rnDeps.includes("react-native-gesture-handler") ? " 앱 루트가 GestureHandlerRootView 로 감싸져 있는지 확인해." : ""}
 3. 스프링은 stiffness ${p.stiffness} / damping ${p.damping}, 브랜드 컬러는 ${p.brand} 를 써.
 4. 끝나면 npx tsc --noEmit 으로 타입 오류 0을 확인해.
@@ -225,7 +230,7 @@ function Inspector({ id, copied, copy }: { id: ItemId; copied: string | null; co
 ${code}
 \`\`\``
       : `Flutter 프로젝트에서 Tactile MOBILE_ANTI_SLOP 규칙을 지켜 작업해줘.
-1. 아래 코드를 lib/tactile/${item.file} 로 추가해 (폴더가 없으면 만들어).
+1. ${step1("lib/tactile", item.file)}
 2. ${item.widget} 를 ${item.kind === "kit" ? "앱 진입점(main.dart의 runApp)" : "지금 화면의 해당 부분"}에 연결해. 서드파티 패키지는 추가하지 마.
 3. 스프링은 stiffness ${p.stiffness} / damping ${p.damping}, 브랜드 컬러는 ${p.brand} 를 써.
 4. 프로젝트 Flutter가 3.47 미만이면 첫 import 를 package:flutter/material.dart 로 바꿔.

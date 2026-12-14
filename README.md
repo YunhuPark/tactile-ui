@@ -5,7 +5,7 @@
 > 웹에 Impeccable이 있다면, 모바일 앱에는 Tactile이 있다.
 
 AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한 모바일 UI(Mobile AI Slop)를
-스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. Flutter는 모션 24종·키트 8종 전부, React Native(Expo)는 모션 24종을 모두 지원합니다(스타터 키트 화면은 아직 Flutter 전용).
+스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. Flutter는 모션 24종·키트 8종 전부, React Native(Expo)는 모션 24종을 모두, 스타터 키트는 4종(Fintech · Secure Onboarding · Social Discovery · Delivery Status)을 지원합니다.
 
 - **라이브 데모:** https://tactile-ui-gules.vercel.app — 모션 쇼케이스 · [AI App Director](https://tactile-ui-gules.vercel.app/director) · [CLI 문서](https://tactile-ui-gules.vercel.app/docs)
 - **npm:** [`tactile-ui`](https://www.npmjs.com/package/tactile-ui) — `npx tactile-ui init`
@@ -75,5 +75,5 @@ Flutter 또는 React Native 프로젝트 루트에서 실행합니다. `pubspec.
 
 - **Phase 2 (완료):** CLI `init/add/scaffold/list`, BYOK AI App Director
 - **Phase 3 (완료):** 모션 24종 · 스타터 키트 8종, `registry.json` 기반 커뮤니티 PR
-- **진행 중:** React Native(Expo) 템플릿 — 모션 24종 완료, 키트 화면 순차 추가
+- **진행 중:** React Native(Expo) 템플릿 — 모션 24종 완료, 키트 4/8
 - **다음:** SwiftUI 템플릿

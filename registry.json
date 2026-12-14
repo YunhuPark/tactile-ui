@@ -619,7 +619,10 @@
       "persona": "crisp",
       "brandColor": "#3182F6",
       "motions": ["collapsing-sliver-header", "rolling-counter", "hero-card", "snapping-sheet", "slide-to-act"],
-      "codePath": { "flutter": "packages/skills/templates/flutter/fintech_wallet_kit.dart" }
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/fintech_wallet_kit.dart",
+        "react-native": "packages/skills/templates/react-native/FintechWalletKit.tsx"
+      }
     },
     {
       "kitId": "secure-onboarding",
@@ -632,7 +635,8 @@
         "morphing-action-button"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/secure_onboarding_kit.dart"
+        "flutter": "packages/skills/templates/flutter/secure_onboarding_kit.dart",
+        "react-native": "packages/skills/templates/react-native/SecureOnboardingKit.tsx"
       }
     },
     {
@@ -646,7 +650,8 @@
         "context-menu"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/social_discovery_kit.dart"
+        "flutter": "packages/skills/templates/flutter/social_discovery_kit.dart",
+        "react-native": "packages/skills/templates/react-native/SocialDiscoveryKit.tsx"
       }
     },
     {
@@ -660,7 +665,8 @@
         "snapping-sheet"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/delivery_status_kit.dart"
+        "flutter": "packages/skills/templates/flutter/delivery_status_kit.dart",
+        "react-native": "packages/skills/templates/react-native/DeliveryStatusKit.tsx"
       }
     },
     {

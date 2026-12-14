@@ -112,10 +112,17 @@ test("RN add: components/tactile 로 복사하고, RN 템플릿이 없는 id 는
   assert.deepEqual(readdirSync(join(dir, "components/tactile")).sort(), ["RollingCounter.tsx", "SlideToAct.tsx"]);
   assert.doesNotMatch(r.stdout, /expo-haptics/, "이미 설치돼 있으면 안내하지 않는다");
 
-  // 모션은 24종 모두 RN 템플릿이 있지만, 키트 화면은 아직 Flutter 전용
-  const bad = run(dir, "add", "fintech-wallet");
+  // RN 키트 화면이 아직 없는 키트는 거부한다
+  const bad = run(dir, "add", "local-market");
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: fintech-wallet/);
+  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: local-market/);
+
+  // RN 키트: 키트 화면 + 구성 모션을 함께, 구성 모션의 의존성을 합쳐 안내
+  const kit = run(dir, "add", "social-discovery");
+  assert.equal(kit.status, 0, kit.stderr);
+  for (const f of ["SocialDiscoveryKit.tsx", "SwipeCardDeck.tsx", "ConfettiBurst.tsx", "ContextMenu.tsx"])
+    assert.ok(existsSync(join(dir, "components/tactile", f)), f);
+  assert.match(kit.stdout, /npx expo install react-native-gesture-handler react-native-reanimated/);
   assert.equal(run(dir, "scaffold", "--spec", "x.json").status, 1, "scaffold 는 Flutter 전용");
 
   // Reanimated · Gesture Handler 가 필요한 템플릿은 없는 패키지만 골라 설치 명령을 알려 준다
@@ -156,5 +163,6 @@ test("list 는 레지스트리의 모션과 키트를 보여준다", () => {
   assert.match(r.stdout, /slide-to-act\s+RN /);
   assert.match(r.stdout, /hero-card\s+RN /);
   assert.match(r.stdout, /rubber-band-refresh\s+RN /);
-  assert.doesNotMatch(r.stdout, /fintech-wallet\s+RN /, "키트 화면은 아직 Flutter 전용");
+  assert.match(r.stdout, /fintech-wallet\s+RN /);
+  assert.doesNotMatch(r.stdout, /local-market\s+RN /, "RN 키트 화면이 아직 없음");
 });

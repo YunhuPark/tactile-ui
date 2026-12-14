@@ -39,7 +39,7 @@ npx expo install expo-haptics
 npx tactile-ui add slide-to-act rolling-counter   # → components/tactile/
 ```
 
-모든 모션(24종)에 RN 템플릿이 있습니다: `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button` · `swipe-action-row` · `haptic-slider` · `skeleton-shimmer` · `tactile-keypad` · `confetti-burst`, 그리고 Reanimated를 쓰는 `collapsing-sliver-header` · `sticky-tab-sync` · `pinch-zoom` · `swipe-card-deck` · `hero-card` · `container-transform` · `floating-pill` · `magnetic-fab` · `parallax-card` · `rubber-band-refresh` · `scrubbing-chart` · `scrollytelling-bento` · `stacked-card-modal`, 그리고 expo-haptics만 쓰는 `context-menu`. 스타터 키트(`add fintech-wallet` 등)는 아직 Flutter 전용입니다.
+모든 모션(24종)에 RN 템플릿이 있습니다: `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button` · `swipe-action-row` · `haptic-slider` · `skeleton-shimmer` · `tactile-keypad` · `confetti-burst`, 그리고 Reanimated를 쓰는 `collapsing-sliver-header` · `sticky-tab-sync` · `pinch-zoom` · `swipe-card-deck` · `hero-card` · `container-transform` · `floating-pill` · `magnetic-fab` · `parallax-card` · `rubber-band-refresh` · `scrubbing-chart` · `scrollytelling-bento` · `stacked-card-modal`, 그리고 expo-haptics만 쓰는 `context-menu`. 스타터 키트는 `fintech-wallet` · `secure-onboarding` · `social-discovery` · `delivery-status` 가 RN 화면도 있습니다(`add <kitId>` 가 구성 템플릿까지 함께 복사). 나머지 4종은 아직 Flutter 전용입니다.
 나머지는 `tactile-ui list`의 `RN` 표시로 확인하세요. 모두 '동작 줄이기' 설정과 스크린리더 대체 조작을 지원합니다.
 
 ## 라이선스
