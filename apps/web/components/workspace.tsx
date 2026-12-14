@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
-import { ITEMS, NPX, PERSONAS, RULES, UPCOMING_KITS, byId, type ItemId } from "@/lib/catalog";
+import { ITEMS, NPX, PERSONAS, RULES, byId, type ItemId } from "@/lib/catalog";
 import { FLUTTER_TEMPLATES } from "@/lib/generated/sources";
 import { HAPTIC_COLOR } from "@/lib/haptics";
 import { PhysicsProvider, usePhysics } from "@/lib/physics";
@@ -79,13 +79,6 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
           <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot>
             {k.short}
           </NavItem>
-        ))}
-        {UPCOMING_KITS.map((k) => (
-          <div key={k} className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-black/30">
-            <span className="size-2 rounded-full border border-black/20" />
-            <span className="truncate">{k.split(" ")[0]}</span>
-            <span className="ml-auto text-[10px]">곧 공개</span>
-          </div>
         ))}
       </Section>
       {composed && (

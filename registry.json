@@ -650,6 +650,34 @@
       "codePath": {
         "flutter": "packages/skills/templates/flutter/health_habit_kit.dart"
       }
+    },
+    {
+      "kitId": "media-reader",
+      "name": "Media & Editorial Reader Kit",
+      "persona": "fluid",
+      "brandColor": "#7C5CFF",
+      "motions": [
+        "hero-card",
+        "container-transform",
+        "haptic-slider"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/media_reader_kit.dart"
+      }
+    },
+    {
+      "kitId": "ai-assistant",
+      "name": "AI Assistant Workspace Kit",
+      "persona": "crisp",
+      "brandColor": "#3182F6",
+      "motions": [
+        "container-transform",
+        "skeleton-shimmer",
+        "context-menu"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/ai_assistant_kit.dart"
+      }
     }
   ]
 }

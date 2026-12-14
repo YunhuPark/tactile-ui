@@ -16,7 +16,7 @@ AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한
 | :--- | :--- |
 | `packages/skills/MOBILE_ANTI_SLOP.md` | 에이전트가 항상 지키는 5대 규칙 + SDK 버전 가드레일 |
 | `packages/skills/commands/` | `/tactile-audit`, `/tactile-polish`, `/tactile-flow` 스킬 |
-| `packages/skills/templates/flutter/` | 모션 24종 + 스타터 키트 6종(Fintech & Wallet · Security & Onboarding · Social & Discovery · Delivery & Live Status · Local Commerce & Market · Health & Habit Tracker) (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
+| `packages/skills/templates/flutter/` | 모션 24종 + 스타터 키트 8종(Fintech & Wallet · Security & Onboarding · Social & Discovery · Delivery & Live Status · Local Commerce & Market · Health & Habit Tracker · Media & Editorial Reader · AI Assistant Workspace) (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
 | `registry.json` / `registry.schema.json` | 모션 메타데이터와 기여 규격 (`motionId · category · physics · hapticPattern · codePath`) |
 | `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) |
 
@@ -71,5 +71,6 @@ Flutter 프로젝트 루트에서 실행합니다.
 
 ## 로드맵
 
-- **Phase 2 (완료, 배포 전):** CLI `init/add/scaffold/list`, BYOK AI App Director
-- **Phase 3:** 모션 24종 / 키트 8종, `registry.json` 기반 커뮤니티 PR, React Native · SwiftUI
+- **Phase 2 (완료):** CLI `init/add/scaffold/list`, BYOK AI App Director
+- **Phase 3 (완료):** 모션 24종 · 스타터 키트 8종, `registry.json` 기반 커뮤니티 PR
+- **다음:** React Native · SwiftUI 템플릿

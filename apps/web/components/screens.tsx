@@ -32,6 +32,7 @@ import { ParallaxCard } from "@/components/motions/parallax-card";
 import { StackedCardModal } from "@/components/motions/stacked-card-modal";
 import { DeliveryKit, SocialKit } from "@/components/kits-social-delivery";
 import { HealthKit, MarketKit } from "@/components/kits-market-health";
+import { AiKit, MediaKit } from "@/components/kits-media-ai";
 
 const BG = "#F2F4F6";
 
@@ -1541,6 +1542,8 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "delivery-status": DeliveryKit,
   "local-market": MarketKit,
   "health-habit": HealthKit,
+  "media-reader": MediaKit,
+  "ai-assistant": AiKit,
   "rolling-counter": RollingDemo,
   "slide-to-act": SlideDemo,
   "snapping-sheet": SheetDemo,

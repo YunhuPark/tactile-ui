@@ -7,6 +7,8 @@ export type ItemId =
   | "delivery-status"
   | "local-market"
   | "health-habit"
+  | "media-reader"
+  | "ai-assistant"
   | "rolling-counter"
   | "slide-to-act"
   | "snapping-sheet"
@@ -152,6 +154,40 @@ export const ITEMS: CatalogItem[] = [
     rules: ["R1", "R3", "R4", "A1"],
     composed: ["sticky-tab-sync", "scrubbing-chart", "spring-toggle"],
     try: "걸음 차트를 좌우로 훑어 보고, [습관] 탭을 눌러 남은 습관을 모두 켜 보세요. 오른쪽 위 링이 차올라요.",
+  },
+  {
+    id: "media-reader",
+    kind: "kit",
+    name: "Media & Editorial Reader Kit",
+    short: "미디어 플레이어",
+    desc: "앨범 카드가 그대로 날아가 앨범 화면의 헤더가 되고, 곡을 고르면 미니 플레이어가 아래에서 부드럽게 떠오른다. 미니 플레이어를 누르면 전체 플레이어로 커지고, 10초 눈금 슬라이더로 탐색. Fluid & Editorial 페르소나(180/24).",
+    file: "media_reader_kit.dart",
+    widget: "MediaReaderApp",
+    haptics: [
+      { at: "곡 고름·탐색 눈금", type: "selectionClick" },
+      { at: "앨범 열기·플레이어 열기·재생/일시정지", type: "lightImpact" },
+      { at: "탐색 끝에 닿음", type: "mediumImpact" },
+    ],
+    rules: ["R1", "R3", "R4", "A1"],
+    composed: ["hero-card", "container-transform", "haptic-slider"],
+    try: "앨범을 눌러 커버가 날아가는 걸 보고, 곡을 골라 미니 플레이어가 떠오르면 눌러서 전체 플레이어로 키워 보세요.",
+  },
+  {
+    id: "ai-assistant",
+    kind: "kit",
+    name: "AI Assistant Workspace Kit",
+    short: "AI 어시스턴트",
+    desc: "입력창을 누르면 그대로 커져 작성 화면이 되고, 답을 기다리는 동안 스피너 대신 답변 모양의 자리가 빛난다. 칩은 누를 때마다 톡 걸리고, 답변을 길게 누르면 복사·다시 만들기. Crisp & Reliable 페르소나(320/30).",
+    file: "ai_assistant_kit.dart",
+    widget: "AiAssistantApp",
+    haptics: [
+      { at: "칩 누름", type: "selectionClick" },
+      { at: "입력창 열기·보내기·다시 만들기", type: "lightImpact" },
+      { at: "답변 메뉴 열림·답변 실패", type: "mediumImpact" },
+    ],
+    rules: ["R1", "R3", "R5", "A1"],
+    composed: ["container-transform", "skeleton-shimmer", "context-menu"],
+    try: "추천 칩을 눌러 바로 물어보고, 답변 아래 [더 짧게]를 눌러 보세요. 답변을 길게 누르면 메뉴가 떠요.",
   },
   {
     id: "rolling-counter",
@@ -486,10 +522,6 @@ export const ITEMS: CatalogItem[] = [
 
 export const byId = (id: string) => ITEMS.find((i) => i.id === id);
 
-export const UPCOMING_KITS = [
-  "Media & Editorial Reader",
-  "AI Assistant Workspace",
-];
 
 export const RULES: Record<string, string> = {
   R1: "No Instant State Jump",
