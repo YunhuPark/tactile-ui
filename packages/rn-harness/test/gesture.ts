@@ -82,3 +82,21 @@ export function scrollTo(el: ReactTestInstance, y: number) {
     });
   });
 }
+
+/**
+ * RN 의 jest 설정은 View 를 measureInWindow 가 빈 jest.fn 인 가짜 클래스로 바꾼다.
+ * el 에서 위로 올라가며 그 인스턴스를 찾아, 화면 속 위치를 돌려주게 한다.
+ */
+export function stubWindowRect(el: ReactTestInstance, x: number, y: number, width: number, height: number) {
+  type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
+  // 컴포넌트가 ref 를 단 View 가 el 의 몇 단계 위인지 모르므로, 위쪽의 모든 View 에 적용한다.
+  let found = false;
+  for (let n: ReactTestInstance | null = el; n; n = n.parent) {
+    const inst = n.instance as Measurable | null;
+    if (inst?.measureInWindow) {
+      inst.measureInWindow = (cb) => cb(x, y, width, height);
+      found = true;
+    }
+  }
+  if (!found) throw new Error("measureInWindow 를 가진 인스턴스가 없습니다");
+}

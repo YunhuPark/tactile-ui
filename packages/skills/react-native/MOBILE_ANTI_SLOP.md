@@ -21,8 +21,8 @@ description: Mobile UX constitution for React Native / Expo apps. Always apply w
 | 패키지 | 언제 | 왜 |
 | :--- | :--- | :--- |
 | `expo-haptics` | 항상 | RN 에는 햅틱 API 가 없다 |
-| `react-native-reanimated` (3.16+ / 4) | 스크롤에 붙는 헤더·탭, 화면 전환처럼 **JS 스레드가 바빠도 끊기면 안 되는** 모션 | 스크롤 위치·애니메이션을 UI 스레드에서 계산 |
-| `react-native-gesture-handler` (2.20+) | 핀치·카드 던지기·끌어서 닫기처럼 **손가락을 그대로 따라가야 하는** 제스처 | 제스처를 네이티브에서 인식, 여러 제스처 동시 처리 |
+| `react-native-reanimated` (3.16+ / 4) | 스크롤에 붙는 헤더·탭·시차, 화면 전환, 크기(width·height) 스프링처럼 **JS 스레드가 바빠도 끊기면 안 되는** 모션 | 스크롤 위치·애니메이션을 UI 스레드에서 계산 |
+| `react-native-gesture-handler` (2.20+) | 핀치·카드 던지기·끌어서 닫기·버튼 끌어 옮기기처럼 **손가락을 그대로 따라가야 하는** 제스처 | 제스처를 네이티브에서 인식, 여러 제스처 동시 처리 |
 
 - 두 패키지는 Expo 기본 템플릿·Expo Go 에 이미 들어 있다. 없으면 `npx expo install react-native-reanimated react-native-gesture-handler`.
 - Gesture Handler 를 쓰면 앱 루트를 `<GestureHandlerRootView style={{ flex: 1 }}>` 로 감싼다(expo-router 는 이미 감쌈).
@@ -129,5 +129,10 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 | 사진 확대 | `PinchZoom.tsx` — Reanimated + Gesture Handler |
 | 좌우로 넘기는 카드 | `SwipeCardDeck.tsx` — Reanimated + Gesture Handler |
 | 카드 → 상세 | `HeroCard.tsx` — Reanimated + Gesture Handler |
+| 검색창·버튼 → 전체 화면 | `ContainerTransform.tsx` — Reanimated |
+| 길게 눌러 메뉴 | `ContextMenu.tsx` (`TactileContextMenu`) |
+| 진행 상황 알약 | `FloatingPill.tsx` (`FloatingPillHost`) — Reanimated |
+| 끌어 옮기는 플로팅 버튼 | `MagneticFab.tsx` — Reanimated + Gesture Handler |
+| 시차 카드 목록 | `ParallaxCard.tsx` (`ParallaxScrollView`·`ParallaxCard`) — Reanimated |
 
-나머지 모션(Container Transform 등)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.
+나머지 모션(Rubber-band Refresh · Scrubbing Chart · Scrollytelling Bento · Stacked Card Modal)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.

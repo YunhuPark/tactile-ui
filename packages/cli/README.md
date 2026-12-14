@@ -32,14 +32,14 @@ Flutter 3.47+는 `material_ui`를 씁니다. `pubspec.yaml`에 `material_ui`가 
 ## React Native (Expo)
 
 `package.json`에 `react-native`가 있으면 RN용 규칙·`/tactile-audit`·`/tactile-polish`와 아래 템플릿을 설치합니다.
-대부분의 템플릿은 RN 기본 `Animated`·`PanResponder`와 `expo-haptics`만 씁니다(RN 0.76+ · Expo SDK 52+). 스크롤·제스처를 UI 스레드에서 처리해야 하는 5종은 Expo 기본 포함인 `react-native-reanimated`·`react-native-gesture-handler`도 씁니다. `add`가 프로젝트에 없는 패키지만 골라 설치 명령을 알려 줍니다.
+대부분의 템플릿은 RN 기본 `Animated`·`PanResponder`와 `expo-haptics`만 씁니다(RN 0.76+ · Expo SDK 52+). 스크롤·제스처·화면 전환을 UI 스레드에서 처리해야 하는 템플릿은 Expo 기본 포함인 `react-native-reanimated`·`react-native-gesture-handler`도 씁니다. `add`가 프로젝트에 없는 패키지만 골라 설치 명령을 알려 줍니다.
 
 ```bash
 npx expo install expo-haptics
 npx tactile-ui add slide-to-act rolling-counter   # → components/tactile/
 ```
 
-지금 RN 템플릿이 있는 모션(15종): `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button` · `swipe-action-row` · `haptic-slider` · `skeleton-shimmer` · `tactile-keypad` · `confetti-burst`, 그리고 Reanimated를 쓰는 `collapsing-sliver-header` · `sticky-tab-sync` · `pinch-zoom` · `swipe-card-deck` · `hero-card`.
+지금 RN 템플릿이 있는 모션(20종): `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button` · `swipe-action-row` · `haptic-slider` · `skeleton-shimmer` · `tactile-keypad` · `confetti-burst`, 그리고 Reanimated를 쓰는 `collapsing-sliver-header` · `sticky-tab-sync` · `pinch-zoom` · `swipe-card-deck` · `hero-card` · `container-transform` · `floating-pill` · `magnetic-fab` · `parallax-card`, 그리고 expo-haptics만 쓰는 `context-menu`.
 나머지는 `tactile-ui list`의 `RN` 표시로 확인하세요. 모두 '동작 줄이기' 설정과 스크린리더 대체 조작을 지원합니다.
 
 ## 라이선스

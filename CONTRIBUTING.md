@@ -123,7 +123,7 @@ npm --prefix packages/cli test     # CLI
 1. `packages/skills/templates/react-native/<PascalCase>.tsx` — 첫 줄 `// Tactile · <이름>`, 둘째 줄 `// React Native 0.76+ (Expo SDK 52+) · …`.
    import 는 `react` · `react-native` · `expo-haptics` 가 기본. UI 스레드가 꼭 필요할 때만 `react-native-reanimated` · `react-native-gesture-handler` 를 쓰고, 그때는 `registry.json` 의 `"dependencies": { "react-native": [...] }` 에 적습니다(검사가 import 와 대조). 물리값·햅틱 순간은 Flutter 판과 같게, `AccessibilityInfo.isReduceMotionEnabled()` 를 존중하고 제스처에는 `accessibilityActions` 대체 조작을 둡니다.
 2. `registry.json` 의 해당 모션 `codePath` 에 `"react-native": "packages/skills/templates/react-native/<PascalCase>.tsx"` 추가.
-3. `packages/rn-harness/test/<PascalCase>.test.tsx` — `test/util.ts`(햅틱 목·`flush`)와 `test/gesture.ts`(`drag`·`dragPath`·`layout`·`scrollTo`)와, Gesture Handler 제스처는 `react-native-gesture-handler/jest-utils` 의 `fireGestureHandler`를 씁니다. 정상·취소·접근성 동작을 확인하세요.
+3. `packages/rn-harness/test/<PascalCase>.test.tsx` — `test/util.ts`(햅틱 목·`flush`)와 `test/gesture.ts`(`drag`·`dragPath`·`layout`·`scrollTo`·`stubWindowRect`)와, Gesture Handler 제스처는 `react-native-gesture-handler/jest-utils` 의 `fireGestureHandler`를 씁니다. 정상·취소·접근성 동작을 확인하세요.
 
 ```bash
 cd packages/rn-harness

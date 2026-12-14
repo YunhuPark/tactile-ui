@@ -31,6 +31,7 @@ argument-hint: "[파일 경로] [--persona crisp|bouncy|fluid]"
 | 리스트 행 삭제 버튼 | `<SwipeActionRow actions={[{ label: "삭제", color, onPress }]}>` | `SwipeActionRow.tsx` (`swipe-action-row`) |
 | 숫자 TextInput 으로 수량·금액 | `<HapticStepper />` / `<HapticSlider step={…} />` | `HapticSlider.tsx` (`haptic-slider`) |
 | T1 하드 라우트 (카드 → 상세) | `<HeroCard renderDetail={({ close }) => …}>카드</HeroCard>` | `HeroCard.tsx` (`hero-card`) |
+| T1 하드 라우트 (검색창 → 검색 화면) | `<ContainerTransform renderClosed={(open) => …} renderOpen={(close) => …} />` | `ContainerTransform.tsx` (`container-transform`) |
 | T2 고정 헤더 | `<CollapsingHeaderScrollView title="…">` | `CollapsingHeader.tsx` (`collapsing-sliver-header`) |
 | R3 햅틱 누락 | 규칙 3 표에 맞는 `Haptics.*` 를 콜백 첫 줄(눌림) 또는 성공 분기(완료)에 1회 | — |
 | R4a 선형 이징 | `Animated.spring` + 페르소나 값, 또는 `Easing.out(Easing.cubic)` | — |

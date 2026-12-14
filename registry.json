@@ -367,7 +367,8 @@
         "A1"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/context_menu.dart"
+        "flutter": "packages/skills/templates/flutter/context_menu.dart",
+        "react-native": "packages/skills/templates/react-native/ContextMenu.tsx"
       }
     },
     {
@@ -395,8 +396,10 @@
         "R5"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/floating_pill.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/floating_pill.dart",
+        "react-native": "packages/skills/templates/react-native/FloatingPill.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated"] }
     },
     {
       "motionId": "magnetic-fab",
@@ -424,8 +427,10 @@
         "A1"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/magnetic_fab.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/magnetic_fab.dart",
+        "react-native": "packages/skills/templates/react-native/MagneticFab.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
     },
     {
       "motionId": "skeleton-shimmer",
@@ -466,8 +471,10 @@
         "R2"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/container_transform.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/container_transform.dart",
+        "react-native": "packages/skills/templates/react-native/ContainerTransform.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated"] }
     },
     {
       "motionId": "sticky-tab-sync",
@@ -562,8 +569,10 @@
         "R4"
       ],
       "codePath": {
-        "flutter": "packages/skills/templates/flutter/parallax_card.dart"
-      }
+        "flutter": "packages/skills/templates/flutter/parallax_card.dart",
+        "react-native": "packages/skills/templates/react-native/ParallaxCard.tsx"
+      },
+      "dependencies": { "react-native": ["react-native-reanimated"] }
     },
     {
       "motionId": "stacked-card-modal",

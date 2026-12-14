@@ -21,3 +21,4 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
 });
+export const light = () => H.impactAsync.mock.calls.filter(([s]) => s === Haptics.ImpactFeedbackStyle.Light).length;
