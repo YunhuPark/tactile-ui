@@ -100,6 +100,8 @@ class SlideToActState extends State<SlideToAct> with SingleTickerProviderStateMi
         button: true,
         label: widget.label,
         onTap: _done ? null : _complete,
+        // 안쪽 라벨 Text 가 합쳐져 "밀어서 결제, 밀어서 결제" 로 두 번 읽히지 않게 한다.
+        excludeSemantics: true,
         child: AnimatedBuilder(
           animation: _c,
           builder: (context, _) {

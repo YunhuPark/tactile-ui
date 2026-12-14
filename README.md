@@ -1,5 +1,7 @@
 # Tactile
 
+[![CI](https://github.com/YunhuPark/tactile-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/YunhuPark/tactile-ui/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/tactile-ui)](https://www.npmjs.com/package/tactile-ui)
+
 > 웹에 Impeccable이 있다면, 모바일 앱에는 Tactile이 있다.
 
 AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한 모바일 UI(Mobile AI Slop)를
@@ -52,6 +54,16 @@ Flutter 프로젝트 루트에서 실행합니다.
 - 엔진: 키 없이 쓰는 로컬 규칙(기본) 또는 BYOK Gemini / OpenAI. 키는 브라우저 localStorage에만 두고 각 사 API로 직접 보냅니다.
 - LLM은 `app-spec.json`만 만들고, Dart 코드는 CLI와 같은 생성기(`packages/cli/src/scaffold.ts`)가 결정적으로 씁니다. 그래서 생성 코드는 항상 `flutter analyze`를 통과합니다.
 - 받은 스펙은 `npx tactile-ui scaffold --spec app-spec.json` 또는 에이전트의 `/tactile-scaffold`로 프로젝트에 넣습니다.
+
+## 테스트
+
+| 대상 | 명령 |
+|---|---|
+| CLI | `npm --prefix packages/cli test` |
+| 웹 | `npm --prefix apps/web run lint` · `run build` |
+| Flutter 템플릿 | `cd packages/flutter-harness` → `node prepare.mjs` → `flutter test` |
+
+`packages/flutter-harness`는 템플릿을 사용자와 똑같이 CLI(`add fintech-wallet` · `scaffold`)로 설치한 뒤 `flutter analyze`와 위젯 테스트를 돌립니다. PR과 `main` 푸시마다 GitHub Actions가 세 가지를 모두 실행합니다.
 
 ## 로드맵
 

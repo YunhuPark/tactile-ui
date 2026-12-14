@@ -1,0 +1,20 @@
+name: tactile_harness
+description: "Tactile 템플릿 검사용 Flutter 프로젝트. lib/tactile 은 CLI 로 채운다 (node prepare.mjs)."
+publish_to: 'none'
+version: 0.0.0
+
+environment:
+  sdk: ^3.10.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

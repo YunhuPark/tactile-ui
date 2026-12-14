@@ -1,0 +1,5 @@
+# 사용자 앱(flutter create 기본값)과 같은 규칙으로 템플릿을 검사한다.
+analyzer:
+  exclude:
+    - build/**
+include: package:flutter_lints/flutter.yaml
