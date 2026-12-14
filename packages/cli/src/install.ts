@@ -1,0 +1,162 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { antiSlop, commands, flutterTemplates, loadRegistry, registryRaw } from "./assets.js";
+import type { Agent, MaterialImport } from "./detect.js";
+
+export type FileOp = { path: string; content: string };
+export type OpStatus = "create" | "update" | "unchanged";
+export type OpResult = { path: string; status: OpStatus };
+
+export const MARK_START = "<!-- tactile-ui:start -->";
+export const MARK_END = "<!-- tactile-ui:end -->";
+const HOME = ".tactile";
+
+export function splitFrontmatter(md: string): { fm: Record<string, string>; body: string } {
+  const m = md.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!m) return { fm: {}, body: md };
+  const fm: Record<string, string> = {};
+  for (const line of m[1].split("\n")) {
+    const kv = line.match(/^([\w-]+):\s*(.*)$/);
+    if (kv) fm[kv[1]] = kv[2].replace(/^"(.*)"$/, "$1");
+  }
+  return { fm, body: md.slice(m[0].length) };
+}
+
+/** 스킬 문서 안의 상대 경로를 설치 위치(.tactile/)로 바꾼다. */
+export function rewritePaths(md: string): string {
+  return md
+    .split("\n")
+    .map((line) =>
+      line.startsWith("#")
+        ? line
+        : line
+            .replace(/(?<![\w./-])templates\/flutter\//g, `${HOME}/templates/flutter/`)
+            .replace(/(?<![\w./-])commands\/(tactile-[\w-]+\.md)/g, `${HOME}/commands/$1`)
+            .replace(/(?<![\w./-])MOBILE_ANTI_SLOP\.md/g, `${HOME}/MOBILE_ANTI_SLOP.md`),
+    )
+    .join("\n");
+}
+
+/** 3.47 미만 프로젝트면 material_ui import 를 flutter/material 로 되돌린다. */
+export function adaptTemplate(src: string, materialImport: MaterialImport): string {
+  if (materialImport === "material_ui") return src;
+  return src.replace("import 'package:material_ui/material_ui.dart';", "import 'package:flutter/material.dart';");
+}
+
+export function codexBlock(cmdNames: string[]): string {
+  return [
+    MARK_START,
+    "## Tactile — 모바일 UX 규칙 (tactile-ui init 으로 생성됨, 이 블록은 재실행 시 덮어씀)",
+    "",
+    `Flutter UI 코드를 쓰거나 고칠 때는 항상 \`${HOME}/MOBILE_ANTI_SLOP.md\` 를 먼저 읽고 그 규칙을 따른다.`,
+    `모션·시트·숫자 표시가 필요하면 새로 짜지 말고 \`${HOME}/templates/flutter/\` 의 파일을 \`lib/tactile/\` 로 복사해 쓴다.`,
+    "",
+    "사용자가 아래 커맨드를 입력하면 해당 파일의 절차를 그대로 수행한다.",
+    "",
+    ...cmdNames.map((n) => `- \`/${n}\` → \`${HOME}/commands/${n}.md\``),
+    MARK_END,
+  ].join("\n");
+}
+
+export function mergeAgentsMd(existing: string | null, block: string): string {
+  if (!existing) return block + "\n";
+  const s = existing.indexOf(MARK_START);
+  const e = existing.indexOf(MARK_END);
+  if (s >= 0 && e > s) return existing.slice(0, s) + block + existing.slice(e + MARK_END.length);
+  return existing.replace(/\s*$/, "") + "\n\n" + block + "\n";
+}
+
+export function planInit(opts: { root: string; agents: Agent[]; materialImport: MaterialImport }): FileOp[] {
+  const ops: FileOp[] = [];
+  const cmds = commands();
+  const constitution = rewritePaths(antiSlop());
+
+  // 공통 원본
+  ops.push({ path: `${HOME}/MOBILE_ANTI_SLOP.md`, content: constitution });
+  for (const [name, md] of Object.entries(cmds)) {
+    ops.push({ path: `${HOME}/commands/${name}.md`, content: rewritePaths(md) });
+  }
+  for (const [file, src] of Object.entries(flutterTemplates())) {
+    ops.push({ path: `${HOME}/templates/flutter/${file}`, content: adaptTemplate(src, opts.materialImport) });
+  }
+  ops.push({ path: `${HOME}/registry.json`, content: registryRaw() });
+
+  if (opts.agents.includes("claude")) {
+    const { fm } = splitFrontmatter(constitution);
+    ops.push({ path: `.claude/skills/${fm.name ?? "tactile-mobile-anti-slop"}/SKILL.md`, content: constitution });
+    for (const [name, md] of Object.entries(cmds)) {
+      ops.push({ path: `.claude/skills/${name}/SKILL.md`, content: rewritePaths(md) });
+    }
+  }
+
+  if (opts.agents.includes("cursor")) {
+    const { fm, body } = splitFrontmatter(constitution);
+    ops.push({
+      path: ".cursor/rules/tactile-anti-slop.mdc",
+      content: `---\ndescription: ${fm.description ?? "Tactile mobile UX rules"}\nglobs: **/*.dart\nalwaysApply: false\n---\n${body}`,
+    });
+    for (const [name, md] of Object.entries(cmds)) {
+      const { body: cmdBody } = splitFrontmatter(rewritePaths(md));
+      ops.push({
+        path: `.cursor/commands/${name}.md`,
+        content: cmdBody.replaceAll("$ARGUMENTS", "사용자가 커맨드 뒤에 적은 인자"),
+      });
+    }
+  }
+
+  if (opts.agents.includes("codex")) {
+    const p = join(opts.root, "AGENTS.md");
+    const existing = existsSync(p) ? readFileSync(p, "utf8") : null;
+    ops.push({ path: "AGENTS.md", content: mergeAgentsMd(existing, codexBlock(Object.keys(cmds))) });
+  }
+
+  return ops;
+}
+
+/** id(모션 또는 키트) → 복사할 템플릿 파일 목록. 키트는 구성 모션을 함께 가져온다. */
+export function resolveTemplates(ids: string[]): { files: string[]; unknown: string[] } {
+  const reg = loadRegistry();
+  const files = new Set<string>();
+  const unknown: string[] = [];
+  const fileOf = (codePath?: string) => codePath?.split("/").pop();
+
+  for (const id of ids) {
+    const motion = reg.motions.find((m) => m.motionId === id);
+    const kit = reg.kits.find((k) => k.kitId === id);
+    if (motion) {
+      const f = fileOf(motion.codePath.flutter);
+      if (f) files.add(f);
+    } else if (kit) {
+      const f = fileOf(kit.codePath.flutter);
+      if (f) files.add(f);
+      for (const m of kit.motions) {
+        const mf = fileOf(reg.motions.find((x) => x.motionId === m)?.codePath.flutter);
+        if (mf) files.add(mf);
+      }
+    } else unknown.push(id);
+  }
+  return { files: [...files], unknown };
+}
+
+export function planAdd(opts: { ids: string[]; dir: string; materialImport: MaterialImport }) {
+  const { files, unknown } = resolveTemplates(opts.ids);
+  const tpl = flutterTemplates();
+  const ops: FileOp[] = files.map((f) => ({
+    path: `${opts.dir.replace(/\/$/, "")}/${f}`,
+    content: adaptTemplate(tpl[f], opts.materialImport),
+  }));
+  return { ops, unknown };
+}
+
+export function applyOps(root: string, ops: FileOp[], dryRun: boolean): OpResult[] {
+  return ops.map(({ path, content }) => {
+    const abs = join(root, path);
+    const before = existsSync(abs) ? readFileSync(abs, "utf8") : null;
+    const status: OpStatus = before === null ? "create" : before === content ? "unchanged" : "update";
+    if (!dryRun && status !== "unchanged") {
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, content);
+    }
+    return { path, status };
+  });
+}

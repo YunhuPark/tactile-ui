@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+:root {
+  --brand: #3182f6;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 규칙 5: 콘텐츠 모양 스켈레톤 시머 (연속 루프라 linear 허용) */
+.skeleton {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.06) 30%, rgb(0 0 0 / 0.12) 50%, rgb(0 0 0 / 0.06) 70%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* X-Ray: 모션 부품의 경계와 이름 */
+[data-xray] {
+  outline: 1.5px dashed #ff2d87;
+  outline-offset: -1.5px;
+}
+[data-xray]:not(.absolute) {
+  position: relative;
+}
+[data-xray]::after {
+  content: attr(data-xray);
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 80;
+  pointer-events: none;
+  padding: 2px 5px;
+  border-bottom-left-radius: 5px;
+  background: #ff2d87;
+  color: white;
+  font: 600 10px/1.2 var(--font-mono);
+}
+
+.code-view pre {
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fafbfc !important;
+  border: 1px solid rgb(0 0 0 / 0.06);
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.code-view {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+/* 문서 페이지 마크다운 */
+.prose-tactile { font-size: 14.5px; line-height: 1.75; color: #333d4b; }
+.prose-tactile h1 { font-size: 24px; font-weight: 800; color: #191f28; margin-bottom: 12px; }
+.prose-tactile h2 { font-size: 19px; font-weight: 700; color: #191f28; margin: 28px 0 10px; }
+.prose-tactile h3 { font-size: 16px; font-weight: 700; color: #191f28; margin: 22px 0 8px; }
+.prose-tactile p, .prose-tactile ul, .prose-tactile ol { margin: 8px 0; }
+.prose-tactile ul { list-style: disc; padding-left: 20px; }
+.prose-tactile ol { list-style: decimal; padding-left: 20px; }
+.prose-tactile blockquote { border-left: 3px solid var(--brand); padding-left: 12px; color: #6b7684; }
+.prose-tactile code { font-family: var(--font-mono); font-size: 12.5px; background: rgb(0 0 0 / 0.05); padding: 1px 5px; border-radius: 4px; }
+.prose-tactile pre { background: #191f28; color: #e5e8eb; padding: 14px; border-radius: 12px; overflow-x: auto; margin: 12px 0; }
+.prose-tactile pre code { background: none; padding: 0; color: inherit; }
+.prose-tactile table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+.prose-tactile th, .prose-tactile td { border-bottom: 1px solid rgb(0 0 0 / 0.07); padding: 7px 8px; text-align: left; vertical-align: top; }
+.prose-tactile th { font-weight: 700; color: #191f28; }

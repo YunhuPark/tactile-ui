@@ -1,0 +1,80 @@
+{
+  "$schema": "./registry.schema.json",
+  "version": "1.0.0",
+  "frameworks": {
+    "flutter": { "minSdk": "3.24.0", "verifiedSdk": "3.50.2", "materialImport": "package:material_ui/material_ui.dart" }
+  },
+  "personas": {
+    "crisp":  { "label": "Crisp & Reliable",  "stiffness": 320, "damping": 30, "mass": 1 },
+    "bouncy": { "label": "Bouncy & Playful",  "stiffness": 400, "damping": 18, "mass": 1 },
+    "fluid":  { "label": "Fluid & Editorial", "stiffness": 180, "damping": 24, "mass": 1 }
+  },
+  "motions": [
+    {
+      "motionId": "rolling-counter",
+      "name": "Rolling Counter (Odometer)",
+      "category": "data",
+      "status": "stable",
+      "physics": { "curve": "easeOutCubic", "durationMs": 700, "staggerMs": 35 },
+      "hapticPattern": [],
+      "rules": ["R1"],
+      "codePath": { "flutter": "packages/skills/templates/flutter/rolling_counter.dart" }
+    },
+    {
+      "motionId": "slide-to-act",
+      "name": "Slide to Act",
+      "category": "gesture",
+      "status": "stable",
+      "physics": { "stiffness": 320, "damping": 30, "threshold": 0.9 },
+      "hapticPattern": [
+        { "at": "threshold", "type": "mediumImpact" },
+        { "at": "complete", "type": "heavyImpact" }
+      ],
+      "rules": ["R3", "R4"],
+      "codePath": { "flutter": "packages/skills/templates/flutter/slide_to_act.dart" }
+    },
+    {
+      "motionId": "snapping-sheet",
+      "name": "Multi-Detent Snapping Bottom Sheet",
+      "category": "sheet",
+      "status": "stable",
+      "physics": { "stiffness": 320, "damping": 30, "detents": [0.3, 0.6, 0.9], "flingVelocity": 700 },
+      "hapticPattern": [
+        { "at": "open", "type": "lightImpact" },
+        { "at": "snap", "type": "selectionClick" }
+      ],
+      "rules": ["R2", "R3"],
+      "codePath": { "flutter": "packages/skills/templates/flutter/snapping_sheet.dart" }
+    },
+    {
+      "motionId": "collapsing-sliver-header",
+      "name": "Collapsing Sliver Header",
+      "category": "scroll",
+      "status": "stable",
+      "physics": { "curve": "easeOutCubic", "expandedHeight": 140 },
+      "hapticPattern": [],
+      "rules": ["T2", "R5"],
+      "codePath": { "flutter": "packages/skills/templates/flutter/collapsing_sliver_header.dart" }
+    },
+    {
+      "motionId": "hero-card",
+      "name": "Shared Element (Hero) Card",
+      "category": "navigation",
+      "status": "stable",
+      "physics": { "durationMs": 420, "reverseDurationMs": 320, "pressedScale": 0.97 },
+      "hapticPattern": [{ "at": "tap", "type": "lightImpact" }],
+      "rules": ["T1"],
+      "codePath": { "flutter": "packages/skills/templates/flutter/hero_card.dart" }
+    }
+  ],
+  "kits": [
+    {
+      "kitId": "fintech-wallet",
+      "name": "Fintech & Wallet Kit",
+      "persona": "crisp",
+      "brandColor": "#3182F6",
+      "motions": ["collapsing-sliver-header", "rolling-counter", "hero-card", "snapping-sheet", "slide-to-act"],
+      "codePath": { "flutter": "packages/skills/templates/flutter/fintech_wallet_kit.dart" }
+    }
+  ]
+}

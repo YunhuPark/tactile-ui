@@ -1,0 +1,56 @@
+# Tactile
+
+> 웹에 Impeccable이 있다면, 모바일 앱에는 Tactile이 있다.
+
+AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한 모바일 UI(Mobile AI Slop)를
+스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. v1.0은 Flutter 전용입니다.
+
+## v1.0에 들어 있는 것
+
+| 경로 | 내용 |
+| :--- | :--- |
+| `packages/skills/MOBILE_ANTI_SLOP.md` | 에이전트가 항상 지키는 5대 규칙 + SDK 버전 가드레일 |
+| `packages/skills/commands/` | `/tactile-audit`, `/tactile-polish`, `/tactile-flow` 스킬 |
+| `packages/skills/templates/flutter/` | 킬러 모션 5종 + Fintech & Wallet 키트 (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
+| `registry.json` / `registry.schema.json` | 모션 메타데이터와 기여 규격 (`motionId · category · physics · hapticPattern · codePath`) |
+| `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) |
+
+## 킬러 모션 5종
+
+Rolling Counter · Slide to Act · Snapping Bottom Sheet · Collapsing Sliver Header · Hero Card
+
+## 웹 쇼케이스 실행
+
+```bash
+cd apps/web
+npm install
+npm run dev        # http://localhost:3000
+```
+
+`predev`/`prebuild` 단계에서 `packages/skills` 의 템플릿과 문서가 `apps/web/lib/generated` 로 동기화됩니다.
+
+## CLI — `npx tactile-ui` (Node 22.12+)
+
+Flutter 프로젝트 루트에서 실행합니다.
+
+| 명령 | 하는 일 |
+|---|---|
+| `init` | `.tactile/`에 헌법·명령·템플릿을 넣고, 감지한 에이전트(Claude Code / Cursor / Codex)에 스킬을 연결 |
+| `add <id...>` | 모션·키트를 `lib/tactile/`에 복사 (예: `add fintech-wallet`) |
+| `scaffold --spec app-spec.json` | AI Director 스펙으로 `lib/tactile/app_shell.dart`와 필요한 모션을 생성 |
+| `list` | 쓸 수 있는 모션·키트 목록 |
+
+`pubspec.yaml`에 `material_ui`가 없으면(Flutter 3.24–3.46) import를 `package:flutter/material.dart`로 자동으로 바꿉니다. `--dry-run`으로 미리 볼 수 있습니다.
+
+## AI App Director (`/director`)
+
+아이디어·PRD 마크다운·Google Stitch HTML을 넣으면 UX 페르소나(Crisp / Bouncy / Fluid)를 진단하고, 탭 구성과 모션이 들어간 앱 뼈대를 폰 프리뷰로 보여 줍니다.
+
+- 엔진: 키 없이 쓰는 로컬 규칙(기본) 또는 BYOK Gemini / OpenAI. 키는 브라우저 localStorage에만 두고 각 사 API로 직접 보냅니다.
+- LLM은 `app-spec.json`만 만들고, Dart 코드는 CLI와 같은 생성기(`packages/cli/src/scaffold.ts`)가 결정적으로 씁니다. 그래서 생성 코드는 항상 `flutter analyze`를 통과합니다.
+- 받은 스펙은 `npx tactile-ui scaffold --spec app-spec.json` 또는 에이전트의 `/tactile-scaffold`로 프로젝트에 넣습니다.
+
+## 로드맵
+
+- **Phase 2 (완료, 배포 전):** CLI `init/add/scaffold/list`, BYOK AI App Director
+- **Phase 3:** 모션 24종 / 키트 8종, `registry.json` 기반 커뮤니티 PR, React Native · SwiftUI

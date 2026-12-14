@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { dartStr, generateAppShell, normalizeSpec } from "../dist/scaffold.js";
+
+test("dartStr 는 $ ' \\ 개행을 이스케이프한다 (코드 주입 방지)", () => {
+  assert.equal(dartStr("a$b"), "'a\\$b'");
+  assert.equal(dartStr("it's"), "'it\\'s'");
+  assert.equal(dartStr("a\\b"), "'a\\\\b'");
+  assert.equal(dartStr("x\ny"), "'x\\ny'");
+  assert.equal(dartStr("${evil()}"), "'\\${evil()}'");
+});
+
+test("normalizeSpec 은 LLM 출력을 허용 범위로 좁힌다", () => {
+  const s = normalizeSpec({
+    persona: "chaotic",
+    brandColor: "red",
+    tabs: [
+      { kind: "hack", icon: "rocket", label: "아주아주아주긴라벨입니다", metricValue: "1e99", items: Array(20).fill("x") },
+      { kind: "feed" },
+      { kind: "profile" },
+      { kind: "action" },
+      { kind: "feed" },
+    ],
+  });
+  assert.equal(s.persona, "crisp");
+  assert.match(s.brandColor, /^#[0-9A-F]{6}$/);
+  assert.equal(s.tabs.length, 4);
+  assert.equal(s.tabs[0].kind, "dashboard");
+  assert.ok(s.tabs[0].label.length <= 8);
+  assert.ok(s.tabs[0].items.length <= 8);
+  assert.ok(s.tabs[0].metricValue <= 999_999_999);
+});
+
+test("탭이 1개 이하면 기본 탭으로 채운다", () => {
+  assert.equal(normalizeSpec({}).tabs.length, 3);
+  const one = normalizeSpec({ tabs: [{ kind: "action", label: "송금" }] });
+  assert.equal(one.tabs.length, 3);
+  assert.equal(one.tabs[0].label, "송금");
+});
+
+test("사용하지 않는 템플릿은 import 하지 않는다 (unused_import 방지)", () => {
+  const code = generateAppShell(normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile" }] }));
+  assert.doesNotMatch(code, /rolling_counter|slide_to_act|snapping_sheet/);
+  const full = generateAppShell(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "action" }] }));
+  assert.match(full, /import 'rolling_counter.dart';/);
+  assert.match(full, /import 'snapping_sheet.dart';/);
+});
+
+test("페르소나 스프링과 브랜드 컬러가 코드에 반영된다", () => {
+  const code = generateAppShell(normalizeSpec({ persona: "bouncy", brandColor: "#12ab34", tabs: [{}, {}] }));
+  assert.match(code, /stiffness: 400, damping: 18/);
+  assert.match(code, /Color\(0xFF12AB34\)/);
+});

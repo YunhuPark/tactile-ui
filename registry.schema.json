@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tactile registry",
+  "type": "object",
+  "required": ["version", "motions"],
+  "properties": {
+    "version": { "type": "string" },
+    "motions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["motionId", "name", "category", "physics", "hapticPattern", "codePath"],
+        "properties": {
+          "motionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string" },
+          "category": { "enum": ["scroll", "gesture", "sheet", "navigation", "data", "delight"] },
+          "status": { "enum": ["stable", "beta", "planned"] },
+          "physics": {
+            "type": "object",
+            "properties": {
+              "stiffness": { "type": "number", "minimum": 1 },
+              "damping": { "type": "number", "minimum": 0 },
+              "mass": { "type": "number", "minimum": 0.1 }
+            }
+          },
+          "hapticPattern": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["at", "type"],
+              "properties": {
+                "at": { "type": "string" },
+                "type": { "enum": ["lightImpact", "mediumImpact", "heavyImpact", "selectionClick"] }
+              }
+            }
+          },
+          "rules": { "type": "array", "items": { "type": "string" } },
+          "codePath": {
+            "type": "object",
+            "properties": {
+              "flutter": { "type": "string" },
+              "reactNative": { "type": "string" },
+              "swiftui": { "type": "string" }
+            },
+            "minProperties": 1
+          }
+        }
+      }
+    }
+  }
+}

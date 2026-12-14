@@ -1,0 +1,360 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import QRCode from "qrcode";
+import { useEffect, useMemo, useState } from "react";
+import { ITEMS, NPX, PERSONAS, RULES, UPCOMING_KITS, byId, type ItemId } from "@/lib/catalog";
+import { FLUTTER_TEMPLATES } from "@/lib/generated/sources";
+import { HAPTIC_COLOR } from "@/lib/haptics";
+import { PhysicsProvider, usePhysics } from "@/lib/physics";
+import { ScaledPhone } from "@/components/scaled-phone";
+import { TopBar } from "@/components/top-bar";
+import { SCREENS } from "@/components/screens";
+import { CodeView } from "@/components/code-view";
+
+export function Workspace() {
+  return (
+    <PhysicsProvider>
+      <Inner />
+    </PhysicsProvider>
+  );
+}
+
+function useCopy() {
+  const [copied, setCopied] = useState<string | null>(null);
+  return {
+    copied,
+    copy: async (key: string, text: string) => {
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
+      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1400);
+    },
+  };
+}
+
+function Inner() {
+  const [id, setId] = useState<ItemId>("fintech-wallet");
+  const [replay, setReplay] = useState(0);
+  const { p } = usePhysics();
+  const item = byId(id)!;
+  const { copied, copy } = useCopy();
+
+  // /#library 로 들어오면 모션 라이브러리부터 연다.
+  useEffect(() => {
+    const apply = () => window.location.hash === "#library" && setId("rolling-counter");
+    const t = setTimeout(apply);
+    window.addEventListener("hashchange", apply);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("hashchange", apply);
+    };
+  }, []);
+
+  return (
+    <div className="flex h-screen flex-col bg-[#F7F8FA] text-[#191F28]" style={{ ["--brand" as string]: p.brand }}>
+      <TopBar
+        active={item.kind === "kit" ? "kits" : "library"}
+        onKits={() => setId("fintech-wallet")}
+        onLibrary={() => setId("rolling-counter")}
+      />
+
+      <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_360px] xl:grid-cols-[248px_minmax(0,1fr)_400px]">
+        <LeftNav id={id} setId={setId} />
+        <Stage id={id} replay={replay} onReplay={() => setReplay((r) => r + 1)} />
+        <Inspector id={id} copied={copied} copy={copy} />
+      </div>
+    </div>
+  );
+}
+
+function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
+  const item = byId(id)!;
+  const kits = ITEMS.filter((i) => i.kind === "kit");
+  const motions = ITEMS.filter((i) => i.kind === "motion");
+  const composed = item.kind === "kit" ? item.composed : ITEMS.find((k) => k.composed?.includes(id))?.composed;
+  return (
+    <aside className="max-h-72 overflow-y-auto border-b border-black/[.06] bg-white px-3 py-4 text-[14px] lg:max-h-none lg:border-b-0 lg:border-r">
+      <Section title="Starter Kits">
+        {kits.map((k) => (
+          <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot>
+            {k.short}
+          </NavItem>
+        ))}
+        {UPCOMING_KITS.map((k) => (
+          <div key={k} className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-black/30">
+            <span className="size-2 rounded-full border border-black/20" />
+            <span className="truncate">{k.split(" ")[0]}</span>
+            <span className="ml-auto text-[10px]">곧 공개</span>
+          </div>
+        ))}
+      </Section>
+      {composed && (
+        <Section title="구성 모션">
+          {composed.map((m) => (
+            <NavItem key={m} active={id === m} onClick={() => setId(m)}>
+              <span className="font-mono text-[12.5px]">{byId(m)!.short}</span>
+            </NavItem>
+          ))}
+        </Section>
+      )}
+      <Section title="Motion Library · 5 / 24">
+        {motions.map((m) => (
+          <NavItem key={m.id} active={id === m.id} onClick={() => setId(m.id)}>
+            {m.name}
+          </NavItem>
+        ))}
+        <div className="px-2.5 py-1.5 text-[12px] text-black/35">+ 19종 순차 공개 예정</div>
+      </Section>
+    </aside>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-5">
+      <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-black/40">{title}</div>
+      <div className="space-y-0.5">{children}</div>
+    </div>
+  );
+}
+
+function NavItem({ active, onClick, dot, children }: { active: boolean; onClick: () => void; dot?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left ${active ? "bg-[color-mix(in_srgb,var(--brand)_10%,white)] font-semibold text-[var(--brand)]" : "hover:bg-black/[.03]"}`}
+    >
+      {dot && <span className="size-2 rounded-full" style={{ background: active ? "var(--brand)" : "rgba(0,0,0,.25)" }} />}
+      {children}
+    </button>
+  );
+}
+
+/* ───────────── 중앙 스테이지 ───────────── */
+
+function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay: () => void }) {
+  const { p, set } = usePhysics();
+  const [qr, setQr] = useState(false);
+  const Screen = SCREENS[id];
+  const item = byId(id)!;
+
+  return (
+    <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto">
+      <div className="flex w-full items-center justify-center gap-3 pt-4 text-[13px]">
+        <span className="font-semibold">{item.name}</span>
+        <span className="text-black/20">|</span>
+        <label className="flex items-center gap-2 text-black/55">
+          브랜드 컬러
+          <input type="color" value={p.brand} onChange={(e) => set({ brand: e.target.value.toUpperCase() })} className="size-6 cursor-pointer rounded border-0 bg-transparent p-0" />
+          <span className="font-mono text-[12px] text-black/70">{p.brand}</span>
+        </label>
+      </div>
+      <ScaledPhone>
+        <Screen key={`${id}-${replay}`} />
+      </ScaledPhone>
+      <p className="max-w-md px-6 pb-2 text-center text-[12.5px] text-black/45">{item.try}</p>
+      <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[13px] font-medium shadow-sm">
+        <Toggle on={p.slow} onClick={() => set({ slow: !p.slow })}>0.2x 슬로우</Toggle>
+        <Toggle on={p.xray} onClick={() => set({ xray: !p.xray })}>X-Ray</Toggle>
+        <Toggle on={false} onClick={onReplay}>↻ 다시 시작</Toggle>
+        <div className="relative">
+          <Toggle on={qr} onClick={() => setQr(!qr)}>QR 실기기</Toggle>
+          <AnimatePresence>{qr && <QrPopover id={id} />}</AnimatePresence>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className={`rounded-lg px-3 py-1.5 ${on ? "bg-[#191F28] text-white" : "text-black/65 hover:bg-black/[.04]"}`}>
+      {children}
+    </button>
+  );
+}
+
+function QrPopover({ id }: { id: ItemId }) {
+  const [src, setSrc] = useState("");
+  // 클릭으로만 열리는 팝오버라 서버 렌더가 없다 → window 를 바로 읽어도 안전.
+  const url = `${window.location.origin}/preview/${id}`;
+  useEffect(() => {
+    QRCode.toDataURL(url, { margin: 1, width: 360 }).then(setSrc);
+  }, [url]);
+  const local = /localhost|127\.0\.0\.1/.test(url);
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      className="absolute bottom-12 left-1/2 z-20 w-64 -translate-x-1/2 rounded-2xl border border-black/[.06] bg-white p-4 text-center shadow-xl"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src && <img src={src} alt="실기기 프리뷰 QR" className="mx-auto size-44" />}
+      <div className="mt-2 break-all font-mono text-[11px] text-black/50">{url}</div>
+      <p className="mt-2 text-[11.5px] leading-relaxed text-black/55">
+        폰 카메라로 찍으면 설치 없이 엄지로 바로 테스트합니다.
+        {local && " 지금은 localhost라 폰에서 열리지 않아요. 같은 Wi-Fi에서 PC의 IP 주소로 접속하세요."}
+      </p>
+    </motion.div>
+  );
+}
+
+/* ───────────── 우측 인스펙터 ───────────── */
+
+function Inspector({ id, copied, copy }: { id: ItemId; copied: string | null; copy: (k: string, t: string) => void }) {
+  const [tab, setTab] = useState<"flow" | "code">("flow");
+  const { p, set } = usePhysics();
+  const item = byId(id)!;
+
+  // 물리 수치·브랜드 컬러를 코드에 실시간 바인딩
+  const code = useMemo(() => {
+    const src = FLUTTER_TEMPLATES[item.file] ?? "";
+    return src
+      .replace(/stiffness: \d+/g, `stiffness: ${p.stiffness}`)
+      .replace(/damping: \d+/g, `damping: ${p.damping}`)
+      .replace(/0xFF3182F6/g, `0xFF${p.brand.replace("#", "").toUpperCase()}`);
+  }, [item.file, p.stiffness, p.damping, p.brand]);
+
+  const aiPrompt = `Flutter 프로젝트에서 Tactile MOBILE_ANTI_SLOP 규칙을 지켜 작업해줘.
+1. 아래 코드를 lib/tactile/${item.file} 로 추가해 (폴더가 없으면 만들어).
+2. ${item.widget} 를 ${item.kind === "kit" ? "앱 진입점(main.dart의 runApp)" : "지금 화면의 해당 부분"}에 연결해. 서드파티 패키지는 추가하지 마.
+3. 스프링은 stiffness ${p.stiffness} / damping ${p.damping}, 브랜드 컬러는 ${p.brand} 를 써.
+4. 프로젝트 Flutter가 3.47 미만이면 첫 import 를 package:flutter/material.dart 로 바꿔.
+5. 끝나면 flutter analyze 로 경고 0을 확인해.
+
+\`\`\`dart
+${code}
+\`\`\``;
+
+  return (
+    <aside className="flex h-[640px] min-h-0 flex-col border-t border-black/[.06] bg-white lg:h-auto lg:border-l lg:border-t-0">
+      <div className="flex shrink-0 gap-1 border-b border-black/[.06] p-2 text-[13px] font-semibold">
+        {(["flow", "code"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`flex-1 rounded-lg py-1.5 ${tab === t ? "bg-black/[.05]" : "text-black/45"}`}>
+            {t === "flow" ? "플로우" : "코드"}
+          </button>
+        ))}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === "flow" ? (
+          <div className="space-y-6 p-5 text-[13.5px]">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-black/40">{item.kind === "kit" ? "Starter Kit" : "Motion"}</div>
+              <h2 className="mt-1 text-[19px] font-bold">{item.name}</h2>
+              <p className="mt-2 leading-relaxed text-black/65">{item.desc}</p>
+            </div>
+            <div>
+              <H>지키는 규칙</H>
+              <div className="flex flex-wrap gap-1.5">
+                {item.rules.map((r) => (
+                  <span key={r} className="rounded-md bg-black/[.04] px-2 py-1 text-[12px]">
+                    <b className="font-mono">{r}</b> {RULES[r]}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <H>햅틱 동기화</H>
+              {item.haptics.length === 0 ? (
+                <p className="text-black/45">시각 전용 모션 (햅틱 없음)</p>
+              ) : (
+                <table className="w-full">
+                  <tbody>
+                    {item.haptics.map((h) => (
+                      <tr key={h.at} className="border-b border-black/[.04] last:border-0">
+                        <td className="py-1.5 text-black/60">{h.at}</td>
+                        <td className="py-1.5 text-right font-mono text-[12px]">
+                          <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: HAPTIC_COLOR[h.type] }} />
+                          {h.type}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+            <Physics />
+          </div>
+        ) : (
+          <div className="p-3">
+            <div className="mb-2 flex gap-1 text-[12px] font-semibold">
+              <span className="rounded-md bg-[#191F28] px-2.5 py-1 text-white">Flutter</span>
+              <span className="rounded-md px-2.5 py-1 text-black/30" title="커뮤니티 PR 대기">React Native</span>
+              <span className="rounded-md px-2.5 py-1 text-black/30" title="커뮤니티 PR 대기">SwiftUI</span>
+              <span className="ml-auto self-center font-mono text-[11px] font-normal text-black/40">{item.file}</span>
+            </div>
+            <CodeView code={code} />
+          </div>
+        )}
+      </div>
+
+      <div className="shrink-0 space-y-2 border-t border-black/[.06] p-3">
+        <div className="flex gap-2">
+          <button onClick={() => copy("code", code)} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13.5px] font-semibold hover:bg-black/[.02]">
+            {copied === "code" ? "복사됨 ✓" : "Copy Code"}
+          </button>
+          <button onClick={() => copy("ai", aiPrompt)} className="flex-1 rounded-xl py-2.5 text-[13.5px] font-semibold text-white" style={{ background: "var(--brand)" }}>
+            {copied === "ai" ? "복사됨 ✓" : "Copy for AI ★"}
+          </button>
+        </div>
+        <button onClick={() => copy("npx2", NPX)} className="w-full rounded-xl bg-black/[.04] py-2 font-mono text-[12px] text-black/65">
+          {copied === "npx2" ? "복사됨 ✓" : `$ ${NPX}`}
+        </button>
+        {tab === "code" && (
+          <p className="text-center text-[11px] text-black/40">
+            stiffness {p.stiffness} · damping {p.damping} · {p.brand} 가 코드에 반영됨
+            <button className="ml-1 underline" onClick={() => set({ stiffness: 320, damping: 30, brand: "#3182F6" })}>
+              초기화
+            </button>
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function H({ children }: { children: React.ReactNode }) {
+  return <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-black/40">{children}</div>;
+}
+
+function Physics() {
+  const { p, set } = usePhysics();
+  return (
+    <div>
+      <H>물리 페르소나</H>
+      <div className="mb-3 grid grid-cols-3 gap-1.5">
+        {PERSONAS.map((x) => {
+          const on = p.stiffness === x.stiffness && p.damping === x.damping;
+          return (
+            <button
+              key={x.id}
+              onClick={() => set({ stiffness: x.stiffness, damping: x.damping })}
+              className={`rounded-lg border px-2 py-2 text-[11.5px] font-semibold leading-tight ${on ? "border-[var(--brand)] text-[var(--brand)]" : "border-black/10 text-black/60"}`}
+            >
+              {x.label}
+            </button>
+          );
+        })}
+      </div>
+      <Slider label="Stiffness" value={p.stiffness} min={80} max={600} onChange={(v) => set({ stiffness: v })} />
+      <Slider label="Damping" value={p.damping} min={6} max={60} onChange={(v) => set({ damping: v })} />
+      <p className="mt-1 text-[11.5px] text-black/40">
+        감쇠비 ζ = {(p.damping / (2 * Math.sqrt(p.stiffness))).toFixed(2)} {p.damping / (2 * Math.sqrt(p.stiffness)) < 1 ? "· 살짝 튕김" : "· 튕김 없음"}
+      </p>
+    </div>
+  );
+}
+
+function Slider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+  return (
+    <label className="mb-2 block">
+      <div className="mb-1 flex justify-between text-[12.5px]">
+        <span className="text-black/60">{label}</span>
+        <span className="font-mono font-semibold">{value}</span>
+      </div>
+      <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[var(--brand)]" />
+    </label>
+  );
+}

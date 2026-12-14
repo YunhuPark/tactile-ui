@@ -1,0 +1,349 @@
+"use client";
+
+import { motion } from "motion/react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import type { ItemId } from "@/lib/catalog";
+import { haptic } from "@/lib/haptics";
+import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
+import { CollapsingScreen, Skeleton } from "@/components/motions/collapsing-header";
+import { HeroTxList, type Tx } from "@/components/motions/hero-cards";
+import { RollingCounter } from "@/components/motions/rolling-counter";
+import { SlideToAct } from "@/components/motions/slide-to-act";
+import { SnappingSheet, type SnappingSheetHandle } from "@/components/motions/snapping-sheet";
+
+const BG = "#F2F4F6";
+
+const TXS: Tx[] = [
+  { id: 1, name: "스타벅스 역삼점", amount: -6500, date: "오늘 08:12", emoji: "☕" },
+  { id: 2, name: "월급", amount: 3200000, date: "12월 10일", emoji: "💰" },
+  { id: 3, name: "쿠팡", amount: -42800, date: "12월 9일", emoji: "📦" },
+  { id: 4, name: "김토스", amount: -30000, date: "12월 8일", emoji: "🙂" },
+  { id: 5, name: "GS25", amount: -3200, date: "12월 8일", emoji: "🏪" },
+  { id: 6, name: "넷플릭스", amount: -17000, date: "12월 7일", emoji: "🎬" },
+];
+
+export function Press({ children, onClick, primary }: { children: React.ReactNode; onClick: () => void; primary?: boolean }) {
+  return (
+    <motion.button
+      whileTap={{ scale: 0.96 }}
+      onClick={() => {
+        haptic("lightImpact");
+        onClick();
+      }}
+      className="h-12 flex-1 rounded-[14px] text-[15px] font-bold"
+      style={
+        primary
+          ? { background: "var(--brand)", color: "white" }
+          : { background: "color-mix(in srgb, var(--brand) 10%, white)", color: "var(--brand)" }
+      }
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+/* ───────────── Starter Kit: Fintech & Wallet ───────────── */
+
+function FintechKit() {
+  const [balance, setBalance] = useState(1284500);
+  const [loading, setLoading] = useState(true);
+  const [txs, setTxs] = useState(TXS);
+  const [sending, setSending] = useState(false);
+  const [tab, setTab] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 1200);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <ScreenRoot>
+      <div className="shrink-0" style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
+        <CollapsingScreen title="내 자산" subtitle="Tactile 뱅크" background={BG}>
+          <div className="px-4 pb-8">
+            <div className="rounded-[24px] bg-white p-5">
+              <div className="text-[14px] text-black/50">입출금 통장</div>
+              <XRay label="RollingCounter" className="mt-1.5 min-h-[40px]">
+                {loading ? (
+                  <Skeleton className="h-9 w-52" />
+                ) : (
+                  <RollingCounter value={balance} suffix="원" className="text-[30px] font-extrabold tracking-[-0.02em]" />
+                )}
+              </XRay>
+              <div className="mt-4 flex gap-2">
+                <Press primary onClick={() => setSending(true)}>
+                  송금
+                </Press>
+                <Press onClick={() => setBalance((b) => b + 50000)}>채우기 +5만</Press>
+              </div>
+            </div>
+            <h2 className="mb-2 mt-6 px-1 text-[17px] font-bold">최근 내역</h2>
+            <XRay label="HeroCard">
+              {loading ? (
+                <div className="space-y-2">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <div key={i} className="flex items-center gap-3 rounded-[20px] bg-white p-4">
+                      <Skeleton className="size-10 rounded-full" />
+                      <div className="flex-1 space-y-1.5">
+                        <Skeleton className="h-3.5 w-28" />
+                        <Skeleton className="h-3 w-14" />
+                      </div>
+                      <Skeleton className="h-4 w-16" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <HeroTxList txs={txs} />
+              )}
+            </XRay>
+          </div>
+        </CollapsingScreen>
+      </XRay>
+      <nav className="relative z-10 flex h-[84px] shrink-0 border-t border-black/5 bg-white/95 pb-6 backdrop-blur">
+        {[
+          ["홈", "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"],
+          ["혜택", "M4 8h16v4H4zM6 12v8h12v-8M12 8v12M12 8c-2-4-6-3-5-1s5 1 5 1zm0 0c2-4 6-3 5-1s-5 1-5 1z"],
+          ["전체", "M4 6h16M4 12h16M4 18h16"],
+        ].map(([label, d], i) => (
+          <button
+            key={label}
+            onClick={() => {
+              if (i !== tab) haptic("selectionClick");
+              setTab(i);
+            }}
+            className="flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium"
+            style={{ color: i === tab ? "var(--brand)" : "rgba(0,0,0,.35)" }}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+              <path d={d} />
+            </svg>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {sending && (
+        <SendSheet
+          onClose={() => setSending(false)}
+          onSent={(amount) => {
+            setBalance((b) => b - amount);
+            setTxs((t) => [{ id: Date.now(), name: "김토스", amount: -amount, date: "방금", emoji: "🙂" }, ...t]);
+          }}
+        />
+      )}
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function SendSheet({ onClose, onSent }: { onClose: () => void; onSent: (amount: number) => void }) {
+  const [amount, setAmount] = useState(30000);
+  const sheet = useRef<SnappingSheetHandle>(null);
+  return (
+    <XRay label="SnappingSheet" className="absolute inset-0 z-40">
+      <SnappingSheet ref={sheet} modal detents={[0.55, 0.9]} onDismiss={onClose}>
+        <div className="flex flex-col px-5 pt-1">
+          <div className="text-[15px] text-black/50">김토스님에게</div>
+          <RollingCounter value={amount} suffix="원" className="mt-1 text-[34px] font-extrabold tracking-tight" />
+          <div className="mt-4 flex gap-2">
+            {[10000, 50000, 100000].map((s) => (
+              <motion.button
+                key={s}
+                whileTap={{ scale: 0.94 }}
+                onClick={() => {
+                  haptic("selectionClick");
+                  setAmount((a) => a + s);
+                }}
+                className="rounded-full bg-black/[.05] px-3.5 py-2 text-[14px] font-semibold"
+              >
+                +{s / 10000}만
+              </motion.button>
+            ))}
+          </div>
+          <XRay label="SlideToAct" className="mt-8">
+            <SlideToAct
+              label="밀어서 송금하기"
+              doneLabel="송금 완료"
+              onComplete={async () => {
+                await new Promise((r) => setTimeout(r, 450));
+                onSent(amount);
+                await sheet.current?.dismiss();
+              }}
+            />
+          </XRay>
+        </div>
+      </SnappingSheet>
+    </XRay>
+  );
+}
+
+/* ───────────── 개별 모션 데모 ───────────── */
+
+function RollingDemo() {
+  const [v, setV] = useState(1284500);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col items-center justify-center px-6" style={{ background: BG }}>
+        <div className="text-[15px] text-black/50">총 자산</div>
+        <XRay label="RollingCounter" className="mt-2">
+          <RollingCounter value={v} suffix="원" className="text-[40px] font-extrabold tracking-[-0.02em]" />
+        </XRay>
+        <div className="mt-10 grid w-full grid-cols-2 gap-2">
+          <Press primary onClick={() => setV((x) => x + 1000)}>+1,000</Press>
+          <Press onClick={() => setV((x) => Math.max(0, x - 50000))}>−50,000</Press>
+          <Press onClick={() => setV((x) => x + 12345)}>+12,345</Press>
+          <Press onClick={() => setV(Math.floor(Math.random() * 99_999_999))}>랜덤</Press>
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function SlideDemo() {
+  const [k, setK] = useState(0);
+  const [paid, setPaid] = useState(false);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col px-5 pb-12" style={{ background: BG }}>
+        <div className="mt-16 rounded-[24px] bg-white p-6 text-center">
+          <div className="text-[15px] text-black/50">결제 금액</div>
+          <div className="mt-1 text-[32px] font-extrabold">12,900원</div>
+          <div className="mt-1 text-[14px] text-black/40">Tactile 커피 · 아이스 라떼 외 1</div>
+        </div>
+        <div className="flex-1" />
+        {paid && (
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            onClick={() => {
+              setPaid(false);
+              setK((x) => x + 1);
+            }}
+            className="mb-4 text-[14px] text-black/45 underline"
+          >
+            다시 해보기
+          </motion.button>
+        )}
+        <XRay label="SlideToAct">
+          <SlideToAct key={k} label="밀어서 결제하기" doneLabel="결제 완료" onComplete={() => setPaid(true)} />
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function SheetDemo() {
+  const [detent, setDetent] = useState(0);
+  return (
+    <ScreenRoot>
+      <div className="absolute inset-0 bg-[#E8EEF5]">
+        <svg className="absolute inset-0 h-full w-full opacity-60" aria-hidden>
+          <defs>
+            <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+              <path d="M44 0H0v44" fill="none" stroke="#cfd8e3" strokeWidth="1" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+          <path d="M40 700 C 120 520, 240 560, 300 380 S 330 200, 200 120" fill="none" stroke="var(--brand)" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 10" />
+          <circle cx="200" cy="120" r="10" fill="var(--brand)" />
+        </svg>
+      </div>
+      <div className="relative">
+        <StatusBar />
+      </div>
+      <div className="relative mx-4 mt-2 rounded-2xl bg-white/90 px-4 py-3 text-[14px] font-semibold shadow-sm backdrop-blur">
+        현재 스냅: {["30%", "60%", "90%"][detent]}
+      </div>
+      <XRay label="SnappingSheet" className="absolute inset-0 z-40">
+        <SnappingSheet onDetent={setDetent}>
+          <div className="px-5">
+            <div className="text-[19px] font-bold">배달 중 · 12분 후 도착</div>
+            <div className="mt-1 text-[14px] text-black/45">라이더가 가게에서 출발했어요</div>
+            <div className="mt-5 space-y-3">
+              {["주문 접수", "조리 중", "배달 출발", "도착 예정"].map((s, i) => (
+                <div key={s} className="flex items-center gap-3">
+                  <div
+                    className="size-3 rounded-full"
+                    style={{ background: i < 3 ? "var(--brand)" : "rgba(0,0,0,.12)" }}
+                  />
+                  <div className="text-[15px]">{s}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </SnappingSheet>
+      </XRay>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function HeaderDemo() {
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 1400);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
+        <CollapsingScreen title="설정" subtitle="Tactile 계정">
+          <div className="divide-y divide-black/5 px-5 pb-10">
+            {Array.from({ length: 22 }, (_, i) => (
+              <div key={i} className="flex items-center gap-3 py-3.5">
+                {loading ? (
+                  <>
+                    <Skeleton className="size-8 rounded-[10px]" />
+                    <Skeleton className="h-3.5 w-40" />
+                  </>
+                ) : (
+                  <>
+                    <div
+                      className="size-8 rounded-[10px]"
+                      style={{ background: `color-mix(in srgb, var(--brand) ${20 + ((i * 13) % 60)}%, white)` }}
+                    />
+                    <div className="text-[15px]">설정 항목 {i + 1}</div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </CollapsingScreen>
+      </XRay>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function HeroDemo() {
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-10" style={{ background: BG }}>
+        <h1 className="px-1 pb-3 pt-3 text-[28px] font-bold tracking-tight">거래 내역</h1>
+        <XRay label="HeroCard">
+          <HeroTxList txs={TXS} />
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+export const SCREENS: Record<ItemId, ComponentType> = {
+  "fintech-wallet": FintechKit,
+  "rolling-counter": RollingDemo,
+  "slide-to-act": SlideDemo,
+  "snapping-sheet": SheetDemo,
+  "collapsing-sliver-header": HeaderDemo,
+  "hero-card": HeroDemo,
+};

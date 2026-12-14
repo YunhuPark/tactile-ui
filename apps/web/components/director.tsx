@@ -1,0 +1,409 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  PERSONA_PHYSICS,
+  SCREEN_KINDS,
+  generateAppShell,
+  normalizeSpec,
+  type AppSpec,
+  type Persona,
+} from "@/lib/generated/scaffold";
+import { diagnoseLocally } from "@/lib/director/heuristic";
+import { PROVIDERS, generateSpec, keyStore, listModels, type Provider } from "@/lib/director/llm";
+import { SAMPLE_IDEA, SAMPLE_PRD, SAMPLE_STITCH_HTML } from "@/lib/director/samples";
+import { looksLikeHtml, parseStitchHtml, summaryToPrompt, type StitchSummary } from "@/lib/director/stitch";
+import { PhysicsProvider, usePhysics } from "@/lib/physics";
+import { CodeView } from "@/components/code-view";
+import { ScaledPhone } from "@/components/scaled-phone";
+import { ShellPreview } from "@/components/shell-preview";
+import { TopBar } from "@/components/top-bar";
+
+export default function Director() {
+  const [initial] = useState(() => diagnoseLocally(SAMPLE_IDEA).spec);
+  const ph = PERSONA_PHYSICS[initial.persona];
+  return (
+    <PhysicsProvider initial={{ stiffness: ph.stiffness, damping: ph.damping, brand: initial.brandColor }}>
+      <Inner initial={initial} />
+    </PhysicsProvider>
+  );
+}
+
+type Result = { spec: AppSpec; source: Provider; model?: string; stitch?: StitchSummary };
+
+const MOTIONS_BY_KIND: Record<string, string[]> = {
+  dashboard: ["SliverHeader", "RollingNum", "SnapSheet", "SlideToPay", "HeroCard"],
+  feed: ["SliverHeader", "HeroCard", "Skeleton"],
+  action: ["SliverHeader", "SlideToPay"],
+  profile: ["SliverHeader", "Pressable"],
+};
+
+function download(name: string, text: string, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function Inner({ initial }: { initial: AppSpec }) {
+  const { p, set } = usePhysics();
+  const [text, setText] = useState(SAMPLE_IDEA);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [provider, setProvider] = useState<Provider>("local");
+  const [key, setKey] = useState("");
+  const [model, setModel] = useState("");
+  const [models, setModels] = useState<string[]>([]);
+  const [busy, setBusy] = useState<"run" | "models" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<Result>({ spec: initial, source: "local" });
+  const [run, setRun] = useState(0);
+  const [tab, setTab] = useState<"diag" | "spec" | "code">("diag");
+  const [copied, setCopied] = useState<string | null>(null);
+
+  const isHtml = looksLikeHtml(text);
+  const spec = result.spec;
+  const specJson = useMemo(() => JSON.stringify(spec, null, 2), [spec]);
+  const code = useMemo(() => generateAppShell(spec), [spec]);
+
+  function apply(next: Result) {
+    const ph = PERSONA_PHYSICS[next.spec.persona];
+    set({ stiffness: ph.stiffness, damping: ph.damping, brand: next.spec.brandColor });
+    setResult(next);
+    setRun((r) => r + 1);
+  }
+
+  function switchProvider(next: Provider) {
+    setProvider(next);
+    setKey(keyStore.get(next));
+    setModel(keyStore.getModel(next));
+    setModels([]);
+    setError(null);
+  }
+
+  async function loadModels() {
+    setBusy("models");
+    setError(null);
+    try {
+      const list = await listModels(provider, key.trim());
+      setModels(list);
+      if (!list.includes(model)) {
+        setModel(list[0] ?? "");
+        if (list[0]) keyStore.setModel(provider, list[0]);
+      }
+      if (!list.length) setError("이 키로 쓸 수 있는 텍스트 모델을 찾지 못했습니다.");
+    } catch (e) {
+      setError(`모델 목록을 불러오지 못했습니다: ${(e as Error).message}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function diagnose() {
+    setError(null);
+    const stitch = isHtml ? parseStitchHtml(text) : undefined;
+    if (provider === "local") {
+      apply({ spec: diagnoseLocally(isHtml ? "" : text, stitch).spec, source: "local", stitch });
+      return;
+    }
+    if (!key.trim() || !model) {
+      setError("API 키를 넣고 [모델 불러오기]로 모델을 고르세요.");
+      return;
+    }
+    setBusy("run");
+    try {
+      const brief = stitch ? summaryToPrompt(stitch) : text.slice(0, 12000);
+      const raw = await generateSpec(provider, key.trim(), model, brief);
+      apply({ spec: normalizeSpec(raw), source: provider, model, stitch });
+    } catch (e) {
+      setError(`AI 진단 실패: ${(e as Error).message}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function overridePersona(persona: Persona) {
+    apply({ ...result, spec: normalizeSpec({ ...spec, persona, brandColor: spec.brandColor }) });
+  }
+
+  async function copy(k: string, t: string) {
+    await navigator.clipboard.writeText(t);
+    setCopied(k);
+    setTimeout(() => setCopied((c) => (c === k ? null : c)), 1400);
+  }
+
+  const aiPrompt = `/tactile-scaffold 를 아래 스펙으로 실행해줘. 스펙을 .tactile/app-spec.json 으로 저장하고 \`npx tactile-ui scaffold --spec .tactile/app-spec.json\` 을 실행한 뒤, main.dart 를 TactileAppShell 로 연결하고 flutter analyze 로 확인해.
+
+\`\`\`json
+${specJson}
+\`\`\``;
+
+  return (
+    <div className="flex h-screen flex-col bg-[#F7F8FA] text-[#191F28]" style={{ ["--brand" as string]: p.brand }}>
+      <TopBar active="director" />
+      <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[300px_minmax(0,1fr)_360px] xl:grid-cols-[340px_minmax(0,1fr)_400px]">
+        {/* ───── 입력 ───── */}
+        <aside className="flex min-h-0 flex-col gap-4 border-b border-black/[.06] bg-white p-4 text-[13.5px] lg:overflow-y-auto lg:border-b-0 lg:border-r">
+          <div>
+            <h1 className="text-[17px] font-bold">AI App Director</h1>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-black/50">
+              기획서·아이디어 또는 Google Stitch HTML을 넣으면 UX 페르소나를 진단하고, 모션이 조립된 초기 앱 뼈대를 만듭니다.
+            </p>
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-black/40">입력</span>
+              <span className="text-[11px] text-black/40">{isHtml ? "Stitch HTML 감지됨" : fileName ?? "텍스트"}</span>
+            </div>
+            <textarea
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setFileName(null);
+              }}
+              spellCheck={false}
+              className="h-56 w-full resize-none rounded-xl border border-black/10 p-3 font-mono text-[12px] leading-relaxed outline-none focus:border-[var(--brand)]"
+              placeholder="앱 아이디어 3줄, PRD 마크다운, 또는 Stitch에서 내보낸 HTML을 붙여넣으세요."
+            />
+            <div className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
+              <label className="cursor-pointer rounded-lg border border-black/10 px-2.5 py-1.5 font-medium hover:bg-black/[.02]">
+                파일 열기 (.md .txt .html)
+                <input
+                  type="file"
+                  accept=".md,.markdown,.txt,.html,.htm"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    setText(await f.text());
+                    setFileName(f.name);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {[
+                ["예시: 아이디어", SAMPLE_IDEA],
+                ["예시: PRD", SAMPLE_PRD],
+                ["예시: Stitch HTML", SAMPLE_STITCH_HTML],
+              ].map(([label, v]) => (
+                <button
+                  key={label}
+                  onClick={() => {
+                    setText(v);
+                    setFileName(null);
+                  }}
+                  className="rounded-lg bg-black/[.04] px-2.5 py-1.5 text-black/65 hover:bg-black/[.07]"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-black/40">진단 엔진</div>
+            <div className="space-y-1">
+              {(Object.keys(PROVIDERS) as Provider[]).map((k) => (
+                <label key={k} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-black/[.02]">
+                  <input type="radio" name="provider" checked={provider === k} onChange={() => switchProvider(k)} className="accent-[var(--brand)]" />
+                  {PROVIDERS[k].label}
+                </label>
+              ))}
+            </div>
+            {provider !== "local" && (
+              <div className="mt-2 space-y-2 rounded-xl bg-black/[.03] p-3">
+                <div className="flex gap-1.5">
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={key}
+                    onChange={(e) => {
+                      setKey(e.target.value);
+                      keyStore.set(provider, e.target.value.trim());
+                    }}
+                    placeholder={`API 키 (${PROVIDERS[provider].keyHint})`}
+                    className="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-2.5 py-1.5 font-mono text-[12px] outline-none focus:border-[var(--brand)]"
+                  />
+                  {key && (
+                    <button
+                      onClick={() => {
+                        setKey("");
+                        keyStore.set(provider, "");
+                        setModels([]);
+                      }}
+                      className="rounded-lg px-2 text-[12px] text-black/50 hover:bg-black/5"
+                    >
+                      지우기
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-1.5">
+                  <select
+                    value={model}
+                    onChange={(e) => {
+                      setModel(e.target.value);
+                      keyStore.setModel(provider, e.target.value);
+                    }}
+                    className="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-2 py-1.5 text-[12px]"
+                  >
+                    {!models.length && <option value={model}>{model || "모델을 불러오세요"}</option>}
+                    {models.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={loadModels}
+                    disabled={!key.trim() || busy !== null}
+                    className="rounded-lg border border-black/10 bg-white px-2.5 text-[12px] font-medium disabled:opacity-40"
+                  >
+                    {busy === "models" ? "불러오는 중…" : "모델 불러오기"}
+                  </button>
+                </div>
+                <p className="text-[11px] leading-relaxed text-black/45">
+                  키는 이 브라우저의 localStorage에만 저장되고 {provider === "gemini" ? "Google" : "OpenAI"} API로 직접 전송됩니다. Tactile에는 서버가 없어 키가 거치지 않습니다. 요금은 본인 계정에 청구됩니다.{" "}
+                  <a href={PROVIDERS[provider].keyUrl} target="_blank" rel="noreferrer" className="underline">
+                    키 발급
+                  </a>
+                </p>
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={diagnose}
+            disabled={busy !== null || !text.trim()}
+            className="rounded-xl py-3 text-[14px] font-bold text-white disabled:opacity-50"
+            style={{ background: "var(--brand)" }}
+          >
+            {busy === "run" ? "AI가 진단하는 중…" : "진단하고 앱 뼈대 만들기"}
+          </button>
+          {error && <p className="rounded-lg bg-[#FFF0F0] p-2.5 text-[12.5px] text-[#D92D20]">{error}</p>}
+        </aside>
+
+        {/* ───── 스테이지 ───── */}
+        <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto">
+          <div className="flex max-w-full items-center gap-2 whitespace-nowrap px-4 pt-4 text-[13px]">
+            <span className="truncate font-semibold">{spec.appName}</span>
+            <span className="text-black/20">|</span>
+            <span className="text-black/55">{PERSONA_PHYSICS[spec.persona].label}</span>
+            <span className="inline-block size-3 rounded-full" style={{ background: spec.brandColor }} />
+            <span className="font-mono text-[12px] text-black/55">{spec.brandColor}</span>
+          </div>
+          <ScaledPhone>
+            <ShellPreview key={run} spec={spec} />
+          </ScaledPhone>
+          <p className="pb-4 text-[12.5px] text-black/45">탭을 오가고, 주요 버튼을 눌러 시트와 슬라이드를 직접 써 보세요.</p>
+        </main>
+
+        {/* ───── 결과 ───── */}
+        <aside className="flex h-[640px] min-h-0 flex-col border-t border-black/[.06] bg-white lg:h-auto lg:border-l lg:border-t-0">
+          <div className="flex shrink-0 gap-1 border-b border-black/[.06] p-2 text-[13px] font-semibold">
+            {([
+              ["diag", "진단"],
+              ["spec", "스펙 JSON"],
+              ["code", "Flutter 코드"],
+            ] as const).map(([k, label]) => (
+              <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-lg py-1.5 ${tab === k ? "bg-black/[.05]" : "text-black/45"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {tab === "diag" && (
+              <div className="space-y-6 p-5 text-[13.5px]">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-black/40">
+                    진단 결과 · {result.source === "local" ? "로컬 규칙" : `${PROVIDERS[result.source].label.split(" (")[0]} ${result.model ?? ""}`}
+                  </div>
+                  <h2 className="mt-1 text-[19px] font-bold">{PERSONA_PHYSICS[spec.persona].label}</h2>
+                  <p className="mt-2 leading-relaxed text-black/65">{spec.personaReason}</p>
+                </div>
+                <div>
+                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-black/40">페르소나 바꿔 보기</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(Object.keys(PERSONA_PHYSICS) as Persona[]).map((x) => (
+                      <button
+                        key={x}
+                        onClick={() => overridePersona(x)}
+                        className={`rounded-lg border px-2 py-2 text-left text-[11.5px] font-semibold leading-tight ${spec.persona === x ? "border-[var(--brand)] text-[var(--brand)]" : "border-black/10 text-black/60"}`}
+                      >
+                        {PERSONA_PHYSICS[x].label}
+                        <div className="mt-0.5 font-mono text-[10.5px] font-normal opacity-70">
+                          {PERSONA_PHYSICS[x].stiffness} / {PERSONA_PHYSICS[x].damping}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-black/40">탭 구성</div>
+                  <div className="space-y-2">
+                    {spec.tabs.map((t, i) => (
+                      <div key={i} className="rounded-xl border border-black/[.06] p-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold">{t.label}</span>
+                          <span className="rounded bg-black/[.05] px-1.5 py-0.5 font-mono text-[11px]">{t.kind}</span>
+                        </div>
+                        <div className="mt-1 text-[12px] text-black/50">{SCREEN_KINDS[t.kind]}</div>
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {MOTIONS_BY_KIND[t.kind].map((m) => (
+                            <span key={m} className="rounded bg-[color-mix(in_srgb,var(--brand)_10%,white)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--brand)]">
+                              {m}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                {result.stitch && (
+                  <div>
+                    <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-black/40">Stitch 시안에서 읽은 것</div>
+                    <dl className="space-y-1 text-[12.5px]">
+                      <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">내비</dt><dd>{result.stitch.navItems.join(" · ") || "—"}</dd></div>
+                      <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">색</dt><dd className="font-mono">{[result.stitch.primary, ...result.stitch.colors].filter(Boolean).slice(0, 4).join(" ") || "—"}</dd></div>
+                      <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">제목</dt><dd>{result.stitch.headings.slice(0, 5).join(" · ") || "—"}</dd></div>
+                    </dl>
+                  </div>
+                )}
+              </div>
+            )}
+            {tab === "spec" && (
+              <pre className="m-3 overflow-x-auto rounded-xl border border-black/[.06] bg-[#fafbfc] p-3.5 font-mono text-[11.5px] leading-relaxed">{specJson}</pre>
+            )}
+            {tab === "code" && (
+              <div className="p-3">
+                <div className="mb-2 font-mono text-[11px] text-black/40">lib/tactile/app_shell.dart</div>
+                <CodeView code={code} />
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 space-y-2 border-t border-black/[.06] p-3">
+            <div className="flex gap-2">
+              <button onClick={() => download("app-spec.json", specJson)} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13px] font-semibold hover:bg-black/[.02]">
+                app-spec.json 받기
+              </button>
+              <button onClick={() => download("app_shell.dart", code, "text/plain")} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13px] font-semibold hover:bg-black/[.02]">
+                app_shell.dart 받기
+              </button>
+            </div>
+            <button onClick={() => copy("ai", aiPrompt)} className="w-full rounded-xl py-2.5 text-[13.5px] font-semibold text-white" style={{ background: "var(--brand)" }}>
+              {copied === "ai" ? "복사됨 ✓" : "Copy for AI ★  (/tactile-scaffold)"}
+            </button>
+            <button
+              onClick={() => copy("cli", "npx tactile-ui init\nnpx tactile-ui scaffold --spec app-spec.json")}
+              className="w-full rounded-xl bg-black/[.04] py-2 text-left font-mono text-[11.5px] leading-relaxed text-black/65"
+            >
+              <span className="block px-3">{copied === "cli" ? "복사됨 ✓" : "$ npx tactile-ui init"}</span>
+              <span className="block px-3">$ npx tactile-ui scaffold --spec app-spec.json</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,42 @@
+{
+  "name": "tactile-ui",
+  "version": "0.1.1",
+  "description": "Mobile UX & motion harness for AI coding agents. Installs anti-slop rules, /tactile-* skills and zero-dependency Flutter motion templates into Claude Code, Cursor and Codex.",
+  "keywords": [
+    "flutter",
+    "motion",
+    "haptics",
+    "claude-code",
+    "cursor",
+    "codex",
+    "agent-skills",
+    "ux"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "tactile-ui": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "assets"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "build": "npm run assets && tsc -p tsconfig.json",
+    "test": "npm run build && node --test",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "prompts": "^2.4.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/prompts": "^2.4.9",
+    "typescript": "^7.0.2"
+  }
+}

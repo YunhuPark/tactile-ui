@@ -1,0 +1,169 @@
+"use client";
+
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { haptic } from "@/lib/haptics";
+import { useSpring } from "@/lib/physics";
+import { StatusBar, useScreen } from "@/components/phone";
+import { formatKRW } from "./rolling-counter";
+
+export type Tx = { id: number; name: string; amount?: number; date?: string; emoji: string };
+
+export const signed = (n: number) => `${n > 0 ? "+" : ""}${formatKRW(n)}원`;
+
+/** 카드 → 상세 헤더 공유 요소 전환. 상세에서 오른쪽으로 밀면 닫힌다. */
+export function HeroTxList({ txs }: { txs: Tx[] }) {
+  const [sel, setSel] = useState<Tx | null>(null);
+  const spring = useSpring();
+
+  return (
+    <LayoutGroup>
+      <div className="space-y-2">
+        {txs.map((tx) => (
+          <motion.button
+            key={tx.id}
+            layout="position"
+            transition={spring}
+            whileTap={{ scale: 0.97 }}
+            onClick={() => {
+              haptic("lightImpact");
+              setSel(tx);
+            }}
+            className="relative flex w-full items-center gap-3 p-4 text-left"
+          >
+            {sel?.id !== tx.id && (
+              <motion.div
+                layoutId={`tx-${tx.id}-surface`}
+                transition={spring}
+                className="absolute inset-0 bg-white"
+                style={{ borderRadius: 20 }}
+              />
+            )}
+            <Avatar tx={tx} hidden={sel?.id === tx.id} size={40} />
+            <div className="relative flex-1">
+              <div className="text-[15px] font-semibold">{tx.name}</div>
+              {tx.date && <div className="text-[13px] text-black/45">{tx.date}</div>}
+            </div>
+            {tx.amount !== undefined ? (
+              <div className="relative text-[15px] font-bold" style={{ color: tx.amount > 0 ? "var(--brand)" : undefined }}>
+                {signed(tx.amount)}
+              </div>
+            ) : (
+              <svg className="relative text-black/25" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            )}
+          </motion.button>
+        ))}
+      </div>
+      <AnimatePresence>{sel && <HeroDetail key={sel.id} tx={sel} onClose={() => setSel(null)} />}</AnimatePresence>
+    </LayoutGroup>
+  );
+}
+
+function Avatar({ tx, hidden, size }: { tx: Tx; hidden?: boolean; size: number }) {
+  const spring = useSpring();
+  if (hidden) return <div style={{ width: size, height: size }} className="relative shrink-0" />;
+  return (
+    <motion.div
+      layoutId={`tx-${tx.id}-avatar`}
+      transition={spring}
+      className="relative grid shrink-0 place-items-center"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size,
+        background: "color-mix(in srgb, var(--brand) 12%, white)",
+        fontSize: size * 0.45,
+      }}
+    >
+      {tx.emoji}
+    </motion.div>
+  );
+}
+
+function HeroDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
+  const { node } = useScreen();
+  const spring = useSpring();
+  if (!node) return null;
+
+  const content: ReactNode = (
+    <motion.div
+      className="absolute inset-0 z-50 flex flex-col"
+      drag="x"
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={{ left: 0, right: 0.7 }}
+      dragSnapToOrigin
+      onDragEnd={(_, i) => {
+        if (i.offset.x > 90 || i.velocity.x > 500) onClose();
+      }}
+      exit={{ x: 0 }}
+    >
+      <motion.div
+        className="absolute inset-0 bg-white"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
+      />
+      <StatusBar />
+      <div className="relative flex h-11 items-center px-2">
+        <button
+          onClick={onClose}
+          aria-label="뒤로"
+          className="grid size-11 place-items-center rounded-full active:bg-black/5"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+      </div>
+      <div className="relative mx-4 mt-2 flex flex-col items-center p-7">
+        <motion.div
+          layoutId={`tx-${tx.id}-surface`}
+          transition={spring}
+          className="absolute inset-0"
+          style={{ borderRadius: 28, background: "color-mix(in srgb, var(--brand) 8%, white)" }}
+        />
+        <Avatar tx={tx} size={64} />
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ delay: 0.12 }}
+          className="relative mt-3 text-center"
+        >
+          <div className="text-[17px] font-semibold">{tx.name}</div>
+          {tx.amount !== undefined && <div className="mt-1 text-[28px] font-extrabold tracking-tight">{signed(tx.amount)}</div>}
+        </motion.div>
+      </div>
+      <motion.dl
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0 }}
+        transition={{ delay: 0.18 }}
+        className="relative mx-6 mt-6 space-y-4 text-[15px]"
+      >
+        {(tx.amount !== undefined
+          ? [
+              ["거래 일시", tx.date ?? "—"],
+              ["거래 유형", "체크카드"],
+              ["메모", "없음"],
+            ]
+          : [
+              ["상태", "진행 중"],
+              ["메모", "없음"],
+            ]
+        ).map(([k, v]) => (
+          <div key={k} className="flex justify-between">
+            <dt className="text-black/50">{k}</dt>
+            <dd className="font-medium">{v}</dd>
+          </div>
+        ))}
+        <p className="pt-6 text-center text-[12px] text-black/35">← 오른쪽으로 밀어서 돌아가기</p>
+      </motion.dl>
+    </motion.div>
+  );
+  return createPortal(content, node);
+}
