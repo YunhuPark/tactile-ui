@@ -292,6 +292,121 @@
       "codePath": {
         "flutter": "packages/skills/templates/flutter/confetti_burst.dart"
       }
+    },
+    {
+      "motionId": "swipe-card-deck",
+      "name": "Tinder-style Physics Card Deck",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "threshold": 0.35
+      },
+      "hapticPattern": [
+        {
+          "at": "threshold",
+          "type": "mediumImpact"
+        },
+        {
+          "at": "complete",
+          "type": "heavyImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/swipe_card_deck.dart"
+      }
+    },
+    {
+      "motionId": "context-menu",
+      "name": "Long-Press Context Menu & Blur",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "openMs": 380,
+        "blur": 14
+      },
+      "hapticPattern": [
+        {
+          "at": "open",
+          "type": "mediumImpact"
+        },
+        {
+          "at": "select",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/context_menu.dart"
+      }
+    },
+    {
+      "motionId": "floating-pill",
+      "name": "Dynamic Island / Floating Pill",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "stiffness": 400,
+        "damping": 26
+      },
+      "hapticPattern": [
+        {
+          "at": "expand",
+          "type": "lightImpact"
+        },
+        {
+          "at": "complete",
+          "type": "heavyImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R5"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/floating_pill.dart"
+      }
+    },
+    {
+      "motionId": "magnetic-fab",
+      "name": "Magnetic Floating Action Button",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 400,
+        "damping": 22
+      },
+      "hapticPattern": [
+        {
+          "at": "press",
+          "type": "lightImpact"
+        },
+        {
+          "at": "snap",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/magnetic_fab.dart"
+      }
     }
   ],
   "kits": [

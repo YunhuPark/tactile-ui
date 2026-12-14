@@ -15,7 +15,11 @@ export type ItemId =
   | "tactile-keypad"
   | "haptic-slider"
   | "scrubbing-chart"
-  | "confetti-burst";
+  | "confetti-burst"
+  | "swipe-card-deck"
+  | "context-menu"
+  | "floating-pill"
+  | "magnetic-fab";
 
 export type CatalogItem = {
   id: ItemId;
@@ -246,6 +250,66 @@ export const ITEMS: CatalogItem[] = [
     haptics: [{ at: "축하", type: "heavyImpact" }],
     rules: ["R1", "R3"],
     try: "물 한 잔 마시기를 눌러 오늘 목표를 채워 보세요.",
+  },
+  {
+    id: "swipe-card-deck",
+    kind: "motion",
+    name: "Tinder-style Physics Card Deck",
+    short: "CardDeck",
+    desc: "끄는 만큼 카드가 기울고 좋아요·패스 도장이 진해진다. 임계점에서 mediumImpact, 던지면 손을 뗀 속도 그대로 날아가고 뒤 카드가 올라온다. 버튼·스크린리더로도 같은 결정.",
+    file: "swipe_card_deck.dart",
+    widget: "SwipeCardDeck",
+    haptics: [
+      { at: "넘김 임계점", type: "mediumImpact" },
+      { at: "카드 넘김", type: "heavyImpact" },
+    ],
+    rules: ["R1", "R3", "R4", "A1"],
+    try: "카드를 좌우로 끌거나 세게 던져 보고, 아래 버튼도 눌러 보세요.",
+  },
+  {
+    id: "context-menu",
+    kind: "motion",
+    name: "Long-Press Context Menu & Blur",
+    short: "ContextMenu",
+    desc: "누르는 동안 살짝 눌려 들어가다, 길게 누름이 확정되면 배경이 블러되고 요소가 떠오르며 메뉴가 펼쳐진다. 화면 아래쪽 요소는 메뉴가 위로 열린다.",
+    file: "context_menu.dart",
+    widget: "TactileContextMenu",
+    haptics: [
+      { at: "메뉴 열림", type: "mediumImpact" },
+      { at: "항목 선택", type: "selectionClick" },
+    ],
+    rules: ["R1", "R3", "A1"],
+    try: "말풍선을 길게 눌러 보세요. (마우스는 오른쪽 클릭도 돼요)",
+  },
+  {
+    id: "floating-pill",
+    kind: "motion",
+    name: "Dynamic Island / Floating Pill",
+    short: "FloatingPill",
+    desc: "배달·업로드 같은 진행 상황이 화면 위 알약에 머문다. 크기는 스프링으로 늘었다 줄고, 탭하면 펼쳐진다. 완료되면 heavyImpact 로 알리고 잠시 뒤 사라진다.",
+    file: "floating_pill.dart",
+    widget: "FloatingPillHost",
+    haptics: [
+      { at: "펼침", type: "lightImpact" },
+      { at: "완료", type: "heavyImpact" },
+    ],
+    rules: ["R1", "R3", "R5"],
+    try: "주문하기를 눌러 보고, 위쪽 알약을 탭해 펼쳐 보세요.",
+  },
+  {
+    id: "magnetic-fab",
+    kind: "motion",
+    name: "Magnetic Floating Action Button",
+    short: "MagneticFab",
+    desc: "손가락을 따라오다 놓으면 던진 속도를 이어받아 가까운 좌우 가장자리로 달라붙는다. 끄는 동안 살짝 커지고 그림자가 깊어진다.",
+    file: "magnetic_fab.dart",
+    widget: "MagneticFab",
+    haptics: [
+      { at: "탭", type: "lightImpact" },
+      { at: "가장자리에 붙음", type: "selectionClick" },
+    ],
+    rules: ["R1", "R3", "R4", "A1"],
+    try: "연필 버튼을 화면 반대편으로 끌어다 놓아 보세요.",
   },
 ];
 

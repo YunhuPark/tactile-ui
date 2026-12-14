@@ -19,6 +19,10 @@ import { Confetti, type ConfettiHandle } from "@/components/motions/confetti";
 import { HapticSlider, HapticStepper } from "@/components/motions/haptic-slider";
 import { ScrubbingChart } from "@/components/motions/scrubbing-chart";
 import { PinInput, type PinInputHandle } from "@/components/motions/tactile-keypad";
+import { CardDeck, type DeckHandle } from "@/components/motions/card-deck";
+import { ContextMenu } from "@/components/motions/context-menu";
+import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
+import { MagneticFab } from "@/components/motions/magnetic-fab";
 
 const BG = "#F2F4F6";
 
@@ -731,6 +735,222 @@ function ConfettiDemo() {
   );
 }
 
+/* ───────────── Phase 3 · 묶음 3 ───────────── */
+
+type Person = { name: string; age: number; tag: string; emoji: string; bg: string };
+const PEOPLE: Person[] = [
+  { name: "지우", age: 27, tag: "러닝 · 카페 투어", emoji: "🏃‍♀️", bg: "#FFE3D3" },
+  { name: "민준", age: 29, tag: "보드게임 · 재즈", emoji: "🎷", bg: "#DDE8FF" },
+  { name: "서연", age: 26, tag: "사진 · 여행", emoji: "📷", bg: "#E5F8EC" },
+  { name: "도윤", age: 31, tag: "요리 · 캠핑", emoji: "🏕️", bg: "#F1E6FF" },
+  { name: "하은", age: 28, tag: "필라테스 · 전시", emoji: "🎨", bg: "#FFF2C7" },
+];
+
+function DeckDemo() {
+  const deck = useRef<DeckHandle>(null);
+  const [k, setK] = useState(0);
+  const [liked, setLiked] = useState(0);
+  const [left, setLeft] = useState(PEOPLE.length);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col px-5 pb-10" style={{ background: BG }}>
+        <div className="flex items-center justify-between pb-3 pt-3">
+          <h1 className="text-[28px] font-bold tracking-tight">발견</h1>
+          <span className="text-[14px] text-black/45">좋아요 {liked}</span>
+        </div>
+        <div className="relative flex-1">
+          {left === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <div className="text-[40px]">🌙</div>
+              <div className="mt-2 text-[17px] font-bold">오늘의 추천을 모두 봤어요</div>
+              <button
+                type="button"
+                className="mt-4 text-[14px] text-black/45 underline"
+                onClick={() => {
+                  setK((x) => x + 1);
+                  setLeft(PEOPLE.length);
+                  setLiked(0);
+                }}
+              >
+                다시 해보기
+              </button>
+            </div>
+          ) : (
+            <XRay label="SwipeCardDeck" className="h-full">
+              <CardDeck
+                key={k}
+                ref={deck}
+                items={PEOPLE}
+                onSwipe={(_, d) => {
+                  if (d === "right") setLiked((x) => x + 1);
+                  setLeft((x) => x - 1);
+                }}
+                render={(p) => (
+                  <div className="flex h-full flex-col overflow-hidden rounded-[28px] bg-white shadow-[0_8px_24px_rgba(0,0,0,.08)]">
+                    <div className="grid flex-1 place-items-center text-[96px]" style={{ background: p.bg }}>
+                      {p.emoji}
+                    </div>
+                    <div className="p-5">
+                      <div className="text-[24px] font-extrabold">
+                        {p.name} <span className="font-semibold text-black/45">{p.age}</span>
+                      </div>
+                      <div className="mt-1 text-[15px] text-black/55">{p.tag}</div>
+                    </div>
+                  </div>
+                )}
+              />
+            </XRay>
+          )}
+        </div>
+        <div className="mt-5 flex justify-center gap-6">
+          <motion.button type="button" whileTap={{ scale: 0.9 }} aria-label="패스" onClick={() => deck.current?.swipe("left")} className="grid h-16 w-16 place-items-center rounded-full bg-white text-[26px] text-[#F04452] shadow-[0_4px_12px_rgba(0,0,0,.08)]">
+            ✕
+          </motion.button>
+          <motion.button type="button" whileTap={{ scale: 0.9 }} aria-label="좋아요" onClick={() => deck.current?.swipe("right")} className="grid h-16 w-16 place-items-center rounded-full bg-white text-[26px] text-[#16C784] shadow-[0_4px_12px_rgba(0,0,0,.08)]">
+            ♥
+          </motion.button>
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const CHAT = [
+  { id: 1, me: false, text: "오늘 저녁 7시 괜찮아요?" },
+  { id: 2, me: true, text: "좋아요! 역삼역 2번 출구에서 봬요" },
+  { id: 3, me: false, text: "넵 도착하면 연락드릴게요 🙂" },
+  { id: 4, me: true, text: "아 그리고 예약은 제가 해둘게요" },
+  { id: 5, me: false, text: "감사해요! 그럼 이따 봬요" },
+];
+
+function MenuDemo() {
+  const [msgs, setMsgs] = useState(CHAT);
+  const [note, setNote] = useState("");
+  const say = (t: string) => {
+    setNote(t);
+    setTimeout(() => setNote(""), 1400);
+  };
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+        <div className="border-b border-black/5 pb-3 text-center text-[17px] font-bold">김토스</div>
+      </div>
+      <div className="flex flex-1 flex-col justify-end gap-2 px-4 pb-12" style={{ background: BG }}>
+        <XRay label="TactileContextMenu" className="flex flex-col gap-2">
+          {msgs.map((m) => (
+            <div key={m.id} className={m.me ? "self-end" : "self-start"}>
+              <ContextMenu
+                label={m.text}
+                actions={[
+                  { label: "답장", icon: <span aria-hidden>↩︎</span>, onSelect: () => say("답장을 시작했어요") },
+                  { label: "복사", icon: <span aria-hidden>⧉</span>, onSelect: () => say("복사했어요") },
+                  { label: "삭제", icon: <span aria-hidden>🗑</span>, destructive: true, onSelect: () => setMsgs((xs) => xs.filter((x) => x.id !== m.id)) },
+                ]}
+              >
+                <div
+                  className="max-w-[250px] rounded-[16px] px-4 py-2.5 text-[15px]"
+                  style={m.me ? { background: "var(--brand)", color: "white" } : { background: "white" }}
+                >
+                  {m.text}
+                </div>
+              </ContextMenu>
+            </div>
+          ))}
+        </XRay>
+        <div className="h-5 text-center text-[13px] text-black/45" aria-live="polite">
+          {note}
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const DELIVERY: { at: number; progress: number; detail: string }[] = [
+  { at: 0, progress: 0.15, detail: "가게에서 주문을 확인했어요" },
+  { at: 1800, progress: 0.4, detail: "조리 중 · 18분 후 도착" },
+  { at: 3600, progress: 0.7, detail: "라이더가 출발했어요 · 9분 후 도착" },
+  { at: 5400, progress: 0.92, detail: "곧 도착해요 · 2분" },
+];
+
+function PillDemo() {
+  const [content, setContent] = useState<PillContent | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timeScale = useTimeScale();
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const order = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = DELIVERY.map((s) =>
+      setTimeout(() => setContent({ icon: "🛵", title: "배달 중", detail: s.detail, progress: s.progress }), s.at * timeScale),
+    );
+    timers.current.push(
+      setTimeout(() => {
+        haptic("heavyImpact");
+        setContent({ icon: "🛵", title: "도착했어요", detail: "맛있게 드세요!", progress: 1, done: true });
+        setExpanded(true);
+      }, 7200 * timeScale),
+      setTimeout(() => {
+        setContent(null);
+        setExpanded(false);
+      }, 10200 * timeScale),
+    );
+  };
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <XRay label="FloatingPillHost">
+        <FloatingPill content={content} expanded={expanded} onToggle={() => setExpanded((x) => !x)} />
+      </XRay>
+      <div className="flex flex-1 flex-col px-5 pb-12 pt-[60px]" style={{ background: BG }}>
+        <div className="rounded-[24px] bg-white p-5">
+          <div className="text-[40px]">🍜</div>
+          <div className="mt-2 text-[20px] font-bold">진한 사골 칼국수</div>
+          <div className="mt-1 text-[14px] text-black/45">Tactile 분식 · 배달 25~35분</div>
+          <div className="mt-3 text-[22px] font-extrabold">11,000원</div>
+        </div>
+        <div className="flex-1" />
+        <div className="flex">
+          <Press primary onClick={order}>
+            {content ? "다시 주문하기" : "주문하기"}
+          </Press>
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function FabDemo() {
+  const [posts, setPosts] = useState(["오늘 한강 러닝 5km 완주! 🏃", "새로 생긴 베이글 집 추천해요", "주말에 전시 보러 갈 사람?", "드디어 이사 끝 📦", "고양이가 키보드를 점령함 🐈"]);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="no-scrollbar relative flex-1 overflow-y-auto px-4 pb-24" style={{ background: BG }}>
+        <h1 className="px-1 pb-3 pt-3 text-[28px] font-bold tracking-tight">동네 피드</h1>
+        <div className="flex flex-col gap-2.5">
+          {posts.map((p, i) => (
+            <div key={p + i} className="rounded-[20px] bg-white p-4 text-[15px]">
+              {p}
+            </div>
+          ))}
+        </div>
+      </div>
+      <XRay label="MagneticFab">
+        <MagneticFab label="새 글 쓰기" onPress={() => setPosts((xs) => ["방금 쓴 새 글 ✍️", ...xs])}>
+          ✎
+        </MagneticFab>
+      </XRay>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 /* ───────────── Starter Kit: Security & Onboarding Auth ───────────── */
 
 const AUTH_STEPS = 4;
@@ -918,4 +1138,8 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "haptic-slider": SliderDemo,
   "scrubbing-chart": ChartDemo,
   "confetti-burst": ConfettiDemo,
+  "swipe-card-deck": DeckDemo,
+  "context-menu": MenuDemo,
+  "floating-pill": PillDemo,
+  "magnetic-fab": FabDemo,
 };
