@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { antiSlop, commands, flutterTemplates, loadRegistry, registryRaw } from "./assets.js";
+import { antiSlop, commands, FRAMEWORK_LABEL, loadRegistry, registryRaw, templates, type Framework } from "./assets.js";
 import type { Agent, MaterialImport } from "./detect.js";
 
 export type FileOp = { path: string; content: string };
@@ -30,7 +30,7 @@ export function rewritePaths(md: string): string {
       line.startsWith("#")
         ? line
         : line
-            .replace(/(?<![\w./-])templates\/flutter\//g, `${HOME}/templates/flutter/`)
+            .replace(/(?<![\w./-])templates\/(flutter|react-native)\//g, `${HOME}/templates/$1/`)
             .replace(/(?<![\w./-])commands\/(tactile-[\w-]+\.md)/g, `${HOME}/commands/$1`)
             .replace(/(?<![\w./-])MOBILE_ANTI_SLOP\.md/g, `${HOME}/MOBILE_ANTI_SLOP.md`),
     )
@@ -38,18 +38,21 @@ export function rewritePaths(md: string): string {
 }
 
 /** 3.47 미만 프로젝트면 material_ui import 를 flutter/material 로 되돌린다. */
-export function adaptTemplate(src: string, materialImport: MaterialImport): string {
-  if (materialImport === "material_ui") return src;
+export function adaptTemplate(src: string, materialImport: MaterialImport, fw: Framework = "flutter"): string {
+  if (fw !== "flutter" || materialImport === "material_ui") return src;
   return src.replace("import 'package:material_ui/material_ui.dart';", "import 'package:flutter/material.dart';");
 }
 
-export function codexBlock(cmdNames: string[]): string {
+/** 프레임워크마다 템플릿을 복사해 둘 기본 폴더 */
+export const DEFAULT_DIR: Record<Framework, string> = { flutter: "lib/tactile", "react-native": "components/tactile" };
+
+export function codexBlock(cmdNames: string[], fw: Framework = "flutter"): string {
   return [
     MARK_START,
     "## Tactile — 모바일 UX 규칙 (tactile-ui init 으로 생성됨, 이 블록은 재실행 시 덮어씀)",
     "",
-    `Flutter UI 코드를 쓰거나 고칠 때는 항상 \`${HOME}/MOBILE_ANTI_SLOP.md\` 를 먼저 읽고 그 규칙을 따른다.`,
-    `모션·시트·숫자 표시가 필요하면 새로 짜지 말고 \`${HOME}/templates/flutter/\` 의 파일을 \`lib/tactile/\` 로 복사해 쓴다.`,
+    `${FRAMEWORK_LABEL[fw]} UI 코드를 쓰거나 고칠 때는 항상 \`${HOME}/MOBILE_ANTI_SLOP.md\` 를 먼저 읽고 그 규칙을 따른다.`,
+    `모션·시트·숫자 표시가 필요하면 새로 짜지 말고 \`${HOME}/templates/${fw}/\` 의 파일을 \`${DEFAULT_DIR[fw]}/\` 로 복사해 쓴다.`,
     "",
     "사용자가 아래 커맨드를 입력하면 해당 파일의 절차를 그대로 수행한다.",
     "",
@@ -66,18 +69,19 @@ export function mergeAgentsMd(existing: string | null, block: string): string {
   return existing.replace(/\s*$/, "") + "\n\n" + block + "\n";
 }
 
-export function planInit(opts: { root: string; agents: Agent[]; materialImport: MaterialImport }): FileOp[] {
+export function planInit(opts: { root: string; agents: Agent[]; materialImport: MaterialImport; framework?: Framework }): FileOp[] {
+  const fw = opts.framework ?? "flutter";
   const ops: FileOp[] = [];
-  const cmds = commands();
-  const constitution = rewritePaths(antiSlop());
+  const cmds = commands(fw);
+  const constitution = rewritePaths(antiSlop(fw));
 
   // 공통 원본
   ops.push({ path: `${HOME}/MOBILE_ANTI_SLOP.md`, content: constitution });
   for (const [name, md] of Object.entries(cmds)) {
     ops.push({ path: `${HOME}/commands/${name}.md`, content: rewritePaths(md) });
   }
-  for (const [file, src] of Object.entries(flutterTemplates())) {
-    ops.push({ path: `${HOME}/templates/flutter/${file}`, content: adaptTemplate(src, opts.materialImport) });
+  for (const [file, src] of Object.entries(templates(fw))) {
+    ops.push({ path: `${HOME}/templates/${fw}/${file}`, content: adaptTemplate(src, opts.materialImport, fw) });
   }
   ops.push({ path: `${HOME}/registry.json`, content: registryRaw() });
 
@@ -93,7 +97,7 @@ export function planInit(opts: { root: string; agents: Agent[]; materialImport: 
     const { fm, body } = splitFrontmatter(constitution);
     ops.push({
       path: ".cursor/rules/tactile-anti-slop.mdc",
-      content: `---\ndescription: ${fm.description ?? "Tactile mobile UX rules"}\nglobs: **/*.dart\nalwaysApply: false\n---\n${body}`,
+      content: `---\ndescription: ${fm.description ?? "Tactile mobile UX rules"}\nglobs: ${fw === "flutter" ? "**/*.dart" : "**/*.{tsx,ts,jsx,js}"}\nalwaysApply: false\n---\n${body}`,
     });
     for (const [name, md] of Object.entries(cmds)) {
       const { body: cmdBody } = splitFrontmatter(rewritePaths(md));
@@ -107,45 +111,57 @@ export function planInit(opts: { root: string; agents: Agent[]; materialImport: 
   if (opts.agents.includes("codex")) {
     const p = join(opts.root, "AGENTS.md");
     const existing = existsSync(p) ? readFileSync(p, "utf8") : null;
-    ops.push({ path: "AGENTS.md", content: mergeAgentsMd(existing, codexBlock(Object.keys(cmds))) });
+    ops.push({ path: "AGENTS.md", content: mergeAgentsMd(existing, codexBlock(Object.keys(cmds), fw)) });
   }
 
   return ops;
 }
 
-/** id(모션 또는 키트) → 복사할 템플릿 파일 목록. 키트는 구성 모션을 함께 가져온다. */
-export function resolveTemplates(ids: string[]): { files: string[]; unknown: string[] } {
+/**
+ * id(모션 또는 키트) → 복사할 템플릿 파일 목록. 키트는 구성 모션을 함께 가져온다.
+ * unsupported: 레지스트리에는 있지만 이 프레임워크 템플릿이 아직 없는 id (키트는 구성 모션 중 하나라도 없으면).
+ */
+export function resolveTemplates(
+  ids: string[],
+  fw: Framework = "flutter",
+): { files: string[]; unknown: string[]; unsupported: string[] } {
   const reg = loadRegistry();
   const files = new Set<string>();
   const unknown: string[] = [];
-  const fileOf = (codePath?: string) => codePath?.split("/").pop();
+  const unsupported: string[] = [];
+  const fileOf = (p?: string) => p?.split("/").pop();
+  const motionFile = (id: string) => fileOf(reg.motions.find((x) => x.motionId === id)?.codePath[fw]);
 
   for (const id of ids) {
     const motion = reg.motions.find((m) => m.motionId === id);
     const kit = reg.kits.find((k) => k.kitId === id);
     if (motion) {
-      const f = fileOf(motion.codePath.flutter);
+      const f = motionFile(id);
       if (f) files.add(f);
+      else unsupported.push(id);
     } else if (kit) {
-      const f = fileOf(kit.codePath.flutter);
-      if (f) files.add(f);
-      for (const m of kit.motions) {
-        const mf = fileOf(reg.motions.find((x) => x.motionId === m)?.codePath.flutter);
-        if (mf) files.add(mf);
+      const f = fileOf(kit.codePath[fw]);
+      const parts = kit.motions.map(motionFile);
+      if (!f || parts.some((p) => !p)) {
+        unsupported.push(id);
+        continue;
       }
+      files.add(f);
+      for (const p of parts) files.add(p!);
     } else unknown.push(id);
   }
-  return { files: [...files], unknown };
+  return { files: [...files], unknown, unsupported };
 }
 
-export function planAdd(opts: { ids: string[]; dir: string; materialImport: MaterialImport }) {
-  const { files, unknown } = resolveTemplates(opts.ids);
-  const tpl = flutterTemplates();
+export function planAdd(opts: { ids: string[]; dir: string; materialImport: MaterialImport; framework?: Framework }) {
+  const fw = opts.framework ?? "flutter";
+  const { files, unknown, unsupported } = resolveTemplates(opts.ids, fw);
+  const tpl = templates(fw);
   const ops: FileOp[] = files.map((f) => ({
     path: `${opts.dir.replace(/\/$/, "")}/${f}`,
-    content: adaptTemplate(tpl[f], opts.materialImport),
+    content: adaptTemplate(tpl[f], opts.materialImport, fw),
   }));
-  return { ops, unknown };
+  return { ops, unknown, unsupported };
 }
 
 export function applyOps(root: string, ops: FileOp[], dryRun: boolean): OpResult[] {

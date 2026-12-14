@@ -39,7 +39,7 @@
             "type": "object",
             "properties": {
               "flutter": { "type": "string" },
-              "reactNative": { "type": "string" },
+              "react-native": { "type": "string" },
               "swiftui": { "type": "string" }
             },
             "minProperties": 1

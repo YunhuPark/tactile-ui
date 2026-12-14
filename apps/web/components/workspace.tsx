@@ -2,9 +2,9 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ITEMS, NPX, PERSONAS, RULES, byId, type ItemId } from "@/lib/catalog";
-import { FLUTTER_TEMPLATES } from "@/lib/generated/sources";
+import { FLUTTER_TEMPLATES, RN_FILES, RN_TEMPLATES } from "@/lib/generated/sources";
 import { HAPTIC_COLOR } from "@/lib/haptics";
 import { PhysicsProvider, usePhysics } from "@/lib/physics";
 import { ScaledPhone } from "@/components/scaled-phone";
@@ -197,19 +197,34 @@ function QrPopover({ id }: { id: ItemId }) {
 
 function Inspector({ id, copied, copy }: { id: ItemId; copied: string | null; copy: (k: string, t: string) => void }) {
   const [tab, setTab] = useState<"flow" | "code">("flow");
+  const [fwPick, setFw] = useState<"flutter" | "react-native">("flutter");
   const { p, set } = usePhysics();
   const item = byId(id)!;
+  const rnFile = RN_FILES[item.id];
+  // RN 템플릿이 없는 항목으로 옮기면 Flutter 로 보여 준다(선택은 기억).
+  const fw = fwPick === "react-native" && rnFile ? "react-native" : "flutter";
+  const file = fw === "react-native" ? rnFile : item.file;
 
   // 물리 수치·브랜드 컬러를 코드에 실시간 바인딩
-  const code = useMemo(() => {
-    const src = FLUTTER_TEMPLATES[item.file] ?? "";
-    return src
-      .replace(/stiffness: \d+/g, `stiffness: ${p.stiffness}`)
-      .replace(/damping: \d+/g, `damping: ${p.damping}`)
-      .replace(/0xFF3182F6/g, `0xFF${p.brand.replace("#", "").toUpperCase()}`);
-  }, [item.file, p.stiffness, p.damping, p.brand]);
+  const code = ((fw === "react-native" ? RN_TEMPLATES[file] : FLUTTER_TEMPLATES[file]) ?? "")
+    .replace(/stiffness: \d+/g, `stiffness: ${p.stiffness}`)
+    .replace(/damping: \d+/g, `damping: ${p.damping}`)
+    .replace(/0xFF3182F6/g, `0xFF${p.brand.replace("#", "").toUpperCase()}`)
+    .replace(/"#3182F6"/g, `"${p.brand.toUpperCase()}"`);
 
-  const aiPrompt = `Flutter 프로젝트에서 Tactile MOBILE_ANTI_SLOP 규칙을 지켜 작업해줘.
+  const component = file.replace(/\.tsx$/, "");
+  const aiPrompt =
+    fw === "react-native"
+      ? `React Native(Expo) 프로젝트에서 Tactile MOBILE_ANTI_SLOP 규칙을 지켜 작업해줘.
+1. 아래 코드를 components/tactile/${file} 로 추가해 (폴더가 없으면 만들어).
+2. <${component} /> 를 지금 화면의 해당 부분에 연결해. 패키지는 expo-haptics 외에 추가하지 마 (없으면 npx expo install expo-haptics).
+3. 스프링은 stiffness ${p.stiffness} / damping ${p.damping}, 브랜드 컬러는 ${p.brand} 를 써.
+4. 끝나면 npx tsc --noEmit 으로 타입 오류 0을 확인해.
+
+\`\`\`tsx
+${code}
+\`\`\``
+      : `Flutter 프로젝트에서 Tactile MOBILE_ANTI_SLOP 규칙을 지켜 작업해줘.
 1. 아래 코드를 lib/tactile/${item.file} 로 추가해 (폴더가 없으면 만들어).
 2. ${item.widget} 를 ${item.kind === "kit" ? "앱 진입점(main.dart의 runApp)" : "지금 화면의 해당 부분"}에 연결해. 서드파티 패키지는 추가하지 마.
 3. 스프링은 stiffness ${p.stiffness} / damping ${p.damping}, 브랜드 컬러는 ${p.brand} 를 써.
@@ -273,12 +288,25 @@ ${code}
         ) : (
           <div className="p-3">
             <div className="mb-2 flex gap-1 text-[12px] font-semibold">
-              <span className="rounded-md bg-[#191F28] px-2.5 py-1 text-white">Flutter</span>
-              <span className="rounded-md px-2.5 py-1 text-black/30" title="커뮤니티 PR 대기">React Native</span>
-              <span className="rounded-md px-2.5 py-1 text-black/30" title="커뮤니티 PR 대기">SwiftUI</span>
-              <span className="ml-auto self-center font-mono text-[11px] font-normal text-black/40">{item.file}</span>
+              {(["flutter", "react-native"] as const).map((f) => {
+                const has = f === "flutter" || !!rnFile;
+                return (
+                  <button
+                    key={f}
+                    disabled={!has}
+                    aria-pressed={fw === f}
+                    onClick={() => setFw(f)}
+                    title={has ? undefined : "이 항목은 아직 React Native 템플릿이 없어요"}
+                    className={`rounded-md px-2.5 py-1 ${fw === f ? "bg-[#191F28] text-white" : has ? "text-black/60 hover:bg-black/[.04]" : "text-black/25"}`}
+                  >
+                    {f === "flutter" ? "Flutter" : "React Native"}
+                  </button>
+                );
+              })}
+              <span className="rounded-md px-2.5 py-1 text-black/25" title="커뮤니티 PR 대기">SwiftUI</span>
+              <span className="ml-auto self-center font-mono text-[11px] font-normal text-black/40">{file}</span>
             </div>
-            <CodeView code={code} />
+            <CodeView code={code} lang={fw === "react-native" ? "tsx" : "dart"} />
           </div>
         )}
       </div>

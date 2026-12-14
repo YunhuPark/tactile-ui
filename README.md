@@ -5,7 +5,7 @@
 > 웹에 Impeccable이 있다면, 모바일 앱에는 Tactile이 있다.
 
 AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한 모바일 UI(Mobile AI Slop)를
-스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. v1.0은 Flutter 전용입니다.
+스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. Flutter는 모션 24종·키트 8종 전부, React Native(Expo)는 핵심 모션 5종부터 지원합니다.
 
 - **라이브 데모:** https://tactile-ui-gules.vercel.app — 모션 쇼케이스 · [AI App Director](https://tactile-ui-gules.vercel.app/director) · [CLI 문서](https://tactile-ui-gules.vercel.app/docs)
 - **npm:** [`tactile-ui`](https://www.npmjs.com/package/tactile-ui) — `npx tactile-ui init`
@@ -17,6 +17,7 @@ AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한
 | `packages/skills/MOBILE_ANTI_SLOP.md` | 에이전트가 항상 지키는 5대 규칙 + SDK 버전 가드레일 |
 | `packages/skills/commands/` | `/tactile-audit`, `/tactile-polish`, `/tactile-flow` 스킬 |
 | `packages/skills/templates/flutter/` | 모션 24종 + 스타터 키트 8종(Fintech & Wallet · Security & Onboarding · Social & Discovery · Delivery & Live Status · Local Commerce & Market · Health & Habit Tracker · Media & Editorial Reader · AI Assistant Workspace) (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
+| `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native(Expo) 템플릿 5종(Spring Toggle · Rolling Counter · Slide to Act · Snapping Sheet · Morphing Action Button)과 RN용 규칙·`/tactile-audit`·`/tactile-polish` (`expo-haptics` 외 의존성 0개, RN 0.81에서 `tsc --strict`·Jest 검증) |
 | `registry.json` / `registry.schema.json` | 모션 메타데이터와 기여 규격 (`motionId · category · physics · hapticPattern · codePath`) |
 | `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) |
 
@@ -36,14 +37,14 @@ npm run dev        # http://localhost:3000
 
 ## CLI — `npx tactile-ui` (Node 22.12+)
 
-Flutter 프로젝트 루트에서 실행합니다.
+Flutter 또는 React Native 프로젝트 루트에서 실행합니다. `pubspec.yaml`이면 Flutter, `package.json`에 `react-native`가 있으면 React Native로 자동 감지하고, `--framework flutter|react-native`로 정할 수도 있습니다.
 
 | 명령 | 하는 일 |
 |---|---|
 | `init` | `.tactile/`에 헌법·명령·템플릿을 넣고, 감지한 에이전트(Claude Code / Cursor / Codex)에 스킬을 연결 |
-| `add <id...>` | 모션·키트를 `lib/tactile/`에 복사 (예: `add fintech-wallet`) |
-| `scaffold --spec app-spec.json` | AI Director 스펙으로 `lib/tactile/app_shell.dart`와 필요한 모션을 생성 |
-| `list` | 쓸 수 있는 모션·키트 목록 |
+| `add <id...>` | 모션·키트를 복사 — Flutter `lib/tactile/`, React Native `components/tactile/` (예: `add fintech-wallet`, `add slide-to-act`) |
+| `scaffold --spec app-spec.json` | AI Director 스펙으로 `lib/tactile/app_shell.dart`와 필요한 모션을 생성 (Flutter 전용) |
+| `list` | 쓸 수 있는 모션·키트 목록 (`RN` 표시 = React Native 템플릿 있음) |
 
 `pubspec.yaml`에 `material_ui`가 없으면(Flutter 3.24–3.46) import를 `package:flutter/material.dart`로 자동으로 바꿉니다. `--dry-run`으로 미리 볼 수 있습니다.
 
@@ -62,8 +63,9 @@ Flutter 프로젝트 루트에서 실행합니다.
 | CLI | `npm --prefix packages/cli test` |
 | 웹 | `npm --prefix apps/web run lint` · `run build` |
 | Flutter 템플릿 | `cd packages/flutter-harness` → `node prepare.mjs` → `flutter test` |
+| React Native 템플릿 | `cd packages/rn-harness` → `npm ci` → `node prepare.mjs` → `npm run typecheck` · `npm test` |
 
-`packages/flutter-harness`는 템플릿을 사용자와 똑같이 CLI(`add fintech-wallet` · `scaffold`)로 설치한 뒤 `flutter analyze`와 위젯 테스트를 돌립니다. PR과 `main` 푸시마다 GitHub Actions가 세 가지를 모두 실행합니다.
+`packages/flutter-harness`와 `packages/rn-harness`는 템플릿을 사용자와 똑같이 CLI로 설치한 뒤 각각 `flutter analyze`·위젯 테스트, `tsc --strict`·Jest를 돌립니다. PR과 `main` 푸시마다 GitHub Actions가 네 가지를 모두 실행합니다.
 
 ## 기여하기
 
@@ -73,4 +75,5 @@ Flutter 프로젝트 루트에서 실행합니다.
 
 - **Phase 2 (완료):** CLI `init/add/scaffold/list`, BYOK AI App Director
 - **Phase 3 (완료):** 모션 24종 · 스타터 키트 8종, `registry.json` 기반 커뮤니티 PR
-- **다음:** React Native · SwiftUI 템플릿
+- **진행 중:** React Native(Expo) 템플릿 — 5종 공개, 나머지 모션·키트 순차 추가
+- **다음:** SwiftUI 템플릿

@@ -1,7 +1,7 @@
 // registry.json 이 가리키는 모든 것이 실제로 갖춰져 있는지 확인한다 (의존성 없음).
 //   node scripts/check-registry.mjs
 // 새 모션 PR 이 CONTRIBUTING.md 의 체크리스트를 빠뜨리면 여기서 이유와 함께 실패한다.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,6 +44,26 @@ function checkTemplate(id, codePath) {
   if (!existsSync(join(root, test))) fail(id, `위젯 테스트가 없습니다: ${test}`);
 }
 
+// React Native 템플릿은 선택. 있으면 expo-haptics 외 서드파티 금지 + 하네스 테스트 필수.
+const RN_IMPORT = /^(react|react-native|expo-haptics|\.\/[A-Za-z]+)$/;
+const rnFiles = new Set();
+function checkRNTemplate(id, codePath) {
+  if (!codePath) return;
+  if (!codePath.startsWith("packages/skills/templates/react-native/") || !codePath.endsWith(".tsx"))
+    return fail(id, `codePath["react-native"] 는 packages/skills/templates/react-native/*.tsx 여야 합니다 (${codePath})`);
+  if (!existsSync(join(root, codePath))) return fail(id, `RN 템플릿 파일이 없습니다: ${codePath}`);
+  rnFiles.add(basename(codePath));
+  const src = read(codePath);
+  const lines = src.split("\n");
+  if (!lines[0].startsWith("// Tactile")) fail(id, "RN 템플릿 첫 줄은 '// Tactile · <이름>' 헤더 주석이어야 합니다");
+  if (!lines.slice(0, 3).some((l) => l.includes("React Native 0.76+")))
+    fail(id, "RN 템플릿 헤더 2~3줄에 'React Native 0.76+ (Expo SDK 52+) · …' 안내가 있어야 합니다");
+  for (const m of src.matchAll(/^import [^"]*"([^"]+)"/gm))
+    if (!RN_IMPORT.test(m[1])) fail(id, `RN 템플릿 서드파티 import 금지 (expo-haptics 만 허용): ${m[1]}`);
+  const test = `packages/rn-harness/test/${basename(codePath, ".tsx")}.test.tsx`;
+  if (!existsSync(join(root, test))) fail(id, `RN 테스트가 없습니다: ${test}`);
+}
+
 function checkWeb(id) {
   if (!catalog.includes(`"${id}"`)) fail(id, "apps/web/lib/catalog.ts 의 ItemId · ITEMS 에 없습니다");
   if (!screens.includes(`"${id}":`)) fail(id, "apps/web/components/screens.tsx 의 SCREENS 에 데모가 없습니다");
@@ -66,6 +86,7 @@ for (const m of registry.motions) {
   for (const r of m.rules ?? []) if (!RULES.includes(r)) fail(id, `알 수 없는 규칙 ${r}`);
   if (m.status === "planned") continue; // 계획 단계는 파일 없이 등록만 가능
   checkTemplate(id, m.codePath?.flutter);
+  checkRNTemplate(id, m.codePath?.["react-native"]);
   checkWeb(id);
 }
 
@@ -80,10 +101,15 @@ for (const k of registry.kits ?? []) {
   checkWeb(id);
 }
 
+// 레지스트리에 없는 RN 템플릿은 CLI 로 설치되지 않으므로 잡아낸다.
+for (const f of readdirSync(join(root, "packages/skills/templates/react-native")))
+  if (f.endsWith(".tsx") && !rnFiles.has(f)) fail(f, "registry.json 어디에서도 가리키지 않는 RN 템플릿입니다");
+
 const motions = registry.motions.filter((m) => m.status !== "planned").length;
+const rn = rnFiles.size;
 const kits = (registry.kits ?? []).filter((k) => k.status !== "planned").length;
 if (errors.length) {
   console.error(`registry 검사 실패 (${errors.length}건)\n${errors.join("\n")}\n\nCONTRIBUTING.md 의 '새 모션 체크리스트'를 확인하세요.`);
   process.exit(1);
 }
-console.log(`registry OK — 모션 ${motions} · 키트 ${kits}`);
+console.log(`registry OK — 모션 ${motions} · 키트 ${kits} · React Native ${rn}`);

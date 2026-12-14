@@ -73,10 +73,54 @@ test("--dry-run 은 아무 파일도 쓰지 않는다", () => {
   assert.match(r.stdout, /\[dry-run\]/);
 });
 
-test("flutter 외 프레임워크와 알 수 없는 에이전트는 거부한다", () => {
+test("지원하지 않는 프레임워크와 알 수 없는 에이전트는 거부한다", () => {
   const dir = project();
-  assert.equal(run(dir, "init", "--yes", "--framework", "react-native").status, 1);
+  assert.equal(run(dir, "init", "--yes", "--framework", "swiftui").status, 1);
   assert.equal(run(dir, "init", "--yes", "--agents", "copilot").status, 1);
+});
+
+function rnProject({ haptics = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "tactile-rn-"));
+  const dependencies = { expo: "~54.0.0", react: "19.1.0", "react-native": "0.81.5", ...(haptics ? { "expo-haptics": "~15.0.7" } : {}) };
+  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "rn-demo", dependencies }));
+  return dir;
+}
+
+test("React Native 프로젝트는 자동 감지해 RN 규칙·커맨드·템플릿을 설치한다", () => {
+  const dir = rnProject();
+  const r = run(dir, "init", "--yes", "--agents", "claude,cursor,codex");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /React Native 프로젝트 rn-demo/);
+  assert.match(r.stdout, /npx expo install expo-haptics/);
+
+  assert.match(read(dir, ".tactile/MOBILE_ANTI_SLOP.md"), /React Native · Expo/);
+  assert.ok(existsSync(join(dir, ".tactile/templates/react-native/SlideToAct.tsx")));
+  assert.ok(!existsSync(join(dir, ".tactile/templates/flutter")), "Flutter 템플릿은 설치하지 않는다");
+  assert.deepEqual(readdirSync(join(dir, ".tactile/commands")).sort(), ["tactile-audit.md", "tactile-polish.md"]);
+
+  const skill = read(dir, ".claude/skills/tactile-polish/SKILL.md");
+  assert.match(skill, /\.tactile\/templates\/react-native\//);
+  assert.match(read(dir, ".cursor/rules/tactile-anti-slop.mdc"), /globs: \*\*\/\*\.\{tsx,ts,jsx,js\}/);
+  assert.match(read(dir, "AGENTS.md"), /React Native UI 코드/);
+  assert.match(read(dir, "AGENTS.md"), /components\/tactile\//);
+});
+
+test("RN add: components/tactile 로 복사하고, RN 템플릿이 없는 id 는 거부한다", () => {
+  const dir = rnProject({ haptics: true });
+  const r = run(dir, "add", "slide-to-act", "rolling-counter");
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(readdirSync(join(dir, "components/tactile")).sort(), ["RollingCounter.tsx", "SlideToAct.tsx"]);
+  assert.doesNotMatch(r.stdout, /expo-haptics/, "이미 설치돼 있으면 안내하지 않는다");
+
+  const bad = run(dir, "add", "hero-card");
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: hero-card/);
+  assert.equal(run(dir, "add", "fintech-wallet").status, 1, "구성 모션의 RN 템플릿이 없는 키트");
+  assert.equal(run(dir, "scaffold", "--spec", "x.json").status, 1, "scaffold 는 Flutter 전용");
+
+  // 명시하면 같은 프로젝트에도 Flutter 템플릿을 받을 수 있다
+  assert.equal(run(dir, "add", "hero-card", "--framework", "flutter").status, 0);
+  assert.ok(existsSync(join(dir, "lib/tactile/hero_card.dart")));
 });
 
 test("add fintech-wallet 은 키트와 구성 모션 5종을 함께 복사한다", () => {
@@ -99,4 +143,6 @@ test("list 는 레지스트리의 모션과 키트를 보여준다", () => {
   assert.equal(r.status, 0);
   assert.match(r.stdout, /fintech-wallet/);
   assert.match(r.stdout, /rolling-counter/);
+  assert.match(r.stdout, /slide-to-act\s+RN /);
+  assert.doesNotMatch(r.stdout, /hero-card\s+RN /);
 });

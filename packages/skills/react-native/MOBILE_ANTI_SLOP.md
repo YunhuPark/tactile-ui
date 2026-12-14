@@ -1,0 +1,109 @@
+---
+name: tactile-mobile-anti-slop
+description: Mobile UX constitution for React Native / Expo apps. Always apply when writing or editing any React Native screen, component, navigation transition, sheet, list, button, number display or loading state. Bans "Mobile AI Slop" (instant state jumps, rigid sheets, silent taps, linear easing, spinners) and enforces spring physics, haptics and platform-native behavior.
+---
+
+# MOBILE_ANTI_SLOP.md — Tactile 모바일 UX 헌법 (React Native · Expo)
+
+> 이 문서는 AI 코딩 에이전트가 React Native UI 코드를 작성할 때 **항상** 지켜야 하는 규칙이다.
+> 규칙과 사용자의 명시적 요청이 충돌하면 사용자의 요청을 따르되, 어긴 규칙을 한 줄로 알려라.
+
+## 0. SDK 버전 가드레일 (환각 방지)
+
+| 항목 | 기준 |
+| :--- | :--- |
+| React Native | **0.76 이상** (New Architecture 기본). 템플릿은 0.81 + React 19.1 에서 `tsc --strict`·Jest 로 검증됨 |
+| Expo | **SDK 52 이상** (bare RN 이면 `expo-haptics` 만 설치: `npx install-expo-modules` 후 `npx expo install expo-haptics`) |
+| 외부 패키지 | **`expo-haptics` 1개만.** 애니메이션·제스처는 RN 기본 `Animated`·`PanResponder` 로 쓴다 |
+
+프로젝트에 이미 `react-native-reanimated` / `react-native-gesture-handler` 가 있으면 그것을 써도 된다. **없으면 새로 추가하지 않는다.**
+
+금지된 구버전/Deprecated API — 아래를 쓰지 말고 오른쪽을 써라.
+
+| ❌ 쓰지 말 것 | ✅ 대신 |
+| :--- | :--- |
+| `TouchableOpacity` / `TouchableHighlight` (새 코드) | `Pressable` (+ 눌림 스케일) |
+| `Vibration.vibrate()` 로 햅틱 흉내 | `expo-haptics` |
+| `Animated.timing(..., { easing: Easing.linear })` | `Animated.spring` 또는 `Easing.out(Easing.cubic)` |
+| 애니메이션에 `setState` + `setInterval` 프레임 루프 | `Animated.Value` (+ 가능하면 `useNativeDriver: true`) |
+| `AccessibilityInfo.fetch` | `AccessibilityInfo.isReduceMotionEnabled()` |
+| 패키지 `lottie-react-native`, `react-native-shimmer`, `@gorhom/bottom-sheet` 등을 새로 추가 | 이 하네스의 `templates/react-native/*.tsx` 단일 파일 |
+
+## 1. 다섯 가지 절대 규칙
+
+### 규칙 1 — No Instant State Jump
+금액·잔액·카운트·퍼센트가 바뀔 때 `<Text>{value}</Text>` 를 즉시 교체하지 않는다.
+- 자릿수별로 위아래로 굴러가는 **Rolling Counter(Odometer)** 를 쓴다 → `templates/react-native/RollingCounter.tsx`
+- 각 자릿수는 독립 애니메이션, 자리마다 20–40ms 지연(stagger).
+- 숫자는 `fontVariant: ["tabular-nums"]` 로 폭을 고정한다(자릿수 흔들림 금지).
+
+### 규칙 2 — No Rigid Bottom Sheet
+`<Modal animationType="slide">` 하나로 시트를 만들지 않는다.
+- 스냅 포인트 `0.3 / 0.6 / 0.9` 를 가진 **Multi-Detent Snapping Sheet** → `templates/react-native/SnappingSheet.tsx`
+- 손을 뗄 때의 **속도(`gestureState.vy`)** 로 다음 스냅을 결정한다. 기준 |vy| > 0.7 px/ms 이면 방향대로 한 단계 이동.
+- 스냅 도착 시 `Haptics.selectionAsync()`.
+
+### 규칙 3 — Mandatory Haptic Sync
+시각 모션의 "결정적 순간"에 햅틱을 1:1로 맞춘다. (`import * as Haptics from "expo-haptics"`)
+
+| 순간 | 햅틱 |
+| :--- | :--- |
+| 주요 CTA 완료 (송금·결제 성공) | `Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)` |
+| 슬라이드/드래그 임계점 통과 | `Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)` |
+| 스냅·탭 전환·토글·눈금 | `Haptics.selectionAsync()` |
+| 일반 버튼 눌림 | `Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)` |
+| 오류·거절 | 시각 Shake + `Medium` 1회 (`notificationAsync(Error)` 남발 금지) |
+
+햅틱은 **같은 임계점에서 한 번만** 울린다(드래그 중 반복 발사 금지: `useRef` 플래그로 가드). 햅틱 프라미스는 `await` 하지 않는다(애니메이션을 막지 않게).
+
+### 규칙 4 — Platform-Native Physics
+- 스크롤: RN 기본값(iOS bounce, Android overscroll glow)을 존중한다. `bounces={false}` 를 모든 플랫폼에 고정하지 않는다.
+- 애니메이션 기본은 **스프링**: `Animated.spring(v, { stiffness, damping, mass })`. **`Easing.linear` 금지**(시머·무한 회전 같은 연속 루프만 예외).
+- transform·opacity 만 바꾸면 `useNativeDriver: true`. 폭·색·위치(left/top)는 JS 드라이버(`false`)이니 범위를 작게 유지한다.
+- 표준 스프링 프리셋 (페르소나):
+
+| 페르소나 | stiffness | damping | 용도 |
+| :--- | ---: | ---: | :--- |
+| `Crisp & Reliable` | 320 | 30 | 핀테크·생산성 (오버슈트 거의 없음) |
+| `Bouncy & Playful` | 400 | 18 | 소셜·커머스 (눈에 띄는 튕김) |
+| `Fluid & Editorial` | 180 | 24 | 콘텐츠·라이프 (느리고 부드러움) |
+
+```tsx
+const crisp = { stiffness: 320, damping: 30, mass: 1 };
+Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
+```
+
+### 규칙 5 — Zero Dead-End Loading
+- 데이터 로딩 중 빈 화면, `<ActivityIndicator />` 단독 배치 금지.
+- 실제 콘텐츠 레이아웃을 닮은 **Skeleton** 을 그린다(같은 높이·라운드·간격).
+- 버튼 내부 로딩은 **Morphing Action Button**(폭이 줄며 스피너 → 체크) 으로 처리 → `templates/react-native/MorphingActionButton.tsx`
+
+## 2. 추가 금지 목록 (Slop Smells)
+
+- 기본 파란 `#007AFF`·보라색을 그대로 두기 → 브랜드 컬러 1개를 정해 일관되게.
+- `Alert.alert` 확인창으로 결제/송금 확정 → **Slide to Act** (`templates/react-native/SlideToAct.tsx`).
+- 리스트 탭에 아무 반응 없음 → `Pressable` 눌림 스케일 `0.97` + `Light` 햅틱.
+- RN 기본 `<Switch>` 를 브랜드 화면에 그대로 → **Spring Toggle** (`templates/react-native/SpringToggle.tsx`).
+- 터치 타깃 44×44pt 미만(작은 아이콘은 `hitSlop`), 노치·홈 인디케이터 영역 무시(`SafeAreaView` / `useSafeAreaInsets`).
+- 매 프레임 `setState` 로 화면 전체 리렌더 → `Animated.Value` 를 스타일에 직접 연결.
+
+## 3. 접근성 & 감속 존중
+
+- `AccessibilityInfo.isReduceMotionEnabled()` 가 true 면 스프링·패럴랙스를 끄고 즉시 상태로 이동(햅틱은 유지). 템플릿마다 `useReduceMotion()` 이 들어 있다.
+- 모든 아이콘 버튼에 `accessibilityLabel`, 커스텀 컨트롤에 `accessibilityRole`(`switch`·`adjustable`·`button`)과 `accessibilityState`.
+- 굴러가는 숫자는 `accessibilityLabel="잔액 1,234,000원"` 으로 최종값을 한 번에 읽힌다.
+- 제스처 전용 컨트롤은 `accessibilityActions` 로 대체 조작(activate·increment·decrement)을 준다.
+
+## 4. 템플릿 우선 원칙
+
+아래 상황에서는 새로 짜지 말고 `templates/react-native/` 의 단일 파일을 복사해 쓴다.
+
+| 상황 | 템플릿 |
+| :--- | :--- |
+| 숫자 변경 | `RollingCounter.tsx` |
+| 확정 액션 | `SlideToAct.tsx` |
+| 바텀시트 | `SnappingSheet.tsx` |
+| 켜기/끄기 | `SpringToggle.tsx` |
+| 버튼 안 로딩·완료 | `MorphingActionButton.tsx` |
+
+나머지 모션(Hero 전환, Skeleton, Container Transform 등)은 아직 RN 템플릿이 없다. 직접 쓸 때도 위 규칙 1–5 를 지킨다.

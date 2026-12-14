@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Framework } from "./assets.js";
 
 export type Agent = "claude" | "cursor" | "codex";
 export const ALL_AGENTS: Agent[] = ["claude", "cursor", "codex"];
@@ -13,7 +14,12 @@ export type MaterialImport = "material_ui" | "flutter";
 
 export type Project = {
   root: string;
+  /** pubspec.yaml → flutter, package.json 의 react-native 의존성 → react-native */
+  framework?: Framework;
   isFlutter: boolean;
+  /** React Native 프로젝트에 expo-haptics 가 이미 있는지 */
+  hasExpoHaptics: boolean;
+  isExpo: boolean;
   appName?: string;
   materialImport: MaterialImport;
   detectedAgents: Agent[];
@@ -28,6 +34,16 @@ export function detectProject(root: string): Project {
   // 없으면 어느 버전에서도 컴파일되는 package:flutter/material.dart 를 쓴다.
   const materialImport: MaterialImport = /^\s+material_ui\s*:/m.test(pubspec) ? "material_ui" : "flutter";
 
+  let pkg: { name?: string; dependencies?: Record<string, string>; devDependencies?: Record<string, string> } = {};
+  try {
+    pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  } catch {
+    /* package.json 없음 */
+  }
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const isRN = "react-native" in deps;
+  const framework: Framework | undefined = isFlutter ? "flutter" : isRN ? "react-native" : undefined;
+
   const detectedAgents: Agent[] = [];
   if (existsSync(join(root, ".claude")) || existsSync(join(root, "CLAUDE.md"))) detectedAgents.push("claude");
   if (existsSync(join(root, ".cursor")) || existsSync(join(root, ".cursorrules"))) detectedAgents.push("cursor");
@@ -35,8 +51,11 @@ export function detectProject(root: string): Project {
 
   return {
     root,
+    framework,
     isFlutter,
-    appName: pubspec.match(/^name:\s*([\w-]+)/m)?.[1],
+    hasExpoHaptics: "expo-haptics" in deps,
+    isExpo: "expo" in deps,
+    appName: isFlutter ? pubspec.match(/^name:\s*([\w-]+)/m)?.[1] : pkg.name,
     materialImport,
     detectedAgents,
   };

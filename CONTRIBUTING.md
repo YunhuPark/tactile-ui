@@ -10,6 +10,7 @@ Tactile은 AI 코딩 에이전트가 만드는 모바일 UI에 **스프링 물�
 |---|---|
 | Node.js | 22.12 이상 (CI는 22 · 24) |
 | Flutter | 3.47 이상 stable (`material_ui` 사용) |
+| React Native 템플릿 | 별도 설치 없음 — `packages/rn-harness`에서 `npm ci` (RN 0.81 · React 19.1 · Jest) |
 
 ```bash
 npm --prefix packages/cli ci        # CLI
@@ -26,6 +27,8 @@ npm --prefix apps/web run dev       # http://localhost:3000
 | `packages/skills/MOBILE_ANTI_SLOP.md` | 규칙 R1–R5 (모든 모션이 따라야 함) |
 | `packages/cli/` | `npx tactile-ui` CLI |
 | `packages/flutter-harness/` | 템플릿을 CLI로 설치해 `flutter analyze` · 위젯 테스트를 돌리는 검사 프로젝트 |
+| `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native 템플릿 원본과 RN용 규칙·커맨드 |
+| `packages/rn-harness/` | RN 템플릿을 CLI로 설치해 `tsc --strict` · Jest를 돌리는 검사 프로젝트 |
 | `apps/web/` | 쇼케이스 · AI Director (Next.js) |
 | `scripts/check-registry.mjs` | 아래 체크리스트를 자동으로 확인 |
 
@@ -114,6 +117,23 @@ npm --prefix apps/web run build
 node scripts/check-registry.mjs    # 체크리스트 자동 확인
 npm --prefix packages/cli test     # CLI
 ```
+
+## React Native 템플릿 추가 (기존 모션의 RN 버전)
+
+1. `packages/skills/templates/react-native/<PascalCase>.tsx` — 첫 줄 `// Tactile · <이름>`, 둘째 줄 `// React Native 0.76+ (Expo SDK 52+) · …`.
+   import 는 `react` · `react-native` · `expo-haptics` 만. 물리값·햅틱 순간은 Flutter 판과 같게, `AccessibilityInfo.isReduceMotionEnabled()` 를 존중하고 제스처에는 `accessibilityActions` 대체 조작을 둡니다.
+2. `registry.json` 의 해당 모션 `codePath` 에 `"react-native": "packages/skills/templates/react-native/<PascalCase>.tsx"` 추가.
+3. `packages/rn-harness/test/<PascalCase>.test.tsx` — `test/util.ts`(햅틱 목·`flush`)와 `test/gesture.ts`(`drag`·`layout`)를 씁니다. 정상·취소·접근성 동작을 확인하세요.
+
+```bash
+cd packages/rn-harness
+npm ci
+node prepare.mjs        # CLI 빌드 → RN 템플릿이 있는 모든 모션을 tactile/ 에 설치
+npm run typecheck
+npm test
+```
+
+웹 쇼케이스의 코드 탭은 `registry.json` 을 읽어 React Native 버튼을 자동으로 켭니다.
 
 ## PR 규칙
 

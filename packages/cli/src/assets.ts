@@ -8,14 +8,19 @@ const SKILLS = join(ASSETS, "skills");
 
 const read = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 
+export type Framework = "flutter" | "react-native";
+export const FRAMEWORKS: Framework[] = ["flutter", "react-native"];
+export const FRAMEWORK_LABEL: Record<Framework, string> = { flutter: "Flutter", "react-native": "React Native" };
+
+export type CodePath = Partial<Record<Framework, string>>;
 export type Motion = {
   motionId: string;
   name: string;
   category: string;
   status: string;
-  codePath: { flutter?: string };
+  codePath: CodePath;
 };
-export type Kit = { kitId: string; name: string; motions: string[]; codePath: { flutter?: string } };
+export type Kit = { kitId: string; name: string; motions: string[]; codePath: CodePath };
 export type Registry = { version: string; motions: Motion[]; kits: Kit[] };
 
 export function loadRegistry(): Registry {
@@ -26,13 +31,16 @@ export function registryRaw(): string {
   return read(join(ASSETS, "registry.json"));
 }
 
-export function antiSlop(): string {
-  return read(join(SKILLS, "MOBILE_ANTI_SLOP.md"));
+/** 프레임워크별 규칙·커맨드 위치. Flutter 는 skills/ 바로 아래, 그 밖은 skills/<framework>/. */
+const docsDir = (fw: Framework) => (fw === "flutter" ? SKILLS : join(SKILLS, fw));
+
+export function antiSlop(fw: Framework = "flutter"): string {
+  return read(join(docsDir(fw), "MOBILE_ANTI_SLOP.md"));
 }
 
 /** commands/*.md → { "tactile-audit": "..." } */
-export function commands(): Record<string, string> {
-  const dir = join(SKILLS, "commands");
+export function commands(fw: Framework = "flutter"): Record<string, string> {
+  const dir = join(docsDir(fw), "commands");
   return Object.fromEntries(
     readdirSync(dir)
       .filter((f) => f.endsWith(".md"))
@@ -41,13 +49,16 @@ export function commands(): Record<string, string> {
   );
 }
 
-/** templates/flutter/*.dart → { "rolling_counter.dart": "..." } */
-export function flutterTemplates(): Record<string, string> {
-  const dir = join(SKILLS, "templates", "flutter");
+/** templates/<fw>/* → { "rolling_counter.dart": "..." } / { "RollingCounter.tsx": "..." } */
+export function templates(fw: Framework): Record<string, string> {
+  const dir = join(SKILLS, "templates", fw);
+  const ext = fw === "flutter" ? ".dart" : ".tsx";
   return Object.fromEntries(
     readdirSync(dir)
-      .filter((f) => f.endsWith(".dart"))
+      .filter((f) => f.endsWith(ext))
       .sort()
       .map((f) => [f, read(join(dir, f))]),
   );
 }
+
+export const flutterTemplates = () => templates("flutter");

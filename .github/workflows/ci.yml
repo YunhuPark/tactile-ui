@@ -88,3 +88,28 @@ jobs:
         working-directory: packages/flutter-harness
       - run: flutter test
         working-directory: packages/flutter-harness
+
+  react-native:
+    name: React Native templates (tsc · jest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            packages/cli/package-lock.json
+            packages/rn-harness/package-lock.json
+      - name: CLI 설치
+        run: npm ci
+        working-directory: packages/cli
+      - run: npm ci
+        working-directory: packages/rn-harness
+      - name: CLI 로 RN 템플릿 설치 (프로젝트 자동 감지 + add)
+        run: node prepare.mjs
+        working-directory: packages/rn-harness
+      - run: npm run typecheck
+        working-directory: packages/rn-harness
+      - run: npm test
+        working-directory: packages/rn-harness

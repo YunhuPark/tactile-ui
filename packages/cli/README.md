@@ -1,13 +1,13 @@
 # tactile-ui
 
 AI 코딩 에이전트(Claude Code · Cursor · Codex)에 **모바일 UX·모션 하네스**를 설치합니다.
-안티 슬롭 규칙, `/tactile-*` 스킬, 서드파티 의존성 0개의 Flutter 모션 템플릿이 들어 있습니다.
+안티 슬롭 규칙, `/tactile-*` 스킬, 서드파티 의존성 0개의 Flutter 모션 템플릿과 React Native(Expo) 템플릿이 들어 있습니다.
 
 ```bash
 npx tactile-ui init
 ```
 
-Flutter 프로젝트 루트에서 실행하세요. Node 22.12 이상이 필요합니다.
+Flutter 또는 React Native 프로젝트 루트에서 실행하세요. 프로젝트 종류는 자동으로 감지합니다(`--framework flutter|react-native`로 지정 가능). Node 22.12 이상이 필요합니다.
 
 **라이브 데모:** https://tactile-ui-gules.vercel.app — 모든 모션을 폰 화면에서 직접 만져 보고, AI Director로 앱 스펙을 만들 수 있습니다.
 
@@ -16,8 +16,8 @@ Flutter 프로젝트 루트에서 실행하세요. Node 22.12 이상이 필요�
 | 명령 | 하는 일 |
 |---|---|
 | `init` | `.tactile/`에 규칙·명령·템플릿을 넣고, 감지한 에이전트에 스킬을 연결 |
-| `add <id...>` | 모션·키트를 `lib/tactile/`에 복사 (예: `add fintech-wallet`) |
-| `scaffold --spec app-spec.json` | AI App Director 스펙으로 `lib/tactile/app_shell.dart`와 필요한 모션 생성 |
+| `add <id...>` | 모션·키트를 복사 — Flutter `lib/tactile/`, React Native `components/tactile/` |
+| `scaffold --spec app-spec.json` | AI App Director 스펙으로 `lib/tactile/app_shell.dart`와 필요한 모션 생성 (Flutter 전용) |
 | `list` | 쓸 수 있는 모션·키트 목록 |
 
 공통 옵션: `--dry-run`(미리 보기), `--cwd <dir>`, `init -y`(질문 없이 감지 결과로 설치), `init -a claude,cursor,codex`.
@@ -28,6 +28,19 @@ Flutter 프로젝트 루트에서 실행하세요. Node 22.12 이상이 필요�
 모든 모션은 스프링 물리와 햅틱 규칙(완료=heavy, 임계=medium, 스냅/탭=selection, 누름=light)을 따르고, `MediaQuery.disableAnimationsOf`를 존중합니다.
 
 Flutter 3.47+는 `material_ui`를 씁니다. `pubspec.yaml`에 `material_ui`가 없으면(3.24–3.46) import를 `package:flutter/material.dart`로 자동으로 바꿉니다.
+
+## React Native (Expo)
+
+`package.json`에 `react-native`가 있으면 RN용 규칙·`/tactile-audit`·`/tactile-polish`와 아래 템플릿을 설치합니다.
+템플릿은 RN 기본 `Animated`·`PanResponder`와 `expo-haptics`만 씁니다(RN 0.76+ · Expo SDK 52+).
+
+```bash
+npx expo install expo-haptics
+npx tactile-ui add slide-to-act rolling-counter   # → components/tactile/
+```
+
+지금 RN 템플릿이 있는 모션: `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button`.
+나머지는 `tactile-ui list`의 `RN` 표시로 확인하세요. 모두 '동작 줄이기' 설정과 스크린리더 대체 조작을 지원합니다.
 
 ## 라이선스
 

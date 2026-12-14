@@ -4,9 +4,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import prompts from "prompts";
-import { loadRegistry } from "./assets.js";
-import { AGENT_LABEL, ALL_AGENTS, detectProject, type Agent } from "./detect.js";
-import { applyOps, planAdd, planInit, type FileOp, type OpResult } from "./install.js";
+import { FRAMEWORK_LABEL, FRAMEWORKS, loadRegistry, type Framework } from "./assets.js";
+import { AGENT_LABEL, ALL_AGENTS, detectProject, type Agent, type Project } from "./detect.js";
+import { applyOps, DEFAULT_DIR, planAdd, planInit, type FileOp, type OpResult } from "./install.js";
 import { PERSONA_PHYSICS, generateAppShell, normalizeSpec } from "./scaffold.js";
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"));
@@ -34,6 +34,20 @@ function parseAgents(raw: string): Agent[] {
   return list as Agent[];
 }
 
+/** --framework 값을 확인하고, 없으면 프로젝트에서 감지한다(둘 다 없으면 flutter). */
+function pickFramework(raw: string | undefined, project: Project): Framework {
+  if (raw === undefined) return project.framework ?? "flutter";
+  const fw = raw.toLowerCase().replace(/^rn$/, "react-native") as Framework;
+  if (!FRAMEWORKS.includes(fw)) {
+    console.error(c.red(`지원하지 않는 프레임워크: ${raw} (가능: ${FRAMEWORKS.join(", ")})`));
+    console.error(c.dim("SwiftUI 는 커뮤니티 PR로 확장 예정입니다."));
+    process.exit(1);
+  }
+  return fw;
+}
+
+const EXPO_HAPTICS_HINT = "npx expo install expo-haptics";
+
 const cancel = () => {
   console.log(c.dim("취소했습니다."));
   process.exit(1);
@@ -48,30 +62,33 @@ program
 program
   .command("init")
   .description("현재 프로젝트에 Tactile 규칙·스킬·템플릿을 설치")
-  .option("-f, --framework <name>", "대상 프레임워크 (v1: flutter)", "flutter")
+  .option("-f, --framework <name>", "대상 프레임워크 (flutter | react-native, 기본: 자동 감지)")
   .option("-a, --agents <list>", "설치할 에이전트 (claude,cursor,codex)")
   .option("-y, --yes", "질문 없이 기본값으로 진행")
   .option("--dry-run", "파일을 쓰지 않고 계획만 출력")
   .option("--cwd <dir>", "프로젝트 루트", process.cwd())
-  .action(async (o: { framework: string; agents?: string; yes?: boolean; dryRun?: boolean; cwd: string }) => {
+  .action(async (o: { framework?: string; agents?: string; yes?: boolean; dryRun?: boolean; cwd: string }) => {
     const root = resolve(o.cwd);
     const interactive = !o.yes && process.stdin.isTTY;
 
-    if (o.framework !== "flutter") {
-      console.error(c.red(`v1.0은 flutter만 지원합니다. (요청: ${o.framework})`));
-      console.error(c.dim("React Native · SwiftUI 는 커뮤니티 PR로 확장 예정입니다."));
-      process.exit(1);
-    }
-
     const project = detectProject(root);
+    const fw = pickFramework(o.framework, project);
     console.log(`\n${c.bold("Tactile")} ${c.dim(`v${pkg.version}`)}  ${c.dim(root)}\n`);
 
-    if (!project.isFlutter) {
-      console.log(c.yellow("  ! pubspec.yaml 이 없습니다. Flutter 프로젝트 루트에서 실행하는 것을 권장합니다."));
+    if (project.framework !== fw) {
+      const want = fw === "flutter" ? "pubspec.yaml 이 없습니다" : "package.json 에 react-native 의존성이 없습니다";
+      console.log(c.yellow(`  ! ${want}. ${FRAMEWORK_LABEL[fw]} 프로젝트 루트에서 실행하는 것을 권장합니다.`));
       if (interactive) {
         const { go } = await prompts({ type: "confirm", name: "go", message: "그래도 설치할까요?", initial: false }, { onCancel: cancel });
         if (!go) cancel();
       }
+    } else if (fw === "react-native") {
+      console.log(`  ${c.green("✓")} React Native 프로젝트 ${c.bold(project.appName ?? "")}${project.isExpo ? c.dim(" (Expo)") : ""}`);
+      console.log(
+        project.hasExpoHaptics
+          ? `  ${c.green("✓")} expo-haptics`
+          : c.yellow(`  ! expo-haptics 가 없습니다. 템플릿을 쓰기 전에 설치하세요: ${EXPO_HAPTICS_HINT}`),
+      );
     } else {
       console.log(`  ${c.green("✓")} Flutter 프로젝트 ${c.bold(project.appName ?? "")}`);
       console.log(
@@ -105,8 +122,18 @@ program
 
     console.log(`  ${c.green("✓")} 대상: ${agents.map((a) => AGENT_LABEL[a]).join(", ")}\n`);
 
-    const ops = planInit({ root, agents, materialImport: project.materialImport });
+    const ops = planInit({ root, agents, materialImport: project.materialImport, framework: fw });
     printResults(applyOps(root, ops, !!o.dryRun), !!o.dryRun);
+
+    if (fw === "react-native") {
+      console.log(`
+  ${c.bold("다음 단계")}
+  ${c.blue("/tactile-audit app/(tabs)/index.tsx")}   화면의 UX 감점 요인 진단
+  ${c.blue("/tactile-polish app/(tabs)/index.tsx")}  스프링·햅틱·시트로 리팩토링
+  ${c.blue("npx tactile-ui add slide-to-act")}       모션 템플릿을 ${DEFAULT_DIR[fw]}/ 로 복사
+`);
+      return;
+    }
 
     console.log(`
   ${c.bold("다음 단계")}
@@ -120,19 +147,28 @@ program
   .command("add")
   .description("모션/스타터 키트 템플릿을 프로젝트로 복사 (예: add rolling-counter slide-to-act)")
   .argument("<ids...>", "motionId 또는 kitId (tactile-ui list 참고)")
-  .option("--dir <dir>", "복사할 폴더", "lib/tactile")
+  .option("-f, --framework <name>", "대상 프레임워크 (flutter | react-native, 기본: 자동 감지)")
+  .option("--dir <dir>", "복사할 폴더 (기본: Flutter lib/tactile, React Native components/tactile)")
   .option("--dry-run", "파일을 쓰지 않고 계획만 출력")
   .option("--cwd <dir>", "프로젝트 루트", process.cwd())
-  .action((ids: string[], o: { dir: string; dryRun?: boolean; cwd: string }) => {
+  .action((ids: string[], o: { framework?: string; dir?: string; dryRun?: boolean; cwd: string }) => {
     const root = resolve(o.cwd);
     const project = detectProject(root);
-    const { ops, unknown } = planAdd({ ids, dir: o.dir, materialImport: project.materialImport });
+    const fw = pickFramework(o.framework, project);
+    const { ops, unknown, unsupported } = planAdd({ ids, dir: o.dir ?? DEFAULT_DIR[fw], materialImport: project.materialImport, framework: fw });
     if (unknown.length) {
       console.error(c.red(`알 수 없는 id: ${unknown.join(", ")}  →  tactile-ui list 로 확인하세요.`));
       process.exit(1);
     }
+    if (unsupported.length) {
+      console.error(c.red(`${FRAMEWORK_LABEL[fw]} 템플릿이 아직 없는 id: ${unsupported.join(", ")}  →  tactile-ui list 의 ${fw === "flutter" ? "" : "RN "}표시를 확인하세요.`));
+      process.exit(1);
+    }
     console.log();
     printResults(applyOps(root, ops, !!o.dryRun), !!o.dryRun);
+    if (fw === "react-native" && !project.hasExpoHaptics) {
+      console.log(c.yellow(`\n  ! 템플릿은 expo-haptics 를 씁니다. 아직 없다면: ${EXPO_HAPTICS_HINT}`));
+    }
     console.log();
   });
 
@@ -147,6 +183,10 @@ program
   .action((o: { spec: string; out: string; templates: boolean; dryRun?: boolean; cwd: string }) => {
     const root = resolve(o.cwd);
     const project = detectProject(root);
+    if (project.framework === "react-native") {
+      console.error(c.red("scaffold 는 아직 Flutter 전용입니다. React Native 는 tactile-ui add <id> 로 모션을 하나씩 가져가세요."));
+      process.exit(1);
+    }
     let raw: unknown;
     try {
       raw = JSON.parse(readFileSync(resolve(root, o.spec), "utf8"));
@@ -172,11 +212,13 @@ program
   .description("사용 가능한 모션과 스타터 키트")
   .action(() => {
     const reg = loadRegistry();
+    const rn = (has: boolean) => (has ? c.green("RN") : "  ");
+    const motionRN = (id: string) => !!reg.motions.find((m) => m.motionId === id)?.codePath["react-native"];
     console.log(`\n${c.bold("Starter Kits")}`);
-    for (const k of reg.kits) console.log(`  ${c.blue(k.kitId.padEnd(26))} ${k.name}`);
+    for (const k of reg.kits) console.log(`  ${c.blue(k.kitId.padEnd(26))} ${rn(!!k.codePath["react-native"] && k.motions.every(motionRN))} ${k.name}`);
     console.log(`\n${c.bold("Motions")}`);
-    for (const m of reg.motions) console.log(`  ${c.blue(m.motionId.padEnd(26))} ${m.name} ${c.dim(`[${m.category}]`)}`);
-    console.log();
+    for (const m of reg.motions) console.log(`  ${c.blue(m.motionId.padEnd(26))} ${rn(motionRN(m.motionId))} ${m.name} ${c.dim(`[${m.category}]`)}`);
+    console.log(c.dim(`\n  모두 Flutter 지원 · RN = React Native 템플릿도 있음 (add 는 프로젝트를 보고 자동 선택, --framework 로 지정)\n`));
   });
 
 program.parseAsync().catch((e) => {
