@@ -65,6 +65,121 @@
       "hapticPattern": [{ "at": "tap", "type": "lightImpact" }],
       "rules": ["T1"],
       "codePath": { "flutter": "packages/skills/templates/flutter/hero_card.dart" }
+    },
+    {
+      "motionId": "swipe-action-row",
+      "name": "Swipeable Action Row",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "fullSwipeThreshold": 0.6
+      },
+      "hapticPattern": [
+        {
+          "at": "threshold",
+          "type": "mediumImpact"
+        },
+        {
+          "at": "complete",
+          "type": "heavyImpact"
+        }
+      ],
+      "rules": [
+        "R3",
+        "R4",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/swipe_action_row.dart"
+      }
+    },
+    {
+      "motionId": "morphing-action-button",
+      "name": "Morphing Action Button",
+      "category": "data",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "press",
+          "type": "lightImpact"
+        },
+        {
+          "at": "complete",
+          "type": "heavyImpact"
+        },
+        {
+          "at": "failure",
+          "type": "mediumImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R5"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/morphing_action_button.dart"
+      }
+    },
+    {
+      "motionId": "spring-toggle",
+      "name": "Spring Toggle & Switch",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "stiffness": 400,
+        "damping": 18
+      },
+      "hapticPattern": [
+        {
+          "at": "change",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/spring_toggle.dart"
+      }
+    },
+    {
+      "motionId": "rubber-band-refresh",
+      "name": "Rubber-band Pull-to-Refresh",
+      "category": "scroll",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "triggerDistance": 72,
+        "maxDistance": 140
+      },
+      "hapticPattern": [
+        {
+          "at": "threshold",
+          "type": "mediumImpact"
+        },
+        {
+          "at": "complete",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/rubber_band_refresh.dart"
+      }
     }
   ],
   "kits": [

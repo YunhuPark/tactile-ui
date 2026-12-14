@@ -97,7 +97,7 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
           ))}
         </Section>
       )}
-      <Section title="Motion Library · 5 / 24">
+      <Section title={`Motion Library · ${motions.length} / 24`}>
         {motions.map((m) => (
           <NavItem key={m.id} active={id === m.id} onClick={() => setId(m.id)}>
             {m.name}

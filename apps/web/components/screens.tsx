@@ -6,10 +6,14 @@ import type { ItemId } from "@/lib/catalog";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { CollapsingScreen, Skeleton } from "@/components/motions/collapsing-header";
-import { HeroTxList, type Tx } from "@/components/motions/hero-cards";
+import { HeroTxList, signed, type Tx } from "@/components/motions/hero-cards";
 import { RollingCounter } from "@/components/motions/rolling-counter";
 import { SlideToAct } from "@/components/motions/slide-to-act";
 import { SnappingSheet, type SnappingSheetHandle } from "@/components/motions/snapping-sheet";
+import { MorphingButton } from "@/components/motions/morphing-button";
+import { RubberBandRefresh } from "@/components/motions/rubber-band-refresh";
+import { SpringToggle } from "@/components/motions/spring-toggle";
+import { SwipeActionRow } from "@/components/motions/swipe-action-row";
 
 const BG = "#F2F4F6";
 
@@ -339,6 +343,208 @@ function HeroDemo() {
   );
 }
 
+/* ───────────── Phase 3 · 묶음 1 ───────────── */
+
+const NOTICES = [
+  { id: 1, from: "토스뱅크", text: "12월 이자 1,284원이 들어왔어요", time: "방금", emoji: "🏦" },
+  { id: 2, from: "쿠팡", text: "주문하신 상품이 배송을 시작했어요", time: "10분 전", emoji: "📦" },
+  { id: 3, from: "김토스", text: "점심값 12,000원 보냈어요", time: "1시간 전", emoji: "🙂" },
+  { id: 4, from: "카드", text: "이번 달 카드값이 확정됐어요", time: "어제", emoji: "💳" },
+  { id: 5, from: "보안", text: "새 기기에서 로그인했어요", time: "어제", emoji: "🔐" },
+];
+
+const Icon = ({ d }: { d: string }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+    <path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+function SwipeDemo() {
+  const [items, setItems] = useState(NOTICES);
+  const [archived, setArchived] = useState(0);
+  const remove = (id: number) => setItems((xs) => xs.filter((x) => x.id !== id));
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="no-scrollbar flex-1 overflow-y-auto pb-10" style={{ background: BG }}>
+        <h1 className="px-5 pb-3 pt-3 text-[28px] font-bold tracking-tight">알림</h1>
+        <XRay label="SwipeActionRow">
+          <div className="mx-4 overflow-hidden rounded-[20px] bg-white">
+            {items.map((n, i) => (
+              <motion.div key={n.id} layout exit={{ height: 0 }}>
+                <SwipeActionRow
+                  label={`${n.from} 알림`}
+                  actions={[
+                    { label: "삭제", color: "#F04452", icon: <Icon d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />, onAction: () => remove(n.id) },
+                    {
+                      label: "보관",
+                      color: "#8B95A1",
+                      icon: <Icon d="M3 5h18v4H3zM5 9v10h14V9M10 13h4" />,
+                      onAction: () => {
+                        setArchived((x) => x + 1);
+                        remove(n.id);
+                      },
+                    },
+                  ]}
+                >
+                  <div className={`flex items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-black/5" : ""}`}>
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#F2F4F6] text-[18px]">{n.emoji}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] text-black/45">{n.from}</div>
+                      <div className="truncate text-[15px] font-semibold">{n.text}</div>
+                    </div>
+                    <div className="shrink-0 text-[12px] text-black/35">{n.time}</div>
+                  </div>
+                </SwipeActionRow>
+              </motion.div>
+            ))}
+            {items.length === 0 && <div className="py-12 text-center text-[14px] text-black/40">알림을 모두 정리했어요</div>}
+          </div>
+        </XRay>
+        <div className="mt-4 flex items-center justify-between px-6 text-[13px] text-black/45">
+          <span>보관함 {archived}개</span>
+          {items.length < NOTICES.length && (
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                setItems(NOTICES);
+                setArchived(0);
+              }}
+            >
+              다시 해보기
+            </button>
+          )}
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function MorphDemo() {
+  const [fail, setFail] = useState(false);
+  const [k, setK] = useState(0);
+  const failRef = useRef(fail);
+  useEffect(() => {
+    failRef.current = fail;
+  }, [fail]);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col px-5 pb-12" style={{ background: BG }}>
+        <div className="mt-16 rounded-[24px] bg-white p-6 text-center">
+          <div className="text-[15px] text-black/50">결제 금액</div>
+          <div className="mt-1 text-[32px] font-extrabold">34,500원</div>
+          <div className="mt-1 text-[14px] text-black/40">Tactile 마켓 · 무선 이어폰 케이스</div>
+        </div>
+        <label className="mt-4 flex items-center justify-between rounded-[18px] bg-white px-5 py-4 text-[15px] font-semibold">
+          실패 시뮬레이션
+          <SpringToggle value={fail} onChange={setFail} label="실패 시뮬레이션" />
+        </label>
+        <div className="flex-1" />
+        <button type="button" onClick={() => setK((x) => x + 1)} className="mb-4 text-[14px] text-black/45 underline">
+          처음으로
+        </button>
+        <XRay label="MorphingActionButton">
+          <MorphingButton
+            key={k}
+            label="34,500원 결제하기"
+            successLabel="결제 완료"
+            onPress={() =>
+              new Promise<void>((ok, no) => setTimeout(() => (failRef.current ? no(new Error("fail")) : ok()), 1400))
+            }
+          />
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+const SETTINGS = [
+  { key: "push", label: "푸시 알림", desc: "입출금·혜택 소식을 바로 받아요" },
+  { key: "night", label: "야간 알림 끄기", desc: "밤 9시부터 아침 8시까지 조용히" },
+  { key: "face", label: "Face ID 로 로그인", desc: "비밀번호 대신 얼굴로" },
+  { key: "hide", label: "잔액 숨기기", desc: "홈 화면에서 금액을 가려요" },
+] as const;
+
+function ToggleDemo() {
+  const [on, setOn] = useState<Record<string, boolean>>({ push: true, night: false, face: true, hide: false });
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="no-scrollbar flex-1 overflow-y-auto pb-10" style={{ background: BG }}>
+        <h1 className="px-5 pb-3 pt-3 text-[28px] font-bold tracking-tight">설정</h1>
+        <XRay label="SpringToggle">
+          <div className="mx-4 overflow-hidden rounded-[20px] bg-white">
+            {SETTINGS.map((s, i) => (
+              <div key={s.key} className={`flex items-center gap-3 px-5 py-4 ${i > 0 ? "border-t border-black/5" : ""}`}>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[16px] font-semibold">{s.label}</div>
+                  <div className="text-[13px] text-black/45">{s.desc}</div>
+                </div>
+                <SpringToggle
+                  value={on[s.key]}
+                  label={s.label}
+                  disabled={s.key === "night" && !on.push}
+                  onChange={(v) => setOn((o) => ({ ...o, [s.key]: v }))}
+                />
+              </div>
+            ))}
+          </div>
+        </XRay>
+        <p className="px-6 pt-3 text-[13px] text-black/40">푸시 알림을 끄면 야간 알림 설정은 비활성화돼요.</p>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function RefreshDemo() {
+  const [txs, setTxs] = useState(TXS.slice(0, 5));
+  const [n, setN] = useState(0);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+        <h1 className="px-5 pb-3 pt-3 text-[28px] font-bold tracking-tight">입출금 내역</h1>
+      </div>
+      <XRay label="RubberBandRefresh" className="flex min-h-0 flex-1 flex-col">
+        <RubberBandRefresh
+          className="bg-[#F2F4F6]"
+          onRefresh={async () => {
+            await new Promise((r) => setTimeout(r, 1300));
+            setN((x) => x + 1);
+            setTxs((xs) => [{ id: Date.now(), name: `새 입금 ${n + 1}`, amount: 10000 * (n + 1), date: "방금", emoji: "✨" }, ...xs]);
+          }}
+        >
+          <div className="mx-4 overflow-hidden rounded-[20px] bg-white pb-1">
+            {txs.map((t) => (
+              <div key={t.id} className="flex items-center gap-3 px-4 py-3.5">
+                <div className="grid h-10 w-10 place-items-center rounded-full bg-[#F2F4F6] text-[18px]">{t.emoji}</div>
+                <div className="flex-1">
+                  <div className="text-[15px] font-semibold">{t.name}</div>
+                  <div className="text-[13px] text-black/40">{t.date}</div>
+                </div>
+                <div className="text-[15px] font-bold" style={{ color: (t.amount ?? 0) > 0 ? "var(--brand)" : undefined }}>
+                  {signed(t.amount ?? 0)}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="h-[420px]" />
+        </RubberBandRefresh>
+      </XRay>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "rolling-counter": RollingDemo,
@@ -346,4 +552,8 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "snapping-sheet": SheetDemo,
   "collapsing-sliver-header": HeaderDemo,
   "hero-card": HeroDemo,
+  "swipe-action-row": SwipeDemo,
+  "morphing-action-button": MorphDemo,
+  "spring-toggle": ToggleDemo,
+  "rubber-band-refresh": RefreshDemo,
 };

@@ -6,7 +6,11 @@ export type ItemId =
   | "slide-to-act"
   | "snapping-sheet"
   | "collapsing-sliver-header"
-  | "hero-card";
+  | "hero-card"
+  | "swipe-action-row"
+  | "morphing-action-button"
+  | "spring-toggle"
+  | "rubber-band-refresh";
 
 export type CatalogItem = {
   id: ItemId;
@@ -104,6 +108,64 @@ export const ITEMS: CatalogItem[] = [
     rules: ["T1"],
     try: "카드를 누르고, 상세 화면에서 오른쪽으로 스와이프해 돌아와 보세요.",
   },
+  {
+    id: "swipe-action-row",
+    kind: "motion",
+    name: "Swipeable Action Row",
+    short: "SwipeRow",
+    desc: "행을 왼쪽으로 밀면 보관·삭제 액션이 스프링으로 걸리고, 60% 넘게 끝까지 밀면 첫 액션이 바로 실행된다. 스크린리더는 사용자 지정 동작으로 같은 액션을 쓴다.",
+    file: "swipe_action_row.dart",
+    widget: "SwipeActionRow",
+    haptics: [
+      { at: "전체 스와이프 임계점", type: "mediumImpact" },
+      { at: "액션 실행", type: "heavyImpact" },
+    ],
+    rules: ["R3", "R4", "A1"],
+    try: "알림을 왼쪽으로 조금 밀어 보고, 끝까지 밀어 삭제해 보세요.",
+  },
+  {
+    id: "morphing-action-button",
+    kind: "motion",
+    name: "Morphing Action Button",
+    short: "MorphButton",
+    desc: "버튼이 원으로 줄어들며 로딩을 보여 주고, 완료되면 체크를 그린다. 실패하면 좌우로 흔들리며 원래 버튼으로 돌아온다. 로딩 중 중복 탭은 막힌다.",
+    file: "morphing_action_button.dart",
+    widget: "MorphingActionButton",
+    haptics: [
+      { at: "누름", type: "lightImpact" },
+      { at: "완료", type: "heavyImpact" },
+      { at: "실패", type: "mediumImpact" },
+    ],
+    rules: ["R1", "R3", "R5"],
+    try: "결제하기를 눌러 보고, 실패 시뮬레이션을 켠 뒤 다시 눌러 보세요.",
+  },
+  {
+    id: "spring-toggle",
+    kind: "motion",
+    name: "Spring Toggle & Switch",
+    short: "SpringToggle",
+    desc: "손잡이가 살짝 튕기며(Bouncy 400/18) 반대편에 붙는다. 누르는 동안 손잡이가 늘어나고, 끌어서 넘길 수도 있다.",
+    file: "spring_toggle.dart",
+    widget: "SpringToggle",
+    haptics: [{ at: "값 변경", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4"],
+    try: "스위치를 누르거나 손잡이를 끌어 넘겨 보세요.",
+  },
+  {
+    id: "rubber-band-refresh",
+    kind: "motion",
+    name: "Rubber-band Pull-to-Refresh",
+    short: "RubberRefresh",
+    desc: "당길수록 무거워지는 고무줄 저항으로 140px 에 점근한다. 72px 를 넘기면 원이 닫히며 mediumImpact, 새로고침이 끝나면 스프링으로 제자리.",
+    file: "rubber_band_refresh.dart",
+    widget: "RubberBandRefresh",
+    haptics: [
+      { at: "당김 임계점", type: "mediumImpact" },
+      { at: "새로고침 완료", type: "lightImpact" },
+    ],
+    rules: ["R1", "R3", "R4"],
+    try: "목록 맨 위에서 아래로 끌어당겼다 놓아 보세요.",
+  },
 ];
 
 export const byId = (id: string) => ITEMS.find((i) => i.id === id);
@@ -126,6 +188,7 @@ export const RULES: Record<string, string> = {
   R5: "Zero Dead-End Loading",
   T1: "Hero 공유 요소 전환",
   T2: "Collapsing 헤더",
+  A1: "스크린리더 대체 수단",
 };
 
 export const PERSONAS = [
