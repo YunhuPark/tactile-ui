@@ -593,6 +593,34 @@
       "codePath": {
         "flutter": "packages/skills/templates/flutter/secure_onboarding_kit.dart"
       }
+    },
+    {
+      "kitId": "social-discovery",
+      "name": "Social & Discovery Deck Kit",
+      "persona": "bouncy",
+      "brandColor": "#FF4F6D",
+      "motions": [
+        "swipe-card-deck",
+        "confetti-burst",
+        "context-menu"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/social_discovery_kit.dart"
+      }
+    },
+    {
+      "kitId": "delivery-status",
+      "name": "Delivery & Live Status Kit",
+      "persona": "crisp",
+      "brandColor": "#00B493",
+      "motions": [
+        "morphing-action-button",
+        "floating-pill",
+        "snapping-sheet"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/delivery_status_kit.dart"
+      }
     }
   ]
 }

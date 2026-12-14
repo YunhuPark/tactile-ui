@@ -3,6 +3,8 @@ import type { HapticType } from "./haptics";
 export type ItemId =
   | "fintech-wallet"
   | "secure-onboarding"
+  | "social-discovery"
+  | "delivery-status"
   | "rolling-counter"
   | "slide-to-act"
   | "snapping-sheet"
@@ -78,6 +80,41 @@ export const ITEMS: CatalogItem[] = [
     rules: ["R1", "R3", "R4", "R5", "A1"],
     composed: ["spring-toggle", "tactile-keypad", "morphing-action-button"],
     try: "필수 약관 두 개를 켜고, 같은 PIN 을 두 번 입력한 뒤 가입을 마쳐 보세요. 두 번째에 다르게 입력하면 흔들려요.",
+  },
+  {
+    id: "social-discovery",
+    kind: "kit",
+    name: "Social & Discovery Deck Kit",
+    short: "소셜 발견",
+    desc: "카드를 던져 좋아요·패스하고, 서로 좋아요면 축하 파티클과 함께 매칭 배너가 통통 튀어 들어온다. 매칭 목록은 길게 눌러 메시지·매칭 취소. Bouncy & Playful 페르소나(400/18).",
+    file: "social_discovery_kit.dart",
+    widget: "SocialDiscoveryApp",
+    haptics: [
+      { at: "메뉴 항목 고름", type: "selectionClick" },
+      { at: "카드 임계점·메뉴 열림·매칭 취소", type: "mediumImpact" },
+      { at: "카드 넘김·서로 좋아요(축하)", type: "heavyImpact" },
+    ],
+    rules: ["R1", "R3", "R4", "A1"],
+    composed: ["swipe-card-deck", "confetti-burst", "context-menu"],
+    try: "카드를 오른쪽으로 던지거나 ♥를 눌러 보세요. 지우·서연·하은은 이미 나를 좋아해요. 위쪽 매칭 동그라미를 길게 누르면 메뉴가 떠요.",
+  },
+  {
+    id: "delivery-status",
+    kind: "kit",
+    name: "Delivery & Live Status Kit",
+    short: "배달 실시간 상태",
+    desc: "지도 위 상태 시트에서 Morphing 버튼으로 주문하면, 위쪽 알약이 실시간 진행률을 보여 주고 라이더가 경로를 따라 움직인다. 도착하면 알약이 펼쳐지며 크게 알린다.",
+    file: "delivery_status_kit.dart",
+    widget: "DeliveryStatusApp",
+    haptics: [
+      { at: "주문 버튼 누름", type: "lightImpact" },
+      { at: "시트 스냅·배달 단계 바뀜", type: "selectionClick" },
+      { at: "주문 실패", type: "mediumImpact" },
+      { at: "주문 완료·도착", type: "heavyImpact" },
+    ],
+    rules: ["R1", "R2", "R3", "R4", "R5", "A1"],
+    composed: ["morphing-action-button", "floating-pill", "snapping-sheet"],
+    try: "[주문하기]를 누르고 위쪽 알약과 지도 속 라이더를 지켜보세요. 알약을 눌러 펼치거나, 시트를 끌어 지도를 넓혀 볼 수 있어요.",
   },
   {
     id: "rolling-counter",
@@ -414,9 +451,7 @@ export const byId = (id: string) => ITEMS.find((i) => i.id === id);
 
 export const UPCOMING_KITS = [
   "Local Commerce & Market",
-  "Social & Discovery Deck",
   "Health & Habit Tracker",
-  "Delivery & Live Status",
   "Media & Editorial Reader",
   "AI Assistant Workspace",
 ];
