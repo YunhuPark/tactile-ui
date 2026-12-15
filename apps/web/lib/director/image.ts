@@ -74,27 +74,39 @@ export function brandColors(img: CanvasImageSource & { naturalWidth?: number; na
     const mn = Math.min(r, g, b) / 255;
     const l = (mx + mn) / 2;
     const sat = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1));
-    if (sat < 0.3 || l > 0.9 || l < 0.15) continue; // 배경·글자·회색 테두리
+    if (sat < 0.3 || l > 0.9 || l < 0.22) continue; // 배경·글자·회색 테두리·다크 모드 바탕
     const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
     const e = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0, sat: 0 };
     e.n++;
     e.r += r;
     e.g += g;
     e.b += b;
-    e.sat += sat;
+    // 선명도(chroma = 최대−최소)의 제곱으로 가중: 그라데이션의 어두운 중간색보다 버튼·칩의 선명한 원색이 앞선다
+    e.sat += (mx - mn) ** 2;
     buckets.set(key, e);
   }
   const hex = (v: number) => Math.round(v).toString(16).padStart(2, "0");
-  const picked: { hex: string; rgb: [number, number, number] }[] = [];
   const minPixels = S * S * 0.004; // 안티에일리어싱 가장자리처럼 면적이 거의 없는 색은 버린다
-  for (const e of [...buckets.values()].filter((x) => x.n >= minPixels).sort((a, b) => b.sat - a.sat) /* 채도 합 = 많이 쓰였고 선명한 색 */) {
+  // 비슷한 색끼리 묶고(그라데이션·명암 차이), 묶음 순서는 면적 × 선명도², 대표색은 묶음 안에서 가장 선명한 색.
+  // 그라데이션 카드의 '평균'인 어두운 중간색 대신 버튼·칩에 쓰인 원래 브랜드 색이 나온다.
+  type Member = { rgb: [number, number, number]; chroma: number; score: number };
+  const groups: { seed: [number, number, number]; score: number; members: Member[] }[] = [];
+  for (const e of [...buckets.values()].filter((x) => x.n >= minPixels).sort((a, b) => b.sat - a.sat)) {
     const rgb: [number, number, number] = [e.r / e.n, e.g / e.n, e.b / e.n];
-    // 거의 같은 색은 하나만
-    if (picked.some((p) => Math.hypot(p.rgb[0] - rgb[0], p.rgb[1] - rgb[1], p.rgb[2] - rgb[2]) < 72)) continue;
-    picked.push({ hex: `#${hex(rgb[0])}${hex(rgb[1])}${hex(rgb[2])}`.toUpperCase(), rgb });
-    if (picked.length >= max) break;
+    const m: Member = { rgb, chroma: (Math.max(...rgb) - Math.min(...rgb)) / 255, score: e.sat };
+    const g = groups.find((x) => Math.hypot(x.seed[0] - rgb[0], x.seed[1] - rgb[1], x.seed[2] - rgb[2]) < 72);
+    if (g) {
+      g.score += m.score;
+      g.members.push(m);
+    } else groups.push({ seed: rgb, score: m.score, members: [m] });
   }
-  return picked.map((p) => p.hex);
+  return groups
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max)
+    .map((g) => {
+      const best = g.members.reduce((a, b) => (b.chroma > a.chroma ? b : a));
+      return `#${hex(best.rgb[0])}${hex(best.rgb[1])}${hex(best.rgb[2])}`.toUpperCase();
+    });
 }
 
 /** data URL → { mime, base64 } (Gemini inlineData 용) */
