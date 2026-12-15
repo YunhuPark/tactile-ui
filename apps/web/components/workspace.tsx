@@ -41,9 +41,13 @@ function Inner() {
   const item = byId(id)!;
   const { copied, copy } = useCopy();
 
-  // /#library 로 들어오면 모션 라이브러리부터 연다.
+  // /explore?id=… 로 들어오면 그 항목부터, /#library 는 모션 모음부터 연다.
   useEffect(() => {
-    const apply = () => window.location.hash === "#library" && setId("rolling-counter");
+    const apply = () => {
+      const q = new URLSearchParams(window.location.search).get("id");
+      if (q && byId(q as ItemId)) setId(q as ItemId);
+      else if (window.location.hash === "#library") setId("rolling-counter");
+    };
     const t = setTimeout(apply);
     window.addEventListener("hashchange", apply);
     return () => {
@@ -62,9 +66,43 @@ function Inner() {
 
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_360px] xl:grid-cols-[248px_minmax(0,1fr)_400px]">
         <LeftNav id={id} setId={setId} />
-        <Stage id={id} replay={replay} onReplay={() => setReplay((r) => r + 1)} />
+        <div className="flex min-w-0 flex-col">
+          <Guide />
+          <Stage id={id} replay={replay} onReplay={() => setReplay((r) => r + 1)} />
+        </div>
         <Inspector id={id} copied={copied} copy={copy} />
       </div>
+    </div>
+  );
+}
+
+const GUIDE_KEY = "tactile-explore-guide-closed";
+
+/** 처음 온 사람에게 이 화면을 쓰는 순서를 알려 준다. 닫으면 다시 뜨지 않는다. */
+function Guide() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOpen(localStorage.getItem(GUIDE_KEY) !== "1"));
+    return () => clearTimeout(t);
+  }, []);
+  if (!open) return null;
+  return (
+    <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl bg-[#E8F3FF] px-4 py-3 text-[13px] leading-relaxed text-[#1B64DA]">
+      <ol className="flex flex-1 flex-wrap gap-x-4 gap-y-1">
+        <li><b>①</b> 왼쪽에서 예시 앱이나 모션을 골라요</li>
+        <li><b>②</b> 가운데 폰을 마우스로 직접 눌러·끌어 봐요</li>
+        <li><b>③</b> 마음에 들면 오른쪽 아래 <b>[AI에게 복사]</b> → AI 코딩 도구에 붙여 넣기</li>
+      </ol>
+      <button
+        onClick={() => {
+          localStorage.setItem(GUIDE_KEY, "1");
+          setOpen(false);
+        }}
+        aria-label="안내 닫기"
+        className="shrink-0 rounded-md px-1.5 text-[15px] leading-none text-[#1B64DA]/60 hover:text-[#1B64DA]"
+      >
+        ✕
+      </button>
     </div>
   );
 }
@@ -76,7 +114,7 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
   const composed = item.kind === "kit" ? item.composed : ITEMS.find((k) => k.composed?.includes(id))?.composed;
   return (
     <aside className="max-h-72 overflow-y-auto border-b border-black/[.06] bg-white px-3 py-4 text-[14px] lg:max-h-none lg:border-b-0 lg:border-r">
-      <Section title="Starter Kits">
+      <Section title="예시 앱 · 8">
         {kits.map((k) => (
           <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot>
             {k.short}
@@ -84,7 +122,7 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
         ))}
       </Section>
       {composed && (
-        <Section title="구성 모션">
+        <Section title="이 앱에 들어간 모션">
           {composed.map((m) => (
             <NavItem key={m} active={id === m} onClick={() => setId(m)}>
               <span className="font-mono text-[12.5px]">{byId(m)!.short}</span>
@@ -92,7 +130,7 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
           ))}
         </Section>
       )}
-      <Section title={`Motion Library · ${motions.length}`}>
+      <Section title={`모션 모음 · ${motions.length}`}>
         {motions.map((m) => (
           <NavItem key={m.id} active={id === m.id} onClick={() => setId(m.id)}>
             {m.name}
@@ -137,7 +175,7 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
   const item = byId(id)!;
 
   return (
-    <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto">
+    <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
       <div className="flex w-full items-center justify-center gap-3 pt-4 text-[13px]">
         <span className="font-semibold">{item.name}</span>
         <span className="text-black/20">|</span>
@@ -298,7 +336,7 @@ ${code}
       <div className="flex shrink-0 gap-1 border-b border-black/[.06] p-2 text-[13px] font-semibold">
         {(["flow", "code"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`flex-1 rounded-lg py-1.5 ${tab === t ? "bg-black/[.05]" : "text-black/45"}`}>
-            {t === "flow" ? "플로우" : "코드"}
+            {t === "flow" ? "설명" : "코드 (개발자용)"}
           </button>
         ))}
       </div>
@@ -382,12 +420,15 @@ ${code}
       <div className="shrink-0 space-y-2 border-t border-black/[.06] p-3">
         <div className="flex gap-2">
           <button onClick={() => copy("code", code)} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13.5px] font-semibold hover:bg-black/[.02]">
-            {copied === "code" ? "복사됨 ✓" : "Copy Code"}
+            {copied === "code" ? "복사됨 ✓" : "코드만 복사"}
           </button>
           <button onClick={() => copy("ai", aiPrompt)} className="flex-1 rounded-xl py-2.5 text-[13.5px] font-semibold text-white" style={{ background: "var(--brand)" }}>
-            {copied === "ai" ? "복사됨 ✓" : "Copy for AI ★"}
+            {copied === "ai" ? "복사됨 ✓ AI 도구에 붙여 넣으세요" : "AI에게 복사 ★"}
           </button>
         </div>
+        <p className="text-center text-[11.5px] leading-relaxed text-black/45">
+          [AI에게 복사]는 설명과 코드를 한 번에 담아요. Cursor·Claude Code 같은 AI 코딩 도구 대화창에 붙여 넣으면 됩니다.
+        </p>
         <button onClick={() => copy("npx2", NPX)} className="w-full rounded-xl bg-black/[.04] py-2 font-mono text-[12px] text-black/65">
           {copied === "npx2" ? "복사됨 ✓" : `$ ${NPX}`}
         </button>

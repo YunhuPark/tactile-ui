@@ -6,9 +6,9 @@ import { splitDataUrl } from "@/lib/director/image";
 export type Provider = "local" | "gemini" | "openai";
 
 export const PROVIDERS: Record<Provider, { label: string; keyHint: string; keyUrl?: string }> = {
-  local: { label: "로컬 규칙 진단 (키 없음 · 무료)", keyHint: "" },
-  gemini: { label: "Google Gemini (BYOK)", keyHint: "AIza…", keyUrl: "https://aistudio.google.com/apikey" },
-  openai: { label: "OpenAI (BYOK)", keyHint: "sk-…", keyUrl: "https://platform.openai.com/api-keys" },
+  local: { label: "기본 진단 (무료 · 설정 없음)", keyHint: "" },
+  gemini: { label: "Google Gemini (내 API 키)", keyHint: "AIza…", keyUrl: "https://aistudio.google.com/apikey" },
+  openai: { label: "OpenAI (내 API 키)", keyHint: "sk-…", keyUrl: "https://platform.openai.com/api-keys" },
 };
 
 const KEY_STORE = (p: Provider) => `tactile.byok.${p}`;

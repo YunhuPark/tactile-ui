@@ -45,7 +45,7 @@ export default function DocsPage() {
             <div className="text-[13px] text-white/50">프로젝트 루트에서 한 줄로 설치</div>
             <code className="mt-2 block font-mono text-[15px]">$ {NPX}</code>
             <p className="mt-3 text-[13px] leading-relaxed text-white/60">
-              <code>.claude/skills/</code>, <code>.cursor/rules/</code>, <code>AGENTS.md</code> 에 아래 헌법과 슬래시 커맨드가 설치됩니다. (CLI npm 배포는 Phase 2)
+              <code>.claude/skills/</code>, <code>.cursor/rules/</code>, <code>AGENTS.md</code> 에 아래 헌법과 슬래시 커맨드가 설치됩니다.
             </p>
           </section>
           {sections.map((s) => (

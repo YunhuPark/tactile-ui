@@ -21,13 +21,20 @@ import { CodeView } from "@/components/code-view";
 import { ScaledPhone } from "@/components/scaled-phone";
 import { ShellPreview } from "@/components/shell-preview";
 import { TopBar } from "@/components/top-bar";
+import { IDEA_HANDOFF_KEY } from "@/lib/handoff";
 
 export default function Director() {
-  const [initial] = useState(() => diagnoseLocally(SAMPLE_IDEA).spec);
+  // 메인에서 적은 아이디어가 있으면 그걸로 시작한다(한 번 읽고 지운다).
+  const [seed] = useState(() => {
+    const v = sessionStorage.getItem(IDEA_HANDOFF_KEY);
+    sessionStorage.removeItem(IDEA_HANDOFF_KEY);
+    return v?.trim() || null;
+  });
+  const [initial] = useState(() => diagnoseLocally(seed ?? SAMPLE_IDEA).spec);
   const ph = PERSONA_PHYSICS[initial.persona];
   return (
     <PhysicsProvider initial={{ stiffness: ph.stiffness, damping: ph.damping, brand: initial.brandColor }}>
-      <Inner initial={initial} />
+      <Inner initial={initial} seed={seed} />
     </PhysicsProvider>
   );
 }
@@ -48,9 +55,9 @@ function download(name: string, text: string, type = "application/json") {
   URL.revokeObjectURL(url);
 }
 
-function Inner({ initial }: { initial: AppSpec }) {
+function Inner({ initial, seed }: { initial: AppSpec; seed: string | null }) {
   const { p, set } = usePhysics();
-  const [text, setText] = useState(SAMPLE_IDEA);
+  const [text, setText] = useState(seed ?? SAMPLE_IDEA);
   const [fileName, setFileName] = useState<string | null>(null);
   const [shot, setShot] = useState<ScreenshotInput | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -200,15 +207,15 @@ ${specJson}
           className={`relative flex min-h-0 flex-col gap-4 border-b border-black/[.06] bg-white p-4 text-[13.5px] lg:overflow-y-auto lg:border-b-0 lg:border-r ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-[var(--brand)]" : ""}`}
         >
           <div>
-            <h1 className="text-[17px] font-bold">AI App Director</h1>
+            <h1 className="text-[17px] font-bold">AI로 내 앱 만들기</h1>
             <p className="mt-1 text-[12.5px] leading-relaxed text-black/50">
-              기획서·아이디어, Google Stitch HTML 또는 Figma·앱 화면 스크린샷을 넣으면 UX 페르소나를 진단하고, 모션이 조립된 초기 앱 뼈대를 만듭니다.
+              만들고 싶은 앱을 적거나 화면 캡처를 넣고 <b className="text-black/70">[앱 만들기]</b>를 누르세요. 가운데 폰에 앱 첫 화면이 바로 나와요. {seed ? "메인에서 적은 아이디어로 먼저 만들어 뒀어요." : "지금 들어 있는 글은 예시예요."}
             </p>
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-black/40">입력</span>
+              <span className="text-[13px] font-bold">① 무엇을 만들까요?</span>
               <span className="text-[11px] text-black/40">{isHtml ? "Stitch HTML 감지됨" : fileName ?? "텍스트"}</span>
             </div>
             <textarea
@@ -296,14 +303,16 @@ ${specJson}
                   {!shot.colors.length && <span className="text-black/40">뚜렷한 브랜드 색 없음</span>}
                 </div>
                 <p className="mt-1.5 leading-snug text-black/50">
-                  {provider === "local" ? "로컬 진단은 색만 읽습니다. 탭·문구까지 읽으려면 Gemini·OpenAI(비전 모델)를 고르세요." : "이미지와 위 텍스트를 함께 비전 모델로 보냅니다."}
+                  {provider === "local" ? "기본 진단은 캡처에서 색만 읽어요. 탭·글자까지 읽히려면 아래 ②에서 Gemini·OpenAI를 고르세요." : "이미지와 위 텍스트를 함께 비전 모델로 보냅니다."}
                 </p>
               </div>
             </div>
           )}
 
           <div>
-            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-black/40">진단 엔진</div>
+            <div className="mb-1.5 text-[13px] font-bold">
+              ② AI 엔진 <span className="font-normal text-black/45">· 처음이면 그대로 두세요</span>
+            </div>
             <div className="space-y-1">
               {(Object.keys(PROVIDERS) as Provider[]).map((k) => (
                 <label key={k} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-black/[.02]">
@@ -379,7 +388,7 @@ ${specJson}
             className="rounded-xl py-3 text-[14px] font-bold text-white disabled:opacity-50"
             style={{ background: "var(--brand)" }}
           >
-            {busy === "run" ? "AI가 진단하는 중…" : "진단하고 앱 뼈대 만들기"}
+            {busy === "run" ? "AI가 앱을 만드는 중…" : "③ 앱 만들기"}
           </button>
           {error && <p className="rounded-lg bg-[#FFF0F0] p-2.5 text-[12.5px] text-[#D92D20]">{error}</p>}
         </aside>
@@ -403,9 +412,9 @@ ${specJson}
         <aside className="flex h-[640px] min-h-0 flex-col border-t border-black/[.06] bg-white lg:h-auto lg:border-l lg:border-t-0">
           <div className="flex shrink-0 gap-1 border-b border-black/[.06] p-2 text-[13px] font-semibold">
             {([
-              ["diag", "진단"],
-              ["spec", "스펙 JSON"],
-              ["code", "앱 코드"],
+              ["diag", "설명"],
+              ["spec", "설계도"],
+              ["code", "코드"],
             ] as const).map(([k, label]) => (
               <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-lg py-1.5 ${tab === k ? "bg-black/[.05]" : "text-black/45"}`}>
                 {label}
@@ -418,7 +427,7 @@ ${specJson}
               <div className="space-y-6 p-5 text-[13.5px]">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-black/40">
-                    진단 결과 · {result.source === "local" ? "로컬 규칙" : `${PROVIDERS[result.source].label.split(" (")[0]} ${result.model ?? ""}`}
+                    진단 결과 · {result.source === "local" ? "기본 진단" : `${PROVIDERS[result.source].label.split(" (")[0]} ${result.model ?? ""}`}
                   </div>
                   <h2 className="mt-1 text-[19px] font-bold">{PERSONA_PHYSICS[spec.persona].label}</h2>
                   <p className="mt-2 leading-relaxed text-black/65">{spec.personaReason}</p>
@@ -467,7 +476,7 @@ ${specJson}
                     <dl className="space-y-1 text-[12.5px]">
                       <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">파일</dt><dd className="truncate">{result.shot.name}</dd></div>
                       <div className="flex items-center gap-2"><dt className="w-16 shrink-0 text-black/45">색</dt><dd className="flex gap-1">{result.shot.colors.map((c) => <span key={c} title={c} className="size-4 rounded border border-black/10" style={{ background: c }} />)}</dd></div>
-                      <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">구성</dt><dd>{result.source === "local" ? "색만 반영 (로컬)" : "탭·문구·색 (비전 모델)"}</dd></div>
+                      <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">구성</dt><dd>{result.source === "local" ? "색만 반영 (기본 진단)" : "탭·문구·색 (AI가 화면을 읽음)"}</dd></div>
                     </dl>
                   </div>
                 )}
@@ -521,8 +530,11 @@ ${specJson}
               </button>
             </div>
             <button onClick={() => copy("ai", aiPrompt)} className="w-full rounded-xl py-2.5 text-[13.5px] font-semibold text-white" style={{ background: "var(--brand)" }}>
-              {copied === "ai" ? "복사됨 ✓" : "Copy for AI ★  (/tactile-scaffold)"}
+              {copied === "ai" ? "복사됨 ✓ AI 도구에 붙여 넣으세요" : "AI에게 복사 ★"}
             </button>
+            <p className="text-center text-[11.5px] leading-relaxed text-black/45">
+              다음 단계: 복사한 내용을 Cursor·Claude Code 같은 AI 코딩 도구에 붙여 넣으면 이 화면이 실제 앱 프로젝트가 돼요.
+            </p>
             <button
               onClick={() => copy("cli", "npx tactile-ui init\nnpx tactile-ui scaffold --spec app-spec.json")}
               className="w-full rounded-xl bg-black/[.04] py-2 text-left font-mono text-[11.5px] leading-relaxed text-black/65"

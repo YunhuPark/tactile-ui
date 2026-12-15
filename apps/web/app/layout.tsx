@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tactile — 모바일 앱 UX & 모션 표준",
-  description: "AI 코딩 에이전트가 찍어내는 밋밋한 모바일 UI를 토스·애플 수준의 손맛으로. 스프링 물리·햅틱·제스처 표준 오픈소스 하네스.",
+  title: "Tactile — 글로 적으면 손맛 있는 앱 화면이 나옵니다",
+  description: "코딩을 몰라도 아이디어 몇 줄이나 화면 캡처 한 장으로, 실제 앱처럼 눌러 볼 수 있는 첫 화면과 AI 코딩 도구에 넘길 코드를 만듭니다. 무료 오픈소스.",
 };
 
 export const viewport: Viewport = {

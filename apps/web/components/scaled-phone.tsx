@@ -6,7 +6,8 @@ import { HAPTIC_COLOR, type HapticType } from "@/lib/haptics";
 import { PHONE_H, PHONE_W, PhoneFrame } from "@/components/phone";
 
 /** 남은 공간에 맞춰 폰 목업을 축소하고, 드래그 좌표를 같은 배율로 보정한다. */
-export function ScaledPhone({ children }: { children: ReactNode }) {
+/** quiet: 햅틱 알림을 띄우지 않는다(비교용 Before 화면처럼 햅틱이 없어야 하는 자리). */
+export function ScaledPhone({ children, quiet }: { children: ReactNode; quiet?: boolean }) {
   const area = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.8);
 
@@ -23,7 +24,7 @@ export function ScaledPhone({ children }: { children: ReactNode }) {
 
   return (
     <div ref={area} className="relative flex min-h-0 w-full flex-1 items-center justify-center">
-      <HapticToast />
+      {!quiet && <HapticToast />}
       <div style={{ width: (PHONE_W + 24) * scale, height: (PHONE_H + 24) * scale }}>
         <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
           {/* 목업이 scale 로 축소돼 있으므로 드래그 좌표를 같은 배율로 보정해 1:1 손맛을 유지 */}
