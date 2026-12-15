@@ -49,19 +49,19 @@ const ICON_HINT: [RegExp, IconName][] = [
 ];
 
 /** 글에 나온 기능 낱말 → 그 기능의 탭. 글에 먼저 나온 기능부터 탭이 된다. */
-const FEATURES: { re: RegExp; tab: Record<string, unknown>; cta: string }[] = [
-  { re: /기록|일기|다이어리|습관|루틴|로그|log|habit/i, tab: { label: "기록", icon: "chart", kind: "feed", title: "기록", sectionLabel: "최근 기록", items: ["오늘 기록", "어제 기록", "이번 주 요약", "지난 기록"] }, cta: "기록 시작" },
-  { re: /중고|사고파|거래|나눔|판매|trade|sell/i, tab: { label: "거래", icon: "shopping", kind: "feed", title: "거래", sectionLabel: "새로 올라온 물건", items: ["새로 올라온 물건", "내 근처 물건", "무료 나눔", "판매 내역"] }, cta: "판매하기" },
-  { re: /채팅|메시지|대화|chat|message/i, tab: { label: "채팅", icon: "chat", kind: "feed", title: "채팅", sectionLabel: "최근 대화", items: ["지민", "서연", "도윤", "하은"] }, cta: "채팅하기" },
-  { re: /지도|경로|위치|주변|map/i, tab: { label: "지도", icon: "explore", kind: "feed", title: "지도", sectionLabel: "내 주변", items: ["가까운 곳", "자주 가는 곳", "새로 생긴 곳", "저장한 장소"] }, cta: "길찾기" },
-  { re: /공유|인증|커뮤니티|피드|게시|후기|리뷰|share|feed|review/i, tab: { label: "피드", icon: "explore", kind: "feed", title: "피드", sectionLabel: "새 소식", items: ["친구의 새 글", "인기 글", "오늘의 인증", "추천 글"] }, cta: "올리기" },
-  { re: /예약|일정|캘린더|스케줄|book|calendar|schedule/i, tab: { label: "예약", icon: "calendar", kind: "action", title: "예약", sectionLabel: "시간 고르기", items: ["오전 10시", "오후 1시", "오후 3시", "오후 7시"] }, cta: "예약하기" },
-  { re: /주문|장바구니|쇼핑|상품|구매|배달|shop|order|cart/i, tab: { label: "쇼핑", icon: "shopping", kind: "feed", title: "쇼핑", sectionLabel: "추천 상품", items: ["오늘의 특가", "새로 들어온 상품", "많이 찾는 상품", "다시 사기"] }, cta: "주문하기" },
-  { re: /송금|결제|자산|지갑|계좌|가계부|지출|pay|wallet|budget/i, tab: { label: "자산", icon: "wallet", kind: "feed", title: "자산", sectionLabel: "최근 내역", items: ["입금", "카드 결제", "이체", "자동 결제"] }, cta: "송금하기" },
-  { re: /공부|학습|강의|단어|퀴즈|study|learn|quiz/i, tab: { label: "학습", icon: "play", kind: "feed", title: "학습", sectionLabel: "오늘의 학습", items: ["오늘의 단어", "듣기 연습", "복습하기", "퀴즈 풀기"] }, cta: "학습 시작" },
-  { re: /검색|찾기|탐색|search|discover/i, tab: { label: "검색", icon: "search", kind: "feed", title: "검색", sectionLabel: "많이 찾는", items: ["인기 검색어", "최근 본 것", "추천", "새로 나온 것"] }, cta: "찾아보기" },
-  { re: /찜|관심|즐겨찾기|좋아요|favorite|like/i, tab: { label: "관심", icon: "favorite", kind: "feed", title: "관심 목록", sectionLabel: "저장한 것", items: ["최근 저장", "자주 보는 것", "가격 내려간 것", "오래된 것"] }, cta: "저장하기" },
-  { re: /통계|분석|리포트|목표|stat|report/i, tab: { label: "통계", icon: "chart", kind: "feed", title: "통계", sectionLabel: "이번 주", items: ["주간 리포트", "목표 달성률", "지난달 비교", "최고 기록"] }, cta: "목표 정하기" },
+const FEATURES: { re: RegExp; tab: Record<string, unknown>; cta: string; home: Record<string, unknown> }[] = [
+  { re: /기록|일기|다이어리|습관|루틴|로그|log|habit/i, tab: { label: "기록", icon: "chart", kind: "feed", title: "기록", sectionLabel: "최근 기록", items: ["오늘 기록", "어제 기록", "이번 주 요약", "지난 기록"] }, cta: "기록 시작", home: { metricLabel: "이번 주 기록", metricValue: 5, metricSuffix: "회", sectionLabel: "오늘의 요약", items: ["오늘 기록", "어제 기록", "이번 주 최고 기록", "목표까지 2회"] } },
+  { re: /중고|사고파|거래|나눔|판매|trade|sell/i, tab: { label: "거래", icon: "shopping", kind: "feed", title: "거래", sectionLabel: "새로 올라온 물건", items: ["새로 올라온 물건", "내 근처 물건", "무료 나눔", "판매 내역"] }, cta: "판매하기", home: { metricLabel: "이번 달 거래", metricValue: 3, metricSuffix: "건", sectionLabel: "내 근처 새 물건", items: ["자전거 팝니다", "유아 의자 나눔", "캠핑 의자 2개", "전자레인지"] } },
+  { re: /채팅|메시지|대화|chat|message/i, tab: { label: "채팅", icon: "chat", kind: "feed", title: "채팅", sectionLabel: "최근 대화", items: ["지민", "서연", "도윤", "하은"] }, cta: "채팅하기", home: { metricLabel: "읽지 않은 대화", metricValue: 4, metricSuffix: "개", sectionLabel: "최근 대화", items: ["지민 · 방금", "동네 모임 · 10분 전", "서연 · 1시간 전", "공지 · 어제"] } },
+  { re: /지도|경로|위치|주변|map/i, tab: { label: "지도", icon: "explore", kind: "feed", title: "지도", sectionLabel: "내 주변", items: ["가까운 곳", "자주 가는 곳", "새로 생긴 곳", "저장한 장소"] }, cta: "길찾기", home: { metricLabel: "이번 주 이동", metricValue: 12, metricSuffix: "km", sectionLabel: "가까운 곳", items: ["집 앞 공원", "강변 산책로", "동네 카페 거리", "새로 생긴 곳"] } },
+  { re: /공유|인증|커뮤니티|피드|게시|후기|리뷰|share|feed|review/i, tab: { label: "피드", icon: "explore", kind: "feed", title: "피드", sectionLabel: "새 소식", items: ["친구의 새 글", "인기 글", "오늘의 인증", "추천 글"] }, cta: "올리기", home: { metricLabel: "새 소식", metricValue: 8, metricSuffix: "개", sectionLabel: "오늘의 인기", items: ["친구의 새 인증", "이번 주 인기 글", "새로 온 이웃", "추천 모음"] } },
+  { re: /예약|일정|캘린더|스케줄|book|calendar|schedule/i, tab: { label: "예약", icon: "calendar", kind: "action", title: "예약", sectionLabel: "시간 고르기", items: ["오전 10시", "오후 1시", "오후 3시", "오후 7시"] }, cta: "예약하기", home: { metricLabel: "이번 달 예약", metricValue: 3, metricSuffix: "건", sectionLabel: "다가오는 예약", items: ["12월 18일 오후 3시", "12월 24일 오전 11시", "지난 예약 보기", "단골 매장"] } },
+  { re: /주문|장바구니|쇼핑|상품|구매|배달|shop|order|cart/i, tab: { label: "쇼핑", icon: "shopping", kind: "feed", title: "쇼핑", sectionLabel: "추천 상품", items: ["오늘의 특가", "새로 들어온 상품", "많이 찾는 상품", "다시 사기"] }, cta: "주문하기", home: { metricLabel: "장바구니", metricValue: 2, metricSuffix: "개", sectionLabel: "오늘의 추천", items: ["오늘의 특가", "다시 사기 추천", "새로 들어온 상품", "많이 찾는 상품"] } },
+  { re: /송금|결제|자산|지갑|계좌|가계부|지출|pay|wallet|budget/i, tab: { label: "자산", icon: "wallet", kind: "feed", title: "자산", sectionLabel: "최근 내역", items: ["입금", "카드 결제", "이체", "자동 결제"] }, cta: "내역 추가", home: { metricLabel: "이번 달 지출", metricValue: 842000, metricSuffix: "원", sectionLabel: "최근 지출", items: ["장보기 54,000원", "관리비 182,000원", "외식 38,000원", "통신비 65,000원"] } },
+  { re: /공부|학습|강의|단어|퀴즈|study|learn|quiz/i, tab: { label: "학습", icon: "play", kind: "feed", title: "학습", sectionLabel: "오늘의 학습", items: ["오늘의 단어", "듣기 연습", "복습하기", "퀴즈 풀기"] }, cta: "학습 시작", home: { metricLabel: "연속 학습", metricValue: 7, metricSuffix: "일째", sectionLabel: "오늘 할 일", items: ["단어 20개", "듣기 10분", "어제 틀린 문제", "주간 퀴즈"] } },
+  { re: /검색|찾기|탐색|search|discover/i, tab: { label: "검색", icon: "search", kind: "feed", title: "검색", sectionLabel: "많이 찾는", items: ["인기 검색어", "최근 본 것", "추천", "새로 나온 것"] }, cta: "찾아보기", home: { metricLabel: "최근 본 것", metricValue: 6, metricSuffix: "개", sectionLabel: "많이 찾는", items: ["인기 검색어", "최근 검색", "추천 키워드", "새로 나온 것"] } },
+  { re: /찜|관심|즐겨찾기|좋아요|favorite|like/i, tab: { label: "관심", icon: "favorite", kind: "feed", title: "관심 목록", sectionLabel: "저장한 것", items: ["최근 저장", "자주 보는 것", "가격 내려간 것", "오래된 것"] }, cta: "저장하기", home: { metricLabel: "저장한 것", metricValue: 14, metricSuffix: "개", sectionLabel: "최근 저장", items: ["최근 저장", "가격 내려간 것", "자주 보는 것", "오래된 저장"] } },
+  { re: /통계|분석|리포트|목표|stat|report/i, tab: { label: "통계", icon: "chart", kind: "feed", title: "통계", sectionLabel: "이번 주", items: ["주간 리포트", "목표 달성률", "지난달 비교", "최고 기록"] }, cta: "목표 정하기", home: { metricLabel: "목표 달성률", metricValue: 76, metricSuffix: "%", sectionLabel: "이번 주", items: ["주간 리포트", "지난주 대비", "최고 기록", "목표 다시 정하기"] } },
 ];
 
 // 이름 끝 낱말로 쓰면 어색한 꾸밈말(…는, …한, …을 등)
@@ -169,7 +169,8 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
       const dash = domain.find((t) => t.kind === "dashboard")!;
       const me = { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["내 활동", "알림 설정", "고객센터", "설정"] };
       tabs = [
-        { ...dash, label: "홈", icon: "home", title: appName, subtitle: "", ctaLabel: found[0].cta, items: candidates.length ? candidates : found[0].tab.items },
+        // 홈 숫자·목록은 첫 기능에 맞춘다(예약 앱이 '총 자산'을 보이지 않게). 글에서 뽑은 구절이 있으면 목록은 그걸 쓴다.
+        { ...dash, ...found[0].home, label: "홈", icon: "home", title: appName, subtitle: "", ctaLabel: found[0].cta, ...(candidates.length >= 2 ? { items: candidates } : {}) },
         ...found.map((f) => ({ ...f.tab, ctaLabel: f.cta })),
         me,
       ];
