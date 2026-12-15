@@ -50,7 +50,7 @@ const RN_BASE_IMPORT = /^(react|react-native|expo-haptics|\.\/[A-Za-z]+)$/;
 const RN_ALLOWED_DEPS = ["react-native-reanimated", "react-native-gesture-handler"];
 const rnFiles = new Set();
 /** localFiles: 키트처럼 같은 폴더의 정해진 템플릿만 import 해야 할 때, 허용 파일명 집합 (CLI 가 함께 복사하는 것만) */
-function checkRNTemplate(id, codePath, deps = [], localFiles = null) {
+function checkRNTemplate(id, codePath, deps = [], localFiles = null, demoDeps = deps) {
   for (const d of deps) if (!RN_ALLOWED_DEPS.includes(d)) fail(id, `허용되지 않은 RN 의존성: ${d} (가능: ${RN_ALLOWED_DEPS.join(", ")})`);
   if (!codePath) return;
   if (!codePath.startsWith("packages/skills/templates/react-native/") || !codePath.endsWith(".tsx"))
@@ -77,7 +77,14 @@ function checkRNTemplate(id, codePath, deps = [], localFiles = null) {
   // 웹 쇼케이스의 'Expo Go로 열기'(Expo Snack)가 App.tsx 로 쓰는 데모
   const demo = `packages/skills/snack/${id}.tsx`;
   if (!existsSync(join(root, demo))) fail(id, `Expo Snack 데모가 없습니다: ${demo}`);
-  else if (!/export default function App\(/.test(read(demo))) fail(id, `${demo} 는 export default function App() 이어야 합니다`);
+  else {
+    const demoSrc = read(demo);
+    if (!/export default function App\(/.test(demoSrc)) fail(id, `${demo} 는 export default function App() 이어야 합니다`);
+    // Snack 은 dependencies 에 없는 패키지를 막는다 → 데모도 이 id 의 의존성만 쓸 수 있다
+    const okPkgs = new Set(["react", "react-native", "expo-haptics", ...demoDeps]);
+    for (const m of demoSrc.matchAll(/from "([^".][^"]*)"/g))
+      if (!okPkgs.has(m[1])) fail(id, `${demo} 가 의존성 밖의 패키지를 import 합니다: ${m[1]}`);
+  }
 }
 
 function checkWeb(id) {
@@ -118,7 +125,8 @@ for (const k of registry.kits ?? []) {
     const parts = (k.motions ?? []).map((m) => registry.motions.find((x) => x.motionId === m)?.codePath?.["react-native"]);
     if (parts.some((p) => !p)) fail(id, "RN 키트의 구성 모션 중 RN 템플릿이 없는 것이 있습니다");
     // 키트 파일 자체는 외부 패키지를 직접 import 하지 않는다 (필요한 건 구성 템플릿이 가져온다)
-    checkRNTemplate(id, k.codePath["react-native"], [], new Set(parts.filter(Boolean).map((p) => basename(p))));
+    const kitDeps = [...new Set((k.motions ?? []).flatMap((m) => registry.motions.find((x) => x.motionId === m)?.dependencies?.["react-native"] ?? []))];
+    checkRNTemplate(id, k.codePath["react-native"], [], new Set(parts.filter(Boolean).map((p) => basename(p))), kitDeps);
   }
   checkWeb(id);
 }

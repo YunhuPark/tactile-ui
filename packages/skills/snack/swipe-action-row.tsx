@@ -1,14 +1,13 @@
 // Expo Snack 데모 · swipe-action-row — 웹 쇼케이스의 'Expo Go로 열기'가 이 파일을 App.tsx 로 쓴다.
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SwipeActionRow } from "./tactile/SwipeActionRow";
 
 export default function App() {
   const [rows, setRows] = useState(["엄마: 저녁 먹었어?", "팀장님: 내일 회의 10시", "택배: 문 앞에 두었습니다", "지우: 주말에 볼래?"]);
   const remove = (r: string) => setRows((x) => x.filter((y) => y !== r));
   return (
-    <GestureHandlerRootView style={s.page}>
+    <View style={s.page}>
       <Text style={s.hint}>왼쪽으로 밀어 보세요 · 끝까지 밀면 삭제</Text>
       {rows.map((r) => (
         <SwipeActionRow
@@ -23,7 +22,7 @@ export default function App() {
           </View>
         </SwipeActionRow>
       ))}
-    </GestureHandlerRootView>
+    </View>
   );
 }
 
