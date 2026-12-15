@@ -137,7 +137,7 @@ npm test
 
 ## PR 규칙
 
-- 모션 하나당 PR 하나를 권장합니다. 키트는 모션이 모두 들어간 뒤에 따로 올립니다. RN 키트 화면(`codePath["react-native"]`)은 구성 모션 템플릿만 import 해야 하고(검사가 확인), `packages/rn-harness/test/<Name>Kit.test.tsx` 가 필요합니다.
+- 모션 하나당 PR 하나를 권장합니다. 키트는 모션이 모두 들어간 뒤에 따로 올립니다. RN 키트 화면(`codePath["react-native"]`)은 구성 모션 템플릿만 import 해야 하고(검사가 확인), `packages/rn-harness/test/<Name>Kit.test.tsx` 가 필요합니다. RN 템플릿마다 웹 쇼케이스의 'Expo Go로 열기'가 쓰는 Snack 데모 `packages/skills/snack/<id>.tsx`(`export default function App()`, 템플릿은 `./tactile/` 에서 import)도 함께 넣어 주세요.
 - PR 설명에 **영상이나 GIF**(실기기 또는 시뮬레이터)를 붙여 주세요. 모션은 글로 리뷰하기 어렵습니다.
 - 커밋 메시지는 `motion: add pull-to-refresh`, `fix(slide-to-act): …`처럼 범위를 앞에 씁니다.
 - npm 배포는 메인테이너가 합니다. PR에서 `packages/cli/package.json`의 버전은 올리지 마세요.

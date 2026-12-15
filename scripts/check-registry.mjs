@@ -74,6 +74,10 @@ function checkRNTemplate(id, codePath, deps = [], localFiles = null) {
   for (const d of deps) if (!used.has(d)) fail(id, `dependencies 에 적었지만 import 하지 않는 패키지: ${d}`);
   const test = `packages/rn-harness/test/${basename(codePath, ".tsx")}.test.tsx`;
   if (!existsSync(join(root, test))) fail(id, `RN 테스트가 없습니다: ${test}`);
+  // 웹 쇼케이스의 'Expo Go로 열기'(Expo Snack)가 App.tsx 로 쓰는 데모
+  const demo = `packages/skills/snack/${id}.tsx`;
+  if (!existsSync(join(root, demo))) fail(id, `Expo Snack 데모가 없습니다: ${demo}`);
+  else if (!/export default function App\(/.test(read(demo))) fail(id, `${demo} 는 export default function App() 이어야 합니다`);
 }
 
 function checkWeb(id) {

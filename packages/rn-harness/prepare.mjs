@@ -2,7 +2,7 @@
 // registry.json 에서 React Native 템플릿이 있는 모션·키트를 모두 설치하므로, 새 RN 템플릿은 registry 에 등록만 하면 여기서 검사된다.
 // --framework 를 주지 않는다: package.json 의 react-native 의존성으로 자동 감지되는지도 함께 확인한다.
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,3 +19,10 @@ const ids = [...registry.motions.map((m) => [m.motionId, m]), ...(registry.kits 
 
 rmSync(join(here, "tactile"), { recursive: true, force: true });
 execFileSync(process.execPath, [cli, "add", ...ids, "--dir", "tactile", "--cwd", here], { stdio: "inherit" });
+
+// 웹 쇼케이스의 'Expo Go로 열기'가 쓰는 Snack 데모(App.tsx)도 같은 템플릿으로 타입 검사·렌더 검사한다.
+// Snack 안에서는 데모가 App.tsx, 템플릿이 tactile/ 에 놓이므로 여기서도 같은 배치로 둔다.
+rmSync(join(here, "snack"), { recursive: true, force: true });
+mkdirSync(join(here, "snack"));
+cpSync(join(here, "../skills/snack"), join(here, "snack"), { recursive: true });
+cpSync(join(here, "tactile"), join(here, "snack/tactile"), { recursive: true });

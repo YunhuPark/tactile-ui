@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["jest", "react-native"]
   },
-  "include": ["tactile", "test"]
+  "include": ["tactile", "snack", "test"]
 }

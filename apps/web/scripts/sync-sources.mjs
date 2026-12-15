@@ -38,6 +38,13 @@ const rnFiles = Object.fromEntries(
     .filter(([, p]) => p?.["react-native"])
     .map(([id, p]) => [id, p["react-native"].split("/").pop()]),
 );
+// Expo Snack 프리뷰: id → Snack 의 tactile/ 에 넣을 템플릿 파일들 (키트는 키트 화면 + 구성 모션)
+const rnSnack = Object.fromEntries(
+  Object.entries(rnFiles).map(([id, f]) => {
+    const kit = (registry.kits ?? []).find((k) => k.kitId === id);
+    return [id, kit ? [f, ...kit.motions.map((m) => rnFiles[m])] : [f]];
+  }),
+);
 const commands = readDir(join(skills, "commands"), ".md");
 const antiSlop = readFileSync(join(skills, "MOBILE_ANTI_SLOP.md"), "utf8").replace(/\r\n/g, "\n");
 
@@ -48,6 +55,7 @@ writeFileSync(
     `export const RN_TEMPLATES: Record<string, string> = ${JSON.stringify(rnTemplates, null, 2)};\n` +
     `export const RN_FILES: Record<string, string> = ${JSON.stringify(rnFiles, null, 2)};\n` +
     `export const RN_DEPS: Record<string, string[]> = ${JSON.stringify(rnDeps, null, 2)};\n` +
+    `export const RN_SNACK: Record<string, string[]> = ${JSON.stringify(rnSnack, null, 2)};\n` +
     `export const COMMANDS: Record<string, string> = ${JSON.stringify(commands, null, 2)};\n` +
     `export const ANTI_SLOP = ${JSON.stringify(antiSlop)};\n`,
 );

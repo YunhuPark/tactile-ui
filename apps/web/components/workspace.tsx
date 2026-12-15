@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { ITEMS, NPX, PERSONAS, RULES, byId, type ItemId } from "@/lib/catalog";
 import { FLUTTER_TEMPLATES, RN_DEPS, RN_FILES, RN_TEMPLATES } from "@/lib/generated/sources";
+import { snackUrl } from "@/lib/snack";
 import { HAPTIC_COLOR } from "@/lib/haptics";
 import { PhysicsProvider, usePhysics } from "@/lib/physics";
 import { ScaledPhone } from "@/components/scaled-phone";
@@ -151,7 +152,7 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
         <Toggle on={false} onClick={onReplay}>↻ 다시 시작</Toggle>
         <div className="relative">
           <Toggle on={qr} onClick={() => setQr(!qr)}>QR 실기기</Toggle>
-          <AnimatePresence>{qr && <QrPopover id={id} />}</AnimatePresence>
+          <AnimatePresence>{qr && <QrPopover id={id} name={item.name} />}</AnimatePresence>
         </div>
       </div>
     </main>
@@ -166,7 +167,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
   );
 }
 
-function QrPopover({ id }: { id: ItemId }) {
+function QrPopover({ id, name }: { id: ItemId; name: string }) {
   const [src, setSrc] = useState("");
   // 클릭으로만 열리는 팝오버라 서버 렌더가 없다 → window 를 바로 읽어도 안전.
   const url = `${window.location.origin}/preview/${id}`;
@@ -174,6 +175,7 @@ function QrPopover({ id }: { id: ItemId }) {
     QRCode.toDataURL(url, { margin: 1, width: 360 }).then(setSrc);
   }, [url]);
   const local = /localhost|127\.0\.0\.1/.test(url);
+  const snack = snackUrl(id, name);
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -188,6 +190,21 @@ function QrPopover({ id }: { id: ItemId }) {
         폰 카메라로 찍으면 설치 없이 엄지로 바로 테스트합니다.
         {local && " 지금은 localhost라 폰에서 열리지 않아요. 같은 Wi-Fi에서 PC의 IP 주소로 접속하세요."}
       </p>
+      {snack && (
+        <div className="mt-3 border-t border-black/[.06] pt-3">
+          <a
+            href={snack}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block rounded-xl bg-[#191F28] px-3 py-2.5 text-[13px] font-semibold text-white hover:bg-black"
+          >
+            Expo Go로 진짜 앱처럼 열기 ↗
+          </a>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-black/55">
+            React Native 템플릿이 Expo Snack에서 그대로 돌아갑니다. 열린 화면의 My Device QR을 Expo Go 앱으로 찍으면 실제 햅틱·스프링을 손으로 느낄 수 있어요.
+          </p>
+        </div>
+      )}
     </motion.div>
   );
 }
@@ -310,6 +327,16 @@ ${code}
               <span className="rounded-md px-2.5 py-1 text-black/25" title="커뮤니티 PR 대기">SwiftUI</span>
               <span className="ml-auto self-center font-mono text-[11px] font-normal text-black/40">{file}</span>
             </div>
+            {fw === "react-native" && snackUrl(item.id, item.name) && (
+              <a
+                href={snackUrl(item.id, item.name)!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mb-2 block rounded-lg bg-[#F2F4F6] px-3 py-2 text-[12.5px] font-semibold text-black/70 hover:bg-black/[.06]"
+              >
+                ▶ Expo Snack에서 실행 · Expo Go로 실기기 테스트 ↗
+              </a>
+            )}
             <CodeView code={code} lang={fw === "react-native" ? "tsx" : "dart"} />
           </div>
         )}
