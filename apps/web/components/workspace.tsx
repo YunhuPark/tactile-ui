@@ -11,6 +11,7 @@ import { PhysicsProvider, usePhysics } from "@/lib/physics";
 import { ScaledPhone } from "@/components/scaled-phone";
 import { TopBar } from "@/components/top-bar";
 import { SCREENS } from "@/components/screens";
+import { SLOP } from "@/components/slop";
 import { CodeView } from "@/components/code-view";
 
 export function Workspace() {
@@ -128,7 +129,11 @@ function NavItem({ active, onClick, dot, children }: { active: boolean; onClick:
 function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay: () => void }) {
   const { p, set } = usePhysics();
   const [qr, setQr] = useState(false);
-  const Screen = SCREENS[id];
+  // Before(AI 슬롭) 보기는 고른 모션에만 유지된다 — 다른 항목으로 가면 After 로 돌아온다.
+  const [beforeFor, setBeforeFor] = useState<ItemId | null>(null);
+  const slop = SLOP[id];
+  const before = !!slop && beforeFor === id;
+  const Screen = before ? slop.Screen : SCREENS[id];
   const item = byId(id)!;
 
   return (
@@ -142,10 +147,42 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
           <span className="font-mono text-[12px] text-black/70">{p.brand}</span>
         </label>
       </div>
+      {slop && (
+        <div className="mt-3 flex rounded-xl bg-black/[.05] p-1 text-[12.5px] font-semibold" role="radiogroup" aria-label="Before / After 비교">
+          {([
+            [true, "Before · AI 슬롭"],
+            [false, "After · Tactile"],
+          ] as const).map(([b, label]) => (
+            <button
+              key={label}
+              role="radio"
+              aria-checked={before === b}
+              onClick={() => setBeforeFor(b ? id : null)}
+              className={`rounded-lg px-3.5 py-1.5 ${before === b ? (b ? "bg-white text-[#F04452] shadow-sm" : "bg-white text-[#191F28] shadow-sm") : "text-black/45"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <ScaledPhone>
-        <Screen key={`${id}-${replay}`} />
+        <Screen key={`${id}-${before ? "before" : "after"}-${replay}`} />
       </ScaledPhone>
-      <p className="max-w-md px-6 pb-2 text-center text-[12.5px] text-black/45">{item.try}</p>
+      {before ? (
+        <ul className="max-w-md space-y-1 px-6 pb-2 text-[12.5px] text-black/60" aria-label="이 화면의 문제">
+          {slop.issues.map((x, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="shrink-0 rounded bg-[#F04452]/10 px-1.5 font-mono text-[11px] leading-[18px] text-[#F04452]">{x.rule}</span>
+              <span>{x.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="max-w-md px-6 pb-2 text-center text-[12.5px] text-black/45">
+          {item.try}
+          {slop && <span className="text-black/30"> · Before 를 눌러 흔한 AI 구현과 비교해 보세요.</span>}
+        </p>
+      )}
       <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[13px] font-medium shadow-sm">
         <Toggle on={p.slow} onClick={() => set({ slow: !p.slow })}>0.2x 슬로우</Toggle>
         <Toggle on={p.xray} onClick={() => set({ xray: !p.xray })}>X-Ray</Toggle>
