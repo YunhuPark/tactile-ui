@@ -90,13 +90,12 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
           ))}
         </Section>
       )}
-      <Section title={`Motion Library · ${motions.length} / 24`}>
+      <Section title={`Motion Library · ${motions.length}`}>
         {motions.map((m) => (
           <NavItem key={m.id} active={id === m.id} onClick={() => setId(m.id)}>
             {m.name}
           </NavItem>
         ))}
-        <div className="px-2.5 py-1.5 text-[12px] text-black/35">+ 19종 순차 공개 예정</div>
       </Section>
     </aside>
   );
