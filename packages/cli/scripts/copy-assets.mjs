@@ -10,6 +10,8 @@ const out = join(cli, "assets");
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-cpSync(join(root, "packages", "skills"), join(out, "skills"), { recursive: true });
+// snack/ 은 웹 쇼케이스의 Expo Snack 데모라 CLI 사용자에게는 필요 없다.
+const skills = join(root, "packages", "skills");
+cpSync(skills, join(out, "skills"), { recursive: true, filter: (src) => !src.startsWith(join(skills, "snack")) });
 cpSync(join(root, "registry.json"), join(out, "registry.json"));
 console.log("assets copied");
