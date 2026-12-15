@@ -194,7 +194,7 @@ export function HapticStepper({
   const reduce = useReduceMotion();
   const pop = useRef(new Animated.Value(1)).current;
 
-  const go = (dir: 1 | -1) => {
+  const go = (dir: number) => {
     const next = Math.max(min, Math.min(max, value + dir * step));
     if (next === value) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); // 더는 못 간다
@@ -208,7 +208,7 @@ export function HapticStepper({
     }
   };
 
-  const btn = (dir: 1 | -1) => {
+  const btn = (dir: number) => {
     const atEnd = dir === 1 ? value >= max : value <= min;
     return (
       <Pressable

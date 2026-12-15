@@ -150,7 +150,7 @@ export function PinchZoom({
     transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
   }));
 
-  const step = (dir: 1 | -1) => {
+  const step = (dir: number) => {
     const s = Math.min(maxScale, Math.max(1, Math.round(scale.value) + dir));
     if (s === scale.value) return;
     tick();
