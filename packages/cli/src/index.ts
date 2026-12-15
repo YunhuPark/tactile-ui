@@ -7,7 +7,7 @@ import prompts from "prompts";
 import { FRAMEWORK_LABEL, FRAMEWORKS, loadRegistry, type Framework } from "./assets.js";
 import { AGENT_LABEL, ALL_AGENTS, detectProject, type Agent, type Project } from "./detect.js";
 import { applyOps, DEFAULT_DIR, planAdd, planInit, type FileOp, type OpResult } from "./install.js";
-import { PERSONA_PHYSICS, generateAppShell, normalizeSpec } from "./scaffold.js";
+import { PERSONA_PHYSICS, RN_SHELL_DEPENDENCIES, generateAppShell, generateRNAppShell, normalizeSpec } from "./scaffold.js";
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"));
 
@@ -179,19 +179,18 @@ program
 
 program
   .command("scaffold")
-  .description("앱 스펙(JSON)으로 탭바 + 3개 화면 App Shell 을 생성 (/tactile-scaffold 가 호출)")
+  .description("앱 스펙(JSON)으로 탭바 + 2–4개 화면 App Shell 을 생성 (/tactile-scaffold 가 호출)")
   .requiredOption("-s, --spec <file>", "AppSpec JSON 파일 (웹 AI Director 에서 내려받거나 에이전트가 작성)")
-  .option("-o, --out <file>", "출력 파일", "lib/tactile/app_shell.dart")
+  .option("-f, --framework <name>", "flutter | react-native (기본: 프로젝트에서 감지)")
+  .option("-o, --out <file>", "출력 파일 (기본: Flutter lib/tactile/app_shell.dart, React Native components/tactile/AppShell.tsx)")
   .option("--no-templates", "모션 템플릿을 함께 복사하지 않음")
   .option("--dry-run", "파일을 쓰지 않고 계획만 출력")
   .option("--cwd <dir>", "프로젝트 루트", process.cwd())
-  .action((o: { spec: string; out: string; templates: boolean; dryRun?: boolean; cwd: string }) => {
+  .action((o: { spec: string; framework?: string; out?: string; templates: boolean; dryRun?: boolean; cwd: string }) => {
     const root = resolve(o.cwd);
     const project = detectProject(root);
-    if (project.framework === "react-native") {
-      console.error(c.red("scaffold 는 아직 Flutter 전용입니다. React Native 는 tactile-ui add <id> 로 모션을 하나씩 가져가세요."));
-      process.exit(1);
-    }
+    const fw = pickFramework(o.framework, project);
+    const rn = fw === "react-native";
     let raw: unknown;
     try {
       raw = JSON.parse(readFileSync(resolve(root, o.spec), "utf8"));
@@ -200,16 +199,30 @@ program
       process.exit(1);
     }
     const spec = normalizeSpec(raw);
-    const ops: FileOp[] = [{ path: o.out, content: generateAppShell(spec, { materialImport: project.materialImport }) }];
+    const out = o.out ?? (rn ? `${DEFAULT_DIR[fw]}/AppShell.tsx` : `${DEFAULT_DIR[fw]}/app_shell.dart`);
+    const code = rn ? generateRNAppShell(spec) : generateAppShell(spec, { materialImport: project.materialImport });
+    const ops: FileOp[] = [{ path: out, content: code }];
     if (o.templates) {
-      const dir = o.out.replace(/[\\/][^\\/]+$/, "") || ".";
-      ops.push(...planAdd({ ids: ["fintech-wallet"], dir, materialImport: project.materialImport }).ops.filter((x) => !x.path.endsWith("fintech_wallet_kit.dart")));
+      // 앱 뼈대는 fintech-wallet 키트의 구성 모션 5종(킬러 모션)으로 조립된다. 키트 파일 자체는 필요 없다.
+      const dir = out.replace(/[\\/][^\\/]+$/, "") || ".";
+      const kitFile = rn ? "FintechWalletKit.tsx" : "fintech_wallet_kit.dart";
+      ops.push(...planAdd({ ids: ["fintech-wallet"], dir, materialImport: project.materialImport, framework: fw }).ops.filter((x) => !x.path.endsWith(kitFile)));
     }
     const ph = PERSONA_PHYSICS[spec.persona];
-    console.log(`\n  ${c.bold(spec.appName)} · ${ph.label} (stiffness ${ph.stiffness} / damping ${ph.damping}) · ${spec.brandColor}`);
+    console.log(`\n  ${c.bold(spec.appName)} · ${FRAMEWORK_LABEL[fw]} · ${ph.label} (stiffness ${ph.stiffness} / damping ${ph.damping}) · ${spec.brandColor}`);
     console.log(`  탭: ${spec.tabs.map((t) => `${t.label}(${t.kind})`).join(" · ")}\n`);
     printResults(applyOps(root, ops, !!o.dryRun), !!o.dryRun);
-    console.log(`\n  main.dart:  ${c.blue("void main() => runApp(const TactileAppShell());")}\n`);
+    if (rn) {
+      const missing = RN_SHELL_DEPENDENCIES.filter((d) => !project.packages.includes(d));
+      if (missing.length) {
+        console.log(`\n  ${c.yellow("!")} 이 앱 뼈대에 필요한 패키지가 없습니다: ${missing.join(", ")}`);
+        console.log(`    ${c.blue(`npx expo install ${missing.join(" ")}`)}`);
+      }
+      console.log(`\n  App.tsx:  ${c.blue(`import { TactileAppShell } from "./${out.replace(/\.tsx$/, "")}";`)}`);
+      console.log(`            ${c.blue("export default function App() { return <TactileAppShell />; }")}\n`);
+    } else {
+      console.log(`\n  main.dart:  ${c.blue("void main() => runApp(const TactileAppShell());")}\n`);
+    }
   });
 
 program

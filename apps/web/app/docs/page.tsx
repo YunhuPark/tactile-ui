@@ -1,7 +1,7 @@
 import { marked } from "marked";
 import Link from "next/link";
 import { NPX } from "@/lib/catalog";
-import { ANTI_SLOP, COMMANDS } from "@/lib/generated/sources";
+import { ANTI_SLOP, COMMANDS, RN_COMMANDS } from "@/lib/generated/sources";
 
 export const metadata = { title: "CLI & Skills Docs — Tactile" };
 
@@ -14,6 +14,11 @@ export default function DocsPage() {
     ...Object.entries(COMMANDS).map(([file, md]) => ({
       id: file.replace(".md", ""),
       title: `/${file.replace(".md", "")}`,
+      md: body(md),
+    })),
+    ...Object.entries(RN_COMMANDS).map(([file, md]) => ({
+      id: `rn-${file.replace(".md", "")}`,
+      title: `/${file.replace(".md", "")} · RN`,
       md: body(md),
     })),
   ];

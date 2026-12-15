@@ -382,3 +382,400 @@ class _DetailPage extends StatelessWidget {
 
 ${tabClasses.join("\n")}`;
 }
+
+/* ───────────── React Native(Expo) 생성 ───────────── */
+
+/** JS 문자열 리터럴. JSON 이스케이프라 따옴표·역슬래시·개행·${} 모두 안전하다(템플릿 리터럴을 쓰지 않음). */
+export function jsStr(s: string): string {
+  return JSON.stringify(s).replace(/[\u2028\u2029]/g, (c) => (c === "\u2028" ? "\\u2028" : "\\u2029"));
+}
+
+/** 아이콘 폰트 의존성을 늘리지 않으려고 RN 탭바는 이모지를 쓴다. */
+const RN_ICONS: Record<IconName, string> = {
+  home: "🏠", search: "🔍", favorite: "❤️", person: "👤", chat: "💬", shopping: "🛍️", wallet: "👛",
+  chart: "📈", settings: "⚙️", explore: "🧭", play: "▶️", calendar: "📅", list: "📋", notifications: "🔔",
+};
+
+/** RN App Shell 이 쓰는 Tactile 템플릿(=fintech-wallet 키트의 구성 모션)과 그 외부 패키지 */
+export const RN_SHELL_DEPENDENCIES = ["expo-haptics", "react-native-reanimated", "react-native-gesture-handler"];
+
+export function generateRNAppShell(spec: AppSpec): string {
+  const s = normalizeSpec(spec);
+  const ph = PERSONA_PHYSICS[s.persona];
+  const kinds = new Set(s.tabs.map((t) => t.kind));
+  const usesSlide = kinds.has("dashboard") || kinds.has("action");
+
+  const imports = [
+    `import * as Haptics from "expo-haptics";`,
+    `import { useEffect, useRef, useState, type ReactNode } from "react";`,
+    `import { AccessibilityInfo, Animated, ${kinds.has("dashboard") ? "Modal, " : ""}Platform, Pressable, StatusBar, StyleSheet, Text, View, type DimensionValue } from "react-native";`,
+    `import { GestureHandlerRootView } from "react-native-gesture-handler";`,
+    `import { CollapsingHeaderScrollView } from "./CollapsingHeader";`,
+    `import { HeroCard } from "./HeroCard";`,
+    kinds.has("dashboard") ? `import { RollingCounter } from "./RollingCounter";` : null,
+    usesSlide ? `import { SlideToAct } from "./SlideToAct";` : null,
+    kinds.has("dashboard") ? `import { SnappingSheet } from "./SnappingSheet";` : null,
+  ].filter((x) => x !== null);
+
+  const items = (t: TabSpec, i: number) =>
+    `[\n${t.items.map((it, j) => `  { id: ${jsStr(`t${i}-${j}`)}, title: ${jsStr(it)}, initial: ${jsStr(initial(it))} },`).join("\n")}\n]`;
+
+  const header = (t: TabSpec) =>
+    `<CollapsingHeaderScrollView title={${jsStr(t.title)}}${t.subtitle ? ` subtitle={${jsStr(t.subtitle)}}` : ""} topInset={topInset} backgroundColor={BACKGROUND} contentStyle={styles.content}>`;
+
+  const list = (t: TabSpec, height: number) => `        <Text style={styles.section} accessibilityRole="header">
+          {${jsStr(t.sectionLabel)}}
+        </Text>
+        {loading ? (
+          <RowSkeleton height={${height}} />
+        ) : (
+          <View style={styles.list}>
+            {ITEMS.map((item) => (
+              <ItemCard key={item.id} item={item} height={${height}} topInset={topInset} />
+            ))}
+          </View>
+        )}`;
+
+  const useLoading = `  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 900);
+    return () => clearTimeout(t);
+  }, []);`;
+
+  const tabs = s.tabs.map((t, i) => {
+    const name = `Tab${i}`;
+    const data = `const ${name}_ITEMS: Item[] = ${items(t, i)};\n\n`;
+    const open = `function ${name}({ topInset }: { topInset: number }) {\n  const ITEMS = ${name}_ITEMS;\n`;
+
+    if (t.kind === "dashboard") {
+      return (
+        data + open +
+        `  const [value, setValue] = useState(${t.metricValue});
+  const [open, setOpen] = useState(false);
+${useLoading}
+  return (
+    <View style={styles.fill}>
+      ${header(t)}
+        <View style={styles.card}>
+          <Text style={styles.muted}>{${jsStr(t.metricLabel)}}</Text>
+          {loading ? (
+            <Breathing label="불러오는 중">
+              <Block width={180} height={34} />
+            </Breathing>
+          ) : (
+            <RollingCounter value={value} suffix={${jsStr(t.metricSuffix)}} style={styles.metric} />
+          )}
+          <Press label={${jsStr(t.ctaLabel)}} onPress={() => setOpen(true)} style={[styles.button, { backgroundColor: BRAND }]}>
+            <Text style={styles.buttonText}>{${jsStr(t.ctaLabel)}}</Text>
+          </Press>
+        </View>
+${list(t, 72)}
+      </CollapsingHeaderScrollView>
+      <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={() => setOpen(false)}>
+        <SnappingSheet detents={[0.45, 0.9]} initialDetent={0} animateIn spring={SPRING} onDismiss={() => setOpen(false)}>
+          <View style={styles.sheet}>
+            <Text style={styles.sheetTitle}>{${jsStr(t.ctaLabel)}}</Text>
+            <Text style={styles.muted}>{${jsStr(`${t.metricLabel}에 반영됩니다`)}}</Text>
+            <View style={{ height: 28 }} />
+            <SlideToAct
+              label={${jsStr(`밀어서 ${t.ctaLabel}`)}}
+              doneLabel="완료"
+              color={BRAND}
+              spring={SPRING}
+              onComplete={async () => {
+                await new Promise((r) => setTimeout(r, 400)); // 실제 앱: await api.…()
+                setValue((v) => v + 1000);
+                setTimeout(() => setOpen(false), 600); // 완료 표시를 본 뒤 닫는다
+              }}
+            />
+          </View>
+        </SnappingSheet>
+      </Modal>
+    </View>
+  );
+}
+`
+      );
+    }
+
+    if (t.kind === "feed") {
+      return (
+        data + open + useLoading +
+        `
+  return (
+    ${header(t)}
+${list(t, 96)}
+    </CollapsingHeaderScrollView>
+  );
+}
+`
+      );
+    }
+
+    if (t.kind === "action") {
+      return (
+        data + open +
+        `  const [selected, setSelected] = useState(0);
+  const [round, setRound] = useState(0);
+  return (
+    ${header(t)}
+      <View style={styles.card}>
+        <Text style={styles.sectionInCard} accessibilityRole="header">
+          {${jsStr(t.sectionLabel)}}
+        </Text>
+        <View style={styles.chips}>
+          {ITEMS.map((item, i) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: selected === i }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setSelected(i);
+              }}
+              style={[styles.chip, selected === i && { backgroundColor: BRAND }]}
+            >
+              <Text style={[styles.chipText, selected === i && { color: "#fff" }]}>{item.title}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ height: 28 }} />
+        <SlideToAct
+          key={round}
+          label={${jsStr(`밀어서 ${t.ctaLabel}`)}}
+          doneLabel="완료"
+          color={BRAND}
+          spring={SPRING}
+          onComplete={async () => {
+            await new Promise((r) => setTimeout(r, 900)); // 실제 앱: await api.…(ITEMS[selected])
+            setRound((n) => n + 1);
+          }}
+        />
+      </View>
+    </CollapsingHeaderScrollView>
+  );
+}
+`
+      );
+    }
+
+    // profile
+    return (
+      data + open +
+      `  return (
+    ${header(t)}
+      <View style={styles.list}>
+        {ITEMS.map((item) => (
+          <HeroCard key={item.id} radius={16} backgroundColor="#fff" accessibilityLabel={item.title} renderDetail={({ close }) => <Detail item={item} onClose={close} topInset={topInset} />}>
+            <View style={styles.profileRow}>
+              <Text style={styles.itemTitle}>{item.title}</Text>
+              <Text style={styles.chevron}>›</Text>
+            </View>
+          </HeroCard>
+        ))}
+      </View>
+    </CollapsingHeaderScrollView>
+  );
+}
+`
+    );
+  });
+
+  return `// GENERATED by Tactile App Director — ${s.appName.replace(/[\r\n]/g, " ")}
+// persona: ${ph.label} (stiffness ${ph.stiffness} / damping ${ph.damping}) · brand ${s.brandColor}
+// React Native 0.76+ (Expo SDK 52+) · 같은 폴더의 Tactile 템플릿만 조립 (내비게이션 라이브러리 없음)
+//
+// 사용법: npx tactile-ui scaffold --spec app-spec.json   (구성 템플릿 5개가 함께 복사된다)
+//        npx expo install ${RN_SHELL_DEPENDENCIES.join(" ")}
+//        export default function App() { return <TactileAppShell topInset={insets.top} bottomInset={insets.bottom} />; }
+${imports.join("\n")}
+
+const BRAND = ${jsStr(s.brandColor)};
+const BACKGROUND = "#F2F4F6";
+const SPRING = { stiffness: ${ph.stiffness}, damping: ${ph.damping}, mass: 1 };
+const APP_NAME = ${jsStr(s.appName)};
+
+type Item = { id: string; title: string; initial: string };
+
+const TABS: { label: string; icon: string; Screen: (p: { topInset: number }) => ReactNode }[] = [
+${s.tabs.map((t, i) => `  { label: ${jsStr(t.label)}, icon: ${jsStr(RN_ICONS[t.icon])}, Screen: Tab${i} },`).join("\n")}
+];
+
+/** 탭바 + ${s.tabs.length}개 화면. 노치·홈 인디케이터 여백은 useSafeAreaInsets() 값을 넘기면 정확하다. */
+export function TactileAppShell({
+  topInset = Platform.OS === "android" ? (StatusBar.currentHeight ?? 24) : 47,
+  bottomInset = Platform.OS === "ios" ? 34 : 0,
+}: {
+  topInset?: number;
+  bottomInset?: number;
+}) {
+  const [tab, setTab] = useState(0);
+  return (
+    <GestureHandlerRootView style={styles.app} accessibilityLabel={APP_NAME}>
+      {/* 화면을 언마운트하지 않아 탭을 오가도 스크롤 위치·입력이 유지된다(Flutter IndexedStack 과 같음) */}
+      {TABS.map(({ Screen, label }, i) => (
+        <View key={label} style={[StyleSheet.absoluteFill, { bottom: 56 + bottomInset }, i !== tab && styles.hidden]} pointerEvents={i === tab ? "auto" : "none"} accessibilityElementsHidden={i !== tab} importantForAccessibility={i === tab ? "auto" : "no-hide-descendants"}>
+          <Screen topInset={topInset} />
+        </View>
+      ))}
+      <View style={[styles.tabBar, { paddingBottom: bottomInset }]} accessibilityRole="tablist">
+        {TABS.map((t, i) => (
+          <Pressable
+            key={t.label}
+            accessibilityRole="tab"
+            accessibilityLabel={t.label}
+            accessibilityState={{ selected: i === tab }}
+            onPress={() => {
+              if (i !== tab) Haptics.selectionAsync();
+              setTab(i);
+            }}
+            style={styles.tabItem}
+          >
+            <Text style={[styles.tabIcon, i !== tab && styles.dim]}>{t.icon}</Text>
+            <Text style={[styles.tabText, i === tab && { color: BRAND, fontWeight: "700" }]}>{t.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </GestureHandlerRootView>
+  );
+}
+
+${tabs.join("\n")}
+function ItemCard({ item, height, topInset }: { item: Item; height: number; topInset: number }) {
+  return (
+    <HeroCard radius={20} backgroundColor="#fff" accessibilityLabel={item.title} renderDetail={({ close }) => <Detail item={item} onClose={close} topInset={topInset} />}>
+      <View style={[styles.row, { height }]}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{item.initial}</Text>
+        </View>
+        <Text style={[styles.itemTitle, styles.fill]} numberOfLines={1}>
+          {item.title}
+        </Text>
+        <Text style={styles.chevron}>›</Text>
+      </View>
+    </HeroCard>
+  );
+}
+
+function Detail({ item, onClose, topInset }: { item: Item; onClose: () => void; topInset: number }) {
+  return (
+    <View style={[styles.fill, styles.detail, { paddingTop: topInset + 8 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={onClose} hitSlop={12} style={styles.back}>
+        <Text style={styles.backText}>‹</Text>
+      </Pressable>
+      <View style={styles.hero}>
+        <View style={[styles.avatar, styles.avatarLg]}>
+          <Text style={[styles.avatarText, { fontSize: 22 }]}>{item.initial}</Text>
+        </View>
+        <Text style={styles.heroTitle}>{item.title}</Text>
+      </View>
+      <View style={styles.kv}>
+        <Text style={styles.muted}>상세 정보</Text>
+        <Text style={styles.muted}>—</Text>
+      </View>
+    </View>
+  );
+}
+
+/** 눌림 스케일 + lightImpact 가 있는 버튼 */
+function Press({ children, onPress, label, style }: { children: ReactNode; onPress: () => void; label: string; style: object }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPressIn={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+      onPress={onPress}
+      style={({ pressed }) => [style, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+function RowSkeleton({ height }: { height: number }) {
+  return (
+    <Breathing label="불러오는 중">
+      <View style={styles.list}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={[styles.row, styles.skeletonRow, { height }]}>
+            <Block circle height={40} />
+            <Block width={140} height={14} />
+          </View>
+        ))}
+      </View>
+    </Breathing>
+  );
+}
+
+/** 자리표시 로딩: 회색 블록이 천천히 숨 쉰다(1.2초 주기). 빈 화면·스피너 단독 대신. */
+function Breathing({ children, label }: { children: ReactNode; label: string }) {
+  const o = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    let alive = true;
+    let loop: Animated.CompositeAnimation | null = null;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (reduce || !alive) return;
+      loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(o, { toValue: 0.5, duration: 600, useNativeDriver: true }),
+          Animated.timing(o, { toValue: 1, duration: 600, useNativeDriver: true }),
+        ]),
+      );
+      loop.start();
+    });
+    return () => {
+      alive = false;
+      loop?.stop();
+    };
+  }, [o]);
+  return (
+    <Animated.View style={{ opacity: o }} accessible accessibilityLabel={label} accessibilityRole="progressbar">
+      {children}
+    </Animated.View>
+  );
+}
+
+function Block({ width = "100%", height = 16, circle = false }: { width?: DimensionValue; height?: number; circle?: boolean }) {
+  return <View style={{ width: circle ? height : width, height, borderRadius: circle ? height / 2 : 8, backgroundColor: "#E5E8EB" }} />;
+}
+
+const styles = StyleSheet.create({
+  app: { backgroundColor: BACKGROUND, flex: 1 },
+  avatar: { alignItems: "center", backgroundColor: BRAND + "1F", borderRadius: 20, height: 40, justifyContent: "center", width: 40 },
+  avatarLg: { backgroundColor: "#fff", borderRadius: 28, height: 56, width: 56 },
+  avatarText: { color: BRAND, fontWeight: "700" },
+  back: { height: 44, justifyContent: "center", paddingHorizontal: 16, width: 56 },
+  backText: { color: "#191F28", fontSize: 32 },
+  button: { alignItems: "center", borderRadius: 14, height: 48, justifyContent: "center", marginTop: 16 },
+  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  card: { backgroundColor: "#fff", borderRadius: 24, gap: 6, marginHorizontal: 16, marginTop: 8, padding: 20 },
+  chevron: { color: "#C4C9D0", fontSize: 22 },
+  chip: { backgroundColor: "#F2F4F6", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
+  chipText: { color: "#333D4B", fontWeight: "600" },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
+  content: { paddingBottom: 32 },
+  detail: { backgroundColor: "#fff" },
+  dim: { opacity: 0.45 },
+  fill: { flex: 1 },
+  hero: { alignItems: "center", backgroundColor: BRAND + "14", borderRadius: 28, gap: 12, margin: 16, padding: 28 },
+  heroTitle: { color: "#191F28", fontSize: 20, fontWeight: "700", textAlign: "center" },
+  hidden: { opacity: 0 },
+  itemTitle: { color: "#191F28", fontSize: 16, fontWeight: "600" },
+  kv: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 24, paddingVertical: 14 },
+  list: { gap: 8, paddingHorizontal: 16 },
+  metric: { color: "#191F28", fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
+  muted: { color: "#6B7684", fontSize: 15 },
+  profileRow: { alignItems: "center", flexDirection: "row", height: 56, justifyContent: "space-between", paddingHorizontal: 16 },
+  row: { alignItems: "center", flexDirection: "row", gap: 12, paddingHorizontal: 16 },
+  section: { color: "#191F28", fontSize: 17, fontWeight: "700", paddingBottom: 8, paddingHorizontal: 20, paddingTop: 24 },
+  sectionInCard: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  sheet: { paddingBottom: 24, paddingHorizontal: 20, paddingTop: 4 },
+  sheetTitle: { color: "#191F28", fontSize: 22, fontWeight: "800" },
+  skeletonRow: { backgroundColor: "#fff", borderRadius: 20 },
+  tabBar: { backgroundColor: "#fff", borderTopColor: "#E5E8EB", borderTopWidth: StyleSheet.hairlineWidth, bottom: 0, flexDirection: "row", left: 0, position: "absolute", right: 0 },
+  tabIcon: { fontSize: 18 },
+  tabItem: { alignItems: "center", flex: 1, gap: 2, height: 56, justifyContent: "center" },
+  tabText: { color: "#8B95A1", fontSize: 12 },
+});
+`;
+}

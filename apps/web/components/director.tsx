@@ -5,6 +5,8 @@ import {
   PERSONA_PHYSICS,
   SCREEN_KINDS,
   generateAppShell,
+  generateRNAppShell,
+  RN_SHELL_DEPENDENCIES,
   normalizeSpec,
   type AppSpec,
   type Persona,
@@ -59,11 +61,15 @@ function Inner({ initial }: { initial: AppSpec }) {
   const [run, setRun] = useState(0);
   const [tab, setTab] = useState<"diag" | "spec" | "code">("diag");
   const [copied, setCopied] = useState<string | null>(null);
+  const [fw, setFw] = useState<"flutter" | "react-native">("flutter");
+  const rn = fw === "react-native";
 
   const isHtml = looksLikeHtml(text);
   const spec = result.spec;
   const specJson = useMemo(() => JSON.stringify(spec, null, 2), [spec]);
-  const code = useMemo(() => generateAppShell(spec), [spec]);
+  const code = useMemo(() => (rn ? generateRNAppShell(spec) : generateAppShell(spec)), [spec, rn]);
+  const outFile = rn ? "components/tactile/AppShell.tsx" : "lib/tactile/app_shell.dart";
+  const shellFile = outFile.split("/").pop()!;
 
   function apply(next: Result) {
     const ph = PERSONA_PHYSICS[next.spec.persona];
@@ -131,7 +137,13 @@ function Inner({ initial }: { initial: AppSpec }) {
     setTimeout(() => setCopied((c) => (c === k ? null : c)), 1400);
   }
 
-  const aiPrompt = `/tactile-scaffold 를 아래 스펙으로 실행해줘. 스펙을 .tactile/app-spec.json 으로 저장하고 \`npx tactile-ui scaffold --spec .tactile/app-spec.json\` 을 실행한 뒤, main.dart 를 TactileAppShell 로 연결하고 flutter analyze 로 확인해.
+  const aiPrompt = rn
+    ? `/tactile-scaffold 를 아래 스펙으로 실행해줘(React Native · Expo). 스펙을 .tactile/app-spec.json 으로 저장하고 \`npx tactile-ui scaffold --spec .tactile/app-spec.json\` 을 실행한 뒤, 안내된 패키지(\`npx expo install ${RN_SHELL_DEPENDENCIES.join(" ")}\` 중 없는 것)를 설치하고, 진입 화면(App.tsx 또는 app/index.tsx)을 <TactileAppShell /> 로 연결하고 npx tsc --noEmit 으로 확인해.
+
+\`\`\`json
+${specJson}
+\`\`\``
+    : `/tactile-scaffold 를 아래 스펙으로 실행해줘. 스펙을 .tactile/app-spec.json 으로 저장하고 \`npx tactile-ui scaffold --spec .tactile/app-spec.json\` 을 실행한 뒤, main.dart 를 TactileAppShell 로 연결하고 flutter analyze 로 확인해.
 
 \`\`\`json
 ${specJson}
@@ -303,7 +315,7 @@ ${specJson}
             {([
               ["diag", "진단"],
               ["spec", "스펙 JSON"],
-              ["code", "Flutter 코드"],
+              ["code", "앱 코드"],
             ] as const).map(([k, label]) => (
               <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-lg py-1.5 ${tab === k ? "bg-black/[.05]" : "text-black/45"}`}>
                 {label}
@@ -376,8 +388,25 @@ ${specJson}
             )}
             {tab === "code" && (
               <div className="p-3">
-                <div className="mb-2 font-mono text-[11px] text-black/40">lib/tactile/app_shell.dart</div>
-                <CodeView code={code} />
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-black/40">{outFile}</span>
+                  <div className="flex rounded-lg bg-black/[.04] p-0.5 text-[11.5px] font-semibold" role="radiogroup" aria-label="프레임워크">
+                    {([
+                      ["flutter", "Flutter"],
+                      ["react-native", "React Native"],
+                    ] as const).map(([k, label]) => (
+                      <button key={k} role="radio" aria-checked={fw === k} onClick={() => setFw(k)} className={`rounded-md px-2 py-1 ${fw === k ? "bg-white shadow-sm" : "text-black/45"}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {rn && (
+                  <p className="mb-2 rounded-lg bg-black/[.03] px-3 py-2 text-[11.5px] leading-relaxed text-black/55">
+                    Expo SDK 52+ · 같은 폴더의 Tactile 템플릿 5개만 씁니다. <code className="font-mono">npx expo install {RN_SHELL_DEPENDENCIES.join(" ")}</code>
+                  </p>
+                )}
+                <CodeView code={code} lang={rn ? "tsx" : "dart"} />
               </div>
             )}
           </div>
@@ -387,8 +416,8 @@ ${specJson}
               <button onClick={() => download("app-spec.json", specJson)} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13px] font-semibold hover:bg-black/[.02]">
                 app-spec.json 받기
               </button>
-              <button onClick={() => download("app_shell.dart", code, "text/plain")} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13px] font-semibold hover:bg-black/[.02]">
-                app_shell.dart 받기
+              <button onClick={() => download(shellFile, code, "text/plain")} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13px] font-semibold hover:bg-black/[.02]">
+                {shellFile} 받기
               </button>
             </div>
             <button onClick={() => copy("ai", aiPrompt)} className="w-full rounded-xl py-2.5 text-[13.5px] font-semibold text-white" style={{ background: "var(--brand)" }}>

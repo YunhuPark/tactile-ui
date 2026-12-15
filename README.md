@@ -15,9 +15,9 @@ AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한
 | 경로 | 내용 |
 | :--- | :--- |
 | `packages/skills/MOBILE_ANTI_SLOP.md` | 에이전트가 항상 지키는 5대 규칙 + SDK 버전 가드레일 |
-| `packages/skills/commands/` | `/tactile-audit`, `/tactile-polish`, `/tactile-flow` 스킬 |
+| `packages/skills/commands/` | `/tactile-audit`, `/tactile-polish`, `/tactile-flow`, `/tactile-scaffold` 스킬 |
 | `packages/skills/templates/flutter/` | 모션 24종 + 스타터 키트 8종(Fintech & Wallet · Security & Onboarding · Social & Discovery · Delivery & Live Status · Local Commerce & Market · Health & Habit Tracker · Media & Editorial Reader · AI Assistant Workspace) (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
-| `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native(Expo) 템플릿 24종 전부와 RN용 규칙·`/tactile-audit`·`/tactile-polish`. 10종은 `expo-haptics`만, 스크롤·제스처·화면 전환이 UI 스레드에서 돌아야 하는 템플릿(Collapsing Header · Hero Card · Pinch Zoom 등)은 Expo 기본 포함인 Reanimated·Gesture Handler까지 사용 (Expo SDK 54 버전으로 `tsc --strict`·Jest 검증) |
+| `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native(Expo) 템플릿 24종 전부와 RN용 규칙·`/tactile-audit`·`/tactile-polish`·`/tactile-flow`·`/tactile-scaffold`. 10종은 `expo-haptics`만, 스크롤·제스처·화면 전환이 UI 스레드에서 돌아야 하는 템플릿(Collapsing Header · Hero Card · Pinch Zoom 등)은 Expo 기본 포함인 Reanimated·Gesture Handler까지 사용 (Expo SDK 54 버전으로 `tsc --strict`·Jest 검증) |
 | `registry.json` / `registry.schema.json` | 모션 메타데이터와 기여 규격 (`motionId · category · physics · hapticPattern · codePath`) |
 | `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) |
 
@@ -43,7 +43,7 @@ Flutter 또는 React Native 프로젝트 루트에서 실행합니다. `pubspec.
 |---|---|
 | `init` | `.tactile/`에 헌법·명령·템플릿을 넣고, 감지한 에이전트(Claude Code / Cursor / Codex)에 스킬을 연결 |
 | `add <id...>` | 모션·키트를 복사 — Flutter `lib/tactile/`, React Native `components/tactile/` (예: `add fintech-wallet`, `add slide-to-act`) |
-| `scaffold --spec app-spec.json` | AI Director 스펙으로 `lib/tactile/app_shell.dart`와 필요한 모션을 생성 (Flutter 전용) |
+| `scaffold --spec app-spec.json` | AI Director 스펙으로 App Shell과 필요한 모션을 생성 (Flutter `lib/tactile/app_shell.dart` · React Native `components/tactile/AppShell.tsx`) |
 | `list` | 쓸 수 있는 모션·키트 목록 (`RN` 표시 = React Native 템플릿 있음) |
 
 `pubspec.yaml`에 `material_ui`가 없으면(Flutter 3.24–3.46) import를 `package:flutter/material.dart`로 자동으로 바꿉니다. `--dry-run`으로 미리 볼 수 있습니다.
@@ -53,7 +53,7 @@ Flutter 또는 React Native 프로젝트 루트에서 실행합니다. `pubspec.
 아이디어·PRD 마크다운·Google Stitch HTML을 넣으면 UX 페르소나(Crisp / Bouncy / Fluid)를 진단하고, 탭 구성과 모션이 들어간 앱 뼈대를 폰 프리뷰로 보여 줍니다.
 
 - 엔진: 키 없이 쓰는 로컬 규칙(기본) 또는 BYOK Gemini / OpenAI. 키는 브라우저 localStorage에만 두고 각 사 API로 직접 보냅니다.
-- LLM은 `app-spec.json`만 만들고, Dart 코드는 CLI와 같은 생성기(`packages/cli/src/scaffold.ts`)가 결정적으로 씁니다. 그래서 생성 코드는 항상 `flutter analyze`를 통과합니다.
+- LLM은 `app-spec.json`만 만들고, Flutter(Dart)·React Native(TSX) 코드는 CLI와 같은 생성기(`packages/cli/src/scaffold.ts`)가 결정적으로 씁니다. 그래서 생성 코드는 항상 `flutter analyze`·`tsc --strict`를 통과합니다(CI 하네스에서 렌더 테스트까지 검사).
 - 받은 스펙은 `npx tactile-ui scaffold --spec app-spec.json` 또는 에이전트의 `/tactile-scaffold`로 프로젝트에 넣습니다.
 
 ## 테스트

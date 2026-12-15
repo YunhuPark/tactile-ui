@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dartStr, generateAppShell, normalizeSpec } from "../dist/scaffold.js";
+import { dartStr, generateAppShell, generateRNAppShell, jsStr, normalizeSpec } from "../dist/scaffold.js";
 
 test("dartStr 는 $ ' \\ 개행을 이스케이프한다 (코드 주입 방지)", () => {
   assert.equal(dartStr("a$b"), "'a\\$b'");
@@ -50,4 +50,23 @@ test("페르소나 스프링과 브랜드 컬러가 코드에 반영된다", () 
   const code = generateAppShell(normalizeSpec({ persona: "bouncy", brandColor: "#12ab34", tabs: [{}, {}] }));
   assert.match(code, /stiffness: 400, damping: 18/);
   assert.match(code, /Color\(0xFF12AB34\)/);
+});
+
+test("jsStr 는 따옴표·역슬래시·개행·줄 구분자를 이스케이프한다 (코드 주입 방지)", () => {
+  assert.equal(jsStr('a"b'), '"a\\"b"');
+  assert.equal(jsStr("x\ny"), '"x\\ny"');
+  assert.equal(jsStr("a\u2028b"), '"a\\u2028b"');
+  assert.equal(jsStr("${evil()}"), '"${evil()}"', "템플릿 리터럴이 아니라 그대로 안전");
+});
+
+test("RN: 쓰지 않는 템플릿은 import 하지 않고, 사용자 문자열은 JSX 표현식으로만 들어간다", () => {
+  const feed = generateRNAppShell(normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile" }] }));
+  assert.doesNotMatch(feed, /RollingCounter|SlideToAct|SnappingSheet|Modal, /);
+  const full = generateRNAppShell(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "action" }] }));
+  assert.match(full, /from "\.\/RollingCounter"/);
+  assert.match(full, /from "\.\/SnappingSheet"/);
+  const evil = generateRNAppShell(normalizeSpec({ appName: "x</Text>{alert(1)}", tabs: [{ kind: "feed", title: '"}<b/>{"', items: ["</View>"] }, {}] }));
+  assert.match(evil, /title=\{"\\"\}<b\/>\{\\""\}/);
+  assert.match(evil, /title: "<\/View>"/, "항목은 데이터 배열의 문자열 리터럴로만 들어간다");
+  assert.match(evil, /const APP_NAME = "x<\/Text>\{alert\(1\)\}";/);
 });

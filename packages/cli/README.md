@@ -17,7 +17,7 @@ Flutter 또는 React Native 프로젝트 루트에서 실행하세요. 프로젝
 |---|---|
 | `init` | `.tactile/`에 규칙·명령·템플릿을 넣고, 감지한 에이전트에 스킬을 연결 |
 | `add <id...>` | 모션·키트를 복사 — Flutter `lib/tactile/`, React Native `components/tactile/` |
-| `scaffold --spec app-spec.json` | AI App Director 스펙으로 `lib/tactile/app_shell.dart`와 필요한 모션 생성 (Flutter 전용) |
+| `scaffold --spec app-spec.json` | AI App Director 스펙으로 App Shell과 필요한 모션 생성 (Flutter `lib/tactile/app_shell.dart` · React Native `components/tactile/AppShell.tsx`) |
 | `list` | 쓸 수 있는 모션·키트 목록 |
 
 공통 옵션: `--dry-run`(미리 보기), `--cwd <dir>`, `init -y`(질문 없이 감지 결과로 설치), `init -a claude,cursor,codex`.
@@ -31,12 +31,13 @@ Flutter 3.47+는 `material_ui`를 씁니다. `pubspec.yaml`에 `material_ui`가 
 
 ## React Native (Expo)
 
-`package.json`에 `react-native`가 있으면 RN용 규칙·`/tactile-audit`·`/tactile-polish`와 아래 템플릿을 설치합니다.
+`package.json`에 `react-native`가 있으면 RN용 규칙·`/tactile-audit`·`/tactile-polish`·`/tactile-flow`·`/tactile-scaffold`와 아래 템플릿을 설치합니다.
 대부분의 템플릿은 RN 기본 `Animated`·`PanResponder`와 `expo-haptics`만 씁니다(RN 0.76+ · Expo SDK 52+). 스크롤·제스처·화면 전환을 UI 스레드에서 처리해야 하는 템플릿은 Expo 기본 포함인 `react-native-reanimated`·`react-native-gesture-handler`도 씁니다. `add`가 프로젝트에 없는 패키지만 골라 설치 명령을 알려 줍니다.
 
 ```bash
 npx expo install expo-haptics
 npx tactile-ui add slide-to-act rolling-counter   # → components/tactile/
+npx tactile-ui scaffold --spec app-spec.json      # → components/tactile/AppShell.tsx (탭바 + 2–4개 화면)
 ```
 
 모든 모션(24종)에 RN 템플릿이 있습니다: `spring-toggle` · `rolling-counter` · `slide-to-act` · `snapping-sheet` · `morphing-action-button` · `swipe-action-row` · `haptic-slider` · `skeleton-shimmer` · `tactile-keypad` · `confetti-burst`, 그리고 Reanimated를 쓰는 `collapsing-sliver-header` · `sticky-tab-sync` · `pinch-zoom` · `swipe-card-deck` · `hero-card` · `container-transform` · `floating-pill` · `magnetic-fab` · `parallax-card` · `rubber-band-refresh` · `scrubbing-chart` · `scrollytelling-bento` · `stacked-card-modal`, 그리고 expo-haptics만 쓰는 `context-menu`. 스타터 키트 8종도 모두 RN 화면이 있습니다(`add <kitId>` 가 구성 템플릿까지 함께 복사).
