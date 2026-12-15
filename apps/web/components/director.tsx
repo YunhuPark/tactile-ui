@@ -15,6 +15,7 @@ import { diagnoseLocally } from "@/lib/director/heuristic";
 import { PROVIDERS, generateSpec, keyStore, listModels, type Provider } from "@/lib/director/llm";
 import { SAMPLE_IDEA, SAMPLE_PRD, SAMPLE_STITCH_HTML } from "@/lib/director/samples";
 import { looksLikeHtml, parseStitchHtml, summaryToPrompt, type StitchSummary } from "@/lib/director/stitch";
+import { IMAGE_ACCEPT, SCREENSHOT_BRIEF, isImageFile, readScreenshot, type ScreenshotInput } from "@/lib/director/image";
 import { PhysicsProvider, usePhysics } from "@/lib/physics";
 import { CodeView } from "@/components/code-view";
 import { ScaledPhone } from "@/components/scaled-phone";
@@ -31,7 +32,7 @@ export default function Director() {
   );
 }
 
-type Result = { spec: AppSpec; source: Provider; model?: string; stitch?: StitchSummary };
+type Result = { spec: AppSpec; source: Provider; model?: string; stitch?: StitchSummary; shot?: { name: string; colors: string[] } };
 
 const MOTIONS_BY_KIND: Record<string, string[]> = {
   dashboard: ["SliverHeader", "RollingNum", "SnapSheet", "SlideToPay", "HeroCard"],
@@ -51,6 +52,8 @@ function Inner({ initial }: { initial: AppSpec }) {
   const { p, set } = usePhysics();
   const [text, setText] = useState(SAMPLE_IDEA);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [shot, setShot] = useState<ScreenshotInput | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [provider, setProvider] = useState<Provider>("local");
   const [key, setKey] = useState("");
   const [model, setModel] = useState("");
@@ -104,11 +107,36 @@ function Inner({ initial }: { initial: AppSpec }) {
     }
   }
 
+  async function addImage(file: File | undefined | null) {
+    if (!file) return;
+    setError(null);
+    try {
+      setShot(await readScreenshot(file));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function diagnose() {
     setError(null);
     const stitch = isHtml ? parseStitchHtml(text) : undefined;
+    const shotInfo = shot ? { name: shot.name, colors: shot.colors } : undefined;
     if (provider === "local") {
-      apply({ spec: diagnoseLocally(isHtml ? "" : text, stitch).spec, source: "local", stitch });
+      const spec = diagnoseLocally(isHtml ? "" : text, stitch).spec;
+      // 키 없는 로컬 진단은 이미지에서 브랜드 색만 읽는다(구조는 텍스트·기본 탭). 화면 구성까지 읽으려면 BYOK 비전 모델.
+      const fromShot = !stitch && shot?.colors[0];
+      apply({
+        spec: fromShot
+          ? normalizeSpec({
+              ...spec,
+              brandColor: fromShot,
+              personaReason: `${spec.personaReason} 브랜드 색은 스크린샷의 주요 색(${fromShot})에서 가져왔습니다. 탭·문구까지 화면에서 읽으려면 Gemini·OpenAI 엔진을 쓰세요.`,
+            })
+          : spec,
+        source: "local",
+        stitch,
+        shot: shotInfo,
+      });
       return;
     }
     if (!key.trim() || !model) {
@@ -117,9 +145,9 @@ function Inner({ initial }: { initial: AppSpec }) {
     }
     setBusy("run");
     try {
-      const brief = stitch ? summaryToPrompt(stitch) : text.slice(0, 12000);
-      const raw = await generateSpec(provider, key.trim(), model, brief);
-      apply({ spec: normalizeSpec(raw), source: provider, model, stitch });
+      const brief = shot ? SCREENSHOT_BRIEF(stitch ? summaryToPrompt(stitch) : text) : stitch ? summaryToPrompt(stitch) : text.slice(0, 12000);
+      const raw = await generateSpec(provider, key.trim(), model, brief, shot?.dataUrl);
+      apply({ spec: normalizeSpec(raw), source: provider, model, stitch, shot: shotInfo });
     } catch (e) {
       setError(`AI 진단 실패: ${(e as Error).message}`);
     } finally {
@@ -154,11 +182,27 @@ ${specJson}
       <TopBar active="director" />
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[300px_minmax(0,1fr)_360px] xl:grid-cols-[340px_minmax(0,1fr)_400px]">
         {/* ───── 입력 ───── */}
-        <aside className="flex min-h-0 flex-col gap-4 border-b border-black/[.06] bg-white p-4 text-[13.5px] lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <aside
+          onDragOver={(e) => {
+            if ([...e.dataTransfer.items].some((i) => i.kind === "file")) {
+              e.preventDefault();
+              setDragging(true);
+            }
+          }}
+          onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+          onDrop={(e) => {
+            const f = [...e.dataTransfer.files].find(isImageFile);
+            if (!f) return;
+            e.preventDefault();
+            setDragging(false);
+            addImage(f);
+          }}
+          className={`relative flex min-h-0 flex-col gap-4 border-b border-black/[.06] bg-white p-4 text-[13.5px] lg:overflow-y-auto lg:border-b-0 lg:border-r ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-[var(--brand)]" : ""}`}
+        >
           <div>
             <h1 className="text-[17px] font-bold">AI App Director</h1>
             <p className="mt-1 text-[12.5px] leading-relaxed text-black/50">
-              기획서·아이디어 또는 Google Stitch HTML을 넣으면 UX 페르소나를 진단하고, 모션이 조립된 초기 앱 뼈대를 만듭니다.
+              기획서·아이디어, Google Stitch HTML 또는 Figma·앱 화면 스크린샷을 넣으면 UX 페르소나를 진단하고, 모션이 조립된 초기 앱 뼈대를 만듭니다.
             </p>
           </div>
 
@@ -173,9 +217,16 @@ ${specJson}
                 setText(e.target.value);
                 setFileName(null);
               }}
+              onPaste={(e) => {
+                const f = [...e.clipboardData.files].find(isImageFile);
+                if (f) {
+                  e.preventDefault();
+                  addImage(f);
+                }
+              }}
               spellCheck={false}
               className="h-56 w-full resize-none rounded-xl border border-black/10 p-3 font-mono text-[12px] leading-relaxed outline-none focus:border-[var(--brand)]"
-              placeholder="앱 아이디어 3줄, PRD 마크다운, 또는 Stitch에서 내보낸 HTML을 붙여넣으세요."
+              placeholder="앱 아이디어 3줄, PRD 마크다운, Stitch에서 내보낸 HTML을 붙여넣으세요. Figma 화면을 복사해 여기 붙여넣거나 이미지 파일을 끌어 놓아도 됩니다."
             />
             <div className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
               <label className="cursor-pointer rounded-lg border border-black/10 px-2.5 py-1.5 font-medium hover:bg-black/[.02]">
@@ -189,6 +240,18 @@ ${specJson}
                     if (!f) return;
                     setText(await f.text());
                     setFileName(f.name);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <label className="cursor-pointer rounded-lg border border-black/10 px-2.5 py-1.5 font-medium hover:bg-black/[.02]">
+                스크린샷 열기 (Figma·앱 화면)
+                <input
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  className="hidden"
+                  onChange={(e) => {
+                    addImage(e.target.files?.[0]);
                     e.target.value = "";
                   }}
                 />
@@ -211,6 +274,33 @@ ${specJson}
               ))}
             </div>
           </div>
+
+          {shot && (
+            <div className="flex gap-3 rounded-xl border border-black/[.08] p-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- 브라우저 안의 data URL 미리보기 */}
+              <img src={shot.dataUrl} alt="넣은 스크린샷" className="h-24 w-auto max-w-[96px] shrink-0 rounded-lg border border-black/[.06] object-contain" />
+              <div className="min-w-0 flex-1 text-[12px]">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="truncate font-semibold">{shot.name}</span>
+                  <button onClick={() => setShot(null)} aria-label="스크린샷 빼기" className="shrink-0 text-black/40 hover:text-black/70">
+                    ✕
+                  </button>
+                </div>
+                <div className="text-black/45">
+                  {shot.width}×{shot.height} · 브라우저 안에서만 처리
+                </div>
+                <div className="mt-1.5 flex gap-1" aria-label="이미지에서 찾은 색">
+                  {shot.colors.map((c) => (
+                    <span key={c} title={c} className="size-5 rounded-md border border-black/10" style={{ background: c }} />
+                  ))}
+                  {!shot.colors.length && <span className="text-black/40">뚜렷한 브랜드 색 없음</span>}
+                </div>
+                <p className="mt-1.5 leading-snug text-black/50">
+                  {provider === "local" ? "로컬 진단은 색만 읽습니다. 탭·문구까지 읽으려면 Gemini·OpenAI(비전 모델)를 고르세요." : "이미지와 위 텍스트를 함께 비전 모델로 보냅니다."}
+                </p>
+              </div>
+            </div>
+          )}
 
           <div>
             <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-black/40">진단 엔진</div>
@@ -285,7 +375,7 @@ ${specJson}
 
           <button
             onClick={diagnose}
-            disabled={busy !== null || !text.trim()}
+            disabled={busy !== null || (!text.trim() && !shot)}
             className="rounded-xl py-3 text-[14px] font-bold text-white disabled:opacity-50"
             style={{ background: "var(--brand)" }}
           >
@@ -371,6 +461,16 @@ ${specJson}
                     ))}
                   </div>
                 </div>
+                {result.shot && (
+                  <div>
+                    <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-black/40">스크린샷에서 읽은 것</div>
+                    <dl className="space-y-1 text-[12.5px]">
+                      <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">파일</dt><dd className="truncate">{result.shot.name}</dd></div>
+                      <div className="flex items-center gap-2"><dt className="w-16 shrink-0 text-black/45">색</dt><dd className="flex gap-1">{result.shot.colors.map((c) => <span key={c} title={c} className="size-4 rounded border border-black/10" style={{ background: c }} />)}</dd></div>
+                      <div className="flex gap-2"><dt className="w-16 shrink-0 text-black/45">구성</dt><dd>{result.source === "local" ? "색만 반영 (로컬)" : "탭·문구·색 (비전 모델)"}</dd></div>
+                    </dl>
+                  </div>
+                )}
                 {result.stitch && (
                   <div>
                     <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-black/40">Stitch 시안에서 읽은 것</div>

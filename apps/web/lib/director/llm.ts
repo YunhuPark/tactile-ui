@@ -1,6 +1,7 @@
 // BYOK: 사용자의 API 키로 브라우저에서 사업자 API 를 직접 호출한다.
 // 키는 localStorage 에만 있고, 이 앱의 서버로는 절대 보내지 않는다(서버 자체가 없다).
 import { ICON_NAMES, SCREEN_KINDS } from "@/lib/generated/scaffold";
+import { splitDataUrl } from "@/lib/director/image";
 
 export type Provider = "local" | "gemini" | "openai";
 
@@ -20,7 +21,7 @@ export const keyStore = {
   setModel: (p: Provider, v: string) => localStorage.setItem(MODEL_STORE(p), v),
 };
 
-export const SYSTEM_PROMPT = `You are Tactile's AI App Director. Read a product brief (PRD, idea, or a summary of a static Google Stitch HTML design) for a mobile app and return ONLY a JSON object describing its initial app shell. All user-facing strings must be in the same language as the brief (Korean if the brief is Korean).
+export const SYSTEM_PROMPT = `You are Tactile's AI App Director. Read a product brief (PRD, idea, a summary of a static Google Stitch HTML design, or a screenshot of a Figma / app design) for a mobile app and return ONLY a JSON object describing its initial app shell. All user-facing strings must be in the same language as the brief (Korean if the brief is Korean).
 
 Choose "persona":
 - "crisp"  = Crisp & Reliable: fintech, payments, productivity, B2B, security — trust and precision.
@@ -37,7 +38,7 @@ JSON shape (no extra keys, no markdown):
   "tagline": string (<=60 chars),
   "persona": "crisp" | "bouncy" | "fluid",
   "personaReason": string (one sentence: why this persona, citing the brief),
-  "brandColor": "#RRGGBB" (use the design's primary color if a Stitch summary gives one),
+  "brandColor": "#RRGGBB" (use the design's primary color if a Stitch summary or screenshot shows one),
   "tabs": [{
     "label": string (<=8 chars, bottom tab label),
     "icon": one of ${ICON_NAMES.map((i) => `"${i}"`).join(", ")},
@@ -97,7 +98,8 @@ export async function listModels(p: Provider, key: string): Promise<string[]> {
   return [];
 }
 
-export async function generateSpec(p: Provider, key: string, model: string, brief: string): Promise<unknown> {
+/** image: 스크린샷 data URL(JPEG). 비전을 지원하는 모델이어야 한다. */
+export async function generateSpec(p: Provider, key: string, model: string, brief: string, image?: string): Promise<unknown> {
   if (p === "gemini") {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -106,7 +108,15 @@ export async function generateSpec(p: Provider, key: string, model: string, brie
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: "user", parts: [{ text: brief }] }],
+          contents: [
+            {
+              role: "user",
+              parts: [
+                ...(image ? [{ inlineData: { mimeType: splitDataUrl(image).mime, data: splitDataUrl(image).base64 } }] : []),
+                { text: brief },
+              ],
+            },
+          ],
           generationConfig: { responseMimeType: "application/json", temperature: 0.4 },
         }),
       },
@@ -125,7 +135,9 @@ export async function generateSpec(p: Provider, key: string, model: string, brie
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: brief },
+          image
+            ? { role: "user", content: [{ type: "text", text: brief }, { type: "image_url", image_url: { url: image, detail: "high" } }] }
+            : { role: "user", content: brief },
         ],
       }),
     });
