@@ -680,9 +680,7 @@
         "pinch-zoom",
         "snapping-sheet"
       ],
-      "codePath": {
-        "flutter": "packages/skills/templates/flutter/local_market_kit.dart"
-      }
+      "codePath": { "flutter": "packages/skills/templates/flutter/local_market_kit.dart", "react-native": "packages/skills/templates/react-native/LocalMarketKit.tsx" }
     },
     {
       "kitId": "health-habit",
@@ -694,9 +692,7 @@
         "scrubbing-chart",
         "spring-toggle"
       ],
-      "codePath": {
-        "flutter": "packages/skills/templates/flutter/health_habit_kit.dart"
-      }
+      "codePath": { "flutter": "packages/skills/templates/flutter/health_habit_kit.dart", "react-native": "packages/skills/templates/react-native/HealthHabitKit.tsx" }
     },
     {
       "kitId": "media-reader",
@@ -708,9 +704,7 @@
         "container-transform",
         "haptic-slider"
       ],
-      "codePath": {
-        "flutter": "packages/skills/templates/flutter/media_reader_kit.dart"
-      }
+      "codePath": { "flutter": "packages/skills/templates/flutter/media_reader_kit.dart", "react-native": "packages/skills/templates/react-native/MediaReaderKit.tsx" }
     },
     {
       "kitId": "ai-assistant",
@@ -722,9 +716,7 @@
         "skeleton-shimmer",
         "context-menu"
       ],
-      "codePath": {
-        "flutter": "packages/skills/templates/flutter/ai_assistant_kit.dart"
-      }
+      "codePath": { "flutter": "packages/skills/templates/flutter/ai_assistant_kit.dart", "react-native": "packages/skills/templates/react-native/AiAssistantKit.tsx" }
     }
   ]
 }

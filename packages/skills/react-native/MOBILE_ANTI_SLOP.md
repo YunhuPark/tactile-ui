@@ -139,6 +139,6 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 | 스크롤로 넘기는 소개 | `ScrollytellingBento.tsx` — Reanimated |
 | 카드형 모달 | `StackedCardModal.tsx` (`StackedCardScope`·`useStackedCardModal`) — Reanimated + Gesture Handler |
 
-24개 모션 모두 RN 템플릿이 있다. 스타터 키트는 `fintech-wallet` · `secure-onboarding` · `social-discovery` · `delivery-status` 를 RN 화면으로도 받을 수 있다(`add <kitId>` 가 구성 템플릿까지 함께 복사). 나머지 키트는 구성 모션을 하나씩 받아 조립한다.
+24개 모션 모두 RN 템플릿이 있다. 스타터 키트 8종도 모두 RN 화면으로 받을 수 있다(`add <kitId>` 가 구성 템플릿까지 함께 복사): `fintech-wallet` · `secure-onboarding` · `social-discovery` · `delivery-status` · `local-market` · `health-habit` · `media-reader` · `ai-assistant`.
 
 RN 키트 화면 규칙: 내비게이션·안전 영역 라이브러리 없이 로컬 상태로 화면을 바꾸고(상세는 `HeroCard`·`ContainerTransform`, 시트는 `SnappingSheet`·`StackedCardModal`), 노치 높이는 `topInset` prop 으로 받는다. 키트 파일은 구성 모션 템플릿만 import 한다(검사가 확인). 직접 쓸 때도 위 규칙 1–5 를 지킨다.

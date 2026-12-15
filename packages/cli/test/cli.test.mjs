@@ -105,17 +105,22 @@ test("React Native 프로젝트는 자동 감지해 RN 규칙·커맨드·템플
   assert.match(read(dir, "AGENTS.md"), /components\/tactile\//);
 });
 
-test("RN add: components/tactile 로 복사하고, RN 템플릿이 없는 id 는 거부한다", () => {
+test("RN add: components/tactile 로 복사하고, 모르는 id 는 거부한다", () => {
   const dir = rnProject({ haptics: true });
   const r = run(dir, "add", "slide-to-act", "rolling-counter");
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(readdirSync(join(dir, "components/tactile")).sort(), ["RollingCounter.tsx", "SlideToAct.tsx"]);
   assert.doesNotMatch(r.stdout, /expo-haptics/, "이미 설치돼 있으면 안내하지 않는다");
 
-  // RN 키트 화면이 아직 없는 키트는 거부한다
-  const bad = run(dir, "add", "local-market");
+  const bad = run(dir, "add", "no-such-motion");
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /React Native 템플릿이 아직 없는 id: local-market/);
+  assert.match(bad.stderr, /알 수 없는 id: no-such-motion/);
+
+  // 8개 키트 모두 RN 화면이 있다
+  const market = run(dir, "add", "local-market");
+  assert.equal(market.status, 0, market.stderr);
+  for (const f of ["LocalMarketKit.tsx", "ParallaxCard.tsx", "SwipeActionRow.tsx", "PinchZoom.tsx", "SnappingSheet.tsx"])
+    assert.ok(existsSync(join(dir, "components/tactile", f)), f);
 
   // RN 키트: 키트 화면 + 구성 모션을 함께, 구성 모션의 의존성을 합쳐 안내
   const kit = run(dir, "add", "social-discovery");
@@ -164,5 +169,5 @@ test("list 는 레지스트리의 모션과 키트를 보여준다", () => {
   assert.match(r.stdout, /hero-card\s+RN /);
   assert.match(r.stdout, /rubber-band-refresh\s+RN /);
   assert.match(r.stdout, /fintech-wallet\s+RN /);
-  assert.doesNotMatch(r.stdout, /local-market\s+RN /, "RN 키트 화면이 아직 없음");
+  for (const k of ["local-market", "health-habit", "media-reader", "ai-assistant"]) assert.match(r.stdout, new RegExp(`${k}\\s+RN `));
 });
