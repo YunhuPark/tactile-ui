@@ -1,6 +1,7 @@
 import { marked } from "marked";
 import Link from "next/link";
 import { NPX } from "@/lib/catalog";
+import { TopBar } from "@/components/top-bar";
 import { ANTI_SLOP, COMMANDS, RN_COMMANDS } from "@/lib/generated/sources";
 
 export const metadata = { title: "CLI & Skills Docs — Tactile" };
@@ -25,31 +26,31 @@ export default function DocsPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#191F28]">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-6 border-b border-black/[.06] bg-white/90 px-5 backdrop-blur">
-        <Link href="/" className="flex items-center gap-2 text-[17px] font-extrabold tracking-tight">
-          <span className="grid size-7 place-items-center rounded-lg bg-[#191F28] text-[13px] text-white">T</span>
-          Tactile
-        </Link>
-        <span className="text-[14px] font-medium text-black/50">CLI & Skills Docs</span>
-      </header>
-      <div className="mx-auto grid max-w-6xl grid-cols-[220px_1fr] gap-10 px-6 py-10">
-        <nav className="sticky top-24 h-fit space-y-1 text-[14px]">
+      <div className="sticky top-0 z-10">
+        <TopBar active="docs" />
+      </div>
+      <div className="mx-auto max-w-6xl gap-10 px-4 py-6 md:grid md:grid-cols-[220px_minmax(0,1fr)] md:px-6 md:py-10">
+        <nav className="no-scrollbar mb-4 flex gap-1 overflow-x-auto text-[14px] md:sticky md:top-24 md:mb-0 md:block md:h-fit md:space-y-1">
           {sections.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="block rounded-lg px-3 py-1.5 font-mono text-[13px] hover:bg-black/[.04]">
+            <a key={s.id} href={`#${s.id}`} className="block shrink-0 whitespace-nowrap rounded-lg bg-white px-3 py-1.5 font-mono text-[13px] hover:bg-black/[.04] md:bg-transparent">
               {s.title}
             </a>
           ))}
         </nav>
         <main className="min-w-0 space-y-8">
+          <section className="rounded-2xl bg-[#FFF8E6] p-5 text-[14px] leading-relaxed text-[#8A5A00]">
+            이 페이지는 AI 코딩 도구(Claude Code·Cursor)에 Tactile 규칙을 설치하려는 개발자를 위한 문서예요. 코딩 없이 앱 화면을 만들려면{" "}
+            <Link href="/director" className="font-bold underline">AI로 만들기</Link>에서 시작하세요.
+          </section>
           <section className="rounded-2xl bg-[#191F28] p-6 text-white">
             <div className="text-[13px] text-white/50">프로젝트 루트에서 한 줄로 설치</div>
-            <code className="mt-2 block font-mono text-[15px]">$ {NPX}</code>
+            <code className="mt-2 block break-all font-mono text-[14px] md:text-[15px]">$ {NPX}</code>
             <p className="mt-3 text-[13px] leading-relaxed text-white/60">
               <code>.claude/skills/</code>, <code>.cursor/rules/</code>, <code>AGENTS.md</code> 에 아래 헌법과 슬래시 커맨드가 설치됩니다.
             </p>
           </section>
           {sections.map((s) => (
-            <section key={s.id} id={s.id} className="prose-tactile scroll-mt-20 rounded-2xl bg-white p-8" dangerouslySetInnerHTML={{ __html: marked.parse(s.md) as string }} />
+            <section key={s.id} id={s.id} className="prose-tactile scroll-mt-20 overflow-x-auto rounded-2xl bg-white p-5 md:p-8" dangerouslySetInnerHTML={{ __html: marked.parse(s.md) as string }} />
           ))}
         </main>
       </div>

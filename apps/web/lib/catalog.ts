@@ -54,7 +54,7 @@ export const ITEMS: CatalogItem[] = [
     kind: "kit",
     name: "Fintech & Wallet Kit",
     short: "핀테크 정산",
-    desc: "축소형 Sliver 잔액 헤더 + Rolling Counter + 최근 내역 Hero 카드 + Slide to Act 송금 시트. 토스형 금융 앱의 첫 화면을 그대로 조립했다.",
+    desc: "축소형 Sliver 잔액 헤더 + Rolling Counter + 최근 내역 Hero 카드 + Slide to Act 송금 시트. 간편 송금 앱의 첫 화면을 그대로 조립했다.",
     file: "fintech_wallet_kit.dart",
     widget: "FintechWalletApp",
     haptics: [

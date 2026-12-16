@@ -5,7 +5,7 @@ import { SlideToAct } from "./tactile/SlideToAct";
 export default function App() {
   return (
     <View style={s.page}>
-      <Text style={s.title}>김토스님에게{"\n"}50,000원 보낼게요</Text>
+      <Text style={s.title}>김하늘님에게{"\n"}50,000원 보낼게요</Text>
       <SlideToAct label="밀어서 송금하기" doneLabel="송금 완료" onComplete={() => new Promise<void>((r) => setTimeout(r, 1200))} />
     </View>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ITEMS, type ItemId } from "@/lib/catalog";
 import { IDEA_HANDOFF_KEY } from "@/lib/handoff";
+import { PLAIN } from "@/lib/plain";
 import { PhysicsProvider } from "@/lib/physics";
 import { ScaledPhone } from "@/components/scaled-phone";
 import { SCREENS } from "@/components/screens";
@@ -14,17 +15,6 @@ import { TopBar } from "@/components/top-bar";
 
 const GITHUB = "https://github.com/YunhuPark/tactile-ui";
 
-// 코딩을 모르는 사람에게 예시 앱을 '무슨 앱인지'로 소개한다.
-const KIT_INTRO: Partial<Record<ItemId, { title: string; line: string; color: string }>> = {
-  "fintech-wallet": { title: "송금·잔액 앱", line: "잔액이 굴러가듯 바뀌고, 밀어서 송금해요.", color: "#3182F6" },
-  "secure-onboarding": { title: "회원가입·인증", line: "약관 동의부터 비밀번호 만들기까지 가입 흐름 전체.", color: "#4E5968" },
-  "social-discovery": { title: "소개·매칭 앱", line: "카드를 던져 좋아요, 서로 맞으면 축하 효과가 터져요.", color: "#F04452" },
-  "delivery-status": { title: "배달 현황", line: "주문하면 라이더가 지도 위를 움직이고 도착을 알려요.", color: "#00A661" },
-  "local-market": { title: "동네 중고거래", line: "상품을 밀어 찜하고, 사진을 두 손가락으로 확대해요.", color: "#FF7A1A" },
-  "health-habit": { title: "건강·습관 기록", line: "습관을 켤 때마다 완료 링이 차오르고, 다 채우면 축하.", color: "#12B886" },
-  "media-reader": { title: "음악 플레이어", line: "앨범을 누르면 그대로 커지고, 미니 플레이어가 떠올라요.", color: "#7C3AED" },
-  "ai-assistant": { title: "AI 채팅 비서", line: "기다리는 동안 답 모양의 자리가 빛나고, 길게 눌러 복사.", color: "#191F28" },
-};
 
 export function Landing() {
   const router = useRouter();
@@ -269,8 +259,7 @@ function Kits() {
         />
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {kits.map((k) => {
-            const intro = KIT_INTRO[k.id];
-            if (!intro) return null;
+            const intro = PLAIN[k.id];
             return (
               <Link key={k.id} href={`/explore?id=${k.id}`} className="group rounded-3xl border border-black/[.07] p-5 hover:border-black/20">
                 <span className="block h-1.5 w-10 rounded-full" style={{ background: intro.color }} />

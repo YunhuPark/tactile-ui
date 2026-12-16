@@ -37,12 +37,12 @@ import { AiKit, MediaKit } from "@/components/kits-media-ai";
 const BG = "#F2F4F6";
 
 const TXS: Tx[] = [
-  { id: 1, name: "스타벅스 역삼점", amount: -6500, date: "오늘 08:12", emoji: "☕" },
+  { id: 1, name: "모퉁이카페 역삼점", amount: -6500, date: "오늘 08:12", emoji: "☕" },
   { id: 2, name: "월급", amount: 3200000, date: "12월 10일", emoji: "💰" },
-  { id: 3, name: "쿠팡", amount: -42800, date: "12월 9일", emoji: "📦" },
-  { id: 4, name: "김토스", amount: -30000, date: "12월 8일", emoji: "🙂" },
-  { id: 5, name: "GS25", amount: -3200, date: "12월 8일", emoji: "🏪" },
-  { id: 6, name: "넷플릭스", amount: -17000, date: "12월 7일", emoji: "🎬" },
+  { id: 3, name: "한빛마트", amount: -42800, date: "12월 9일", emoji: "📦" },
+  { id: 4, name: "김하늘", amount: -30000, date: "12월 8일", emoji: "🙂" },
+  { id: 5, name: "골목편의점", amount: -3200, date: "12월 8일", emoji: "🏪" },
+  { id: 6, name: "무비플러스", amount: -17000, date: "12월 7일", emoji: "🎬" },
 ];
 
 export function Press({ children, onClick, primary }: { children: React.ReactNode; onClick: () => void; primary?: boolean }) {
@@ -152,7 +152,7 @@ function FintechKit() {
           onClose={() => setSending(false)}
           onSent={(amount) => {
             setBalance((b) => b - amount);
-            setTxs((t) => [{ id: Date.now(), name: "김토스", amount: -amount, date: "방금", emoji: "🙂" }, ...t]);
+            setTxs((t) => [{ id: Date.now(), name: "김하늘", amount: -amount, date: "방금", emoji: "🙂" }, ...t]);
           }}
         />
       )}
@@ -168,7 +168,7 @@ function SendSheet({ onClose, onSent }: { onClose: () => void; onSent: (amount: 
     <XRay label="SnappingSheet" className="absolute inset-0 z-40">
       <SnappingSheet ref={sheet} modal detents={[0.55, 0.9]} onDismiss={onClose}>
         <div className="flex flex-col px-5 pt-1">
-          <div className="text-[15px] text-black/50">김토스님에게</div>
+          <div className="text-[15px] text-black/50">김하늘님에게</div>
           <RollingCounter value={amount} suffix="원" className="mt-1 text-[34px] font-extrabold tracking-tight" />
           <div className="mt-4 flex gap-2">
             {[10000, 50000, 100000].map((s) => (
@@ -365,9 +365,9 @@ function HeroDemo() {
 /* ───────────── Phase 3 · 묶음 1 ───────────── */
 
 const NOTICES = [
-  { id: 1, from: "토스뱅크", text: "12월 이자 1,284원이 들어왔어요", time: "방금", emoji: "🏦" },
-  { id: 2, from: "쿠팡", text: "주문하신 상품이 배송을 시작했어요", time: "10분 전", emoji: "📦" },
-  { id: 3, from: "김토스", text: "점심값 12,000원 보냈어요", time: "1시간 전", emoji: "🙂" },
+  { id: 1, from: "하늘뱅크", text: "12월 이자 1,284원이 들어왔어요", time: "방금", emoji: "🏦" },
+  { id: 2, from: "한빛마트", text: "주문하신 상품이 배송을 시작했어요", time: "10분 전", emoji: "📦" },
+  { id: 3, from: "김하늘", text: "점심값 12,000원 보냈어요", time: "1시간 전", emoji: "🙂" },
   { id: 4, from: "카드", text: "이번 달 카드값이 확정됐어요", time: "어제", emoji: "💳" },
   { id: 5, from: "보안", text: "새 기기에서 로그인했어요", time: "어제", emoji: "🔐" },
 ];
@@ -846,7 +846,7 @@ function MenuDemo() {
     <ScreenRoot>
       <div style={{ background: BG }}>
         <StatusBar />
-        <div className="border-b border-black/5 pb-3 text-center text-[17px] font-bold">김토스</div>
+        <div className="border-b border-black/5 pb-3 text-center text-[17px] font-bold">김하늘</div>
       </div>
       <div className="flex flex-1 flex-col justify-end gap-2 px-4 pb-12" style={{ background: BG }}>
         <XRay label="TactileContextMenu" className="flex flex-col gap-2">
@@ -1287,7 +1287,7 @@ function ParallaxDemo() {
 
 function ModalDemo() {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("김토스");
+  const [name, setName] = useState("김하늘");
   const [draft, setDraft] = useState(name);
   return (
     <ScreenRoot>

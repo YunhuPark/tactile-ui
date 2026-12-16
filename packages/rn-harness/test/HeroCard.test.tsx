@@ -13,7 +13,7 @@ function setup() {
   const onClose = jest.fn();
   render(
     <HeroCard
-      accessibilityLabel="스타벅스 4,500원"
+      accessibilityLabel="모퉁이카페 4,500원"
       onOpen={onOpen}
       onClose={onClose}
       renderDetail={({ close }) => (
@@ -22,10 +22,10 @@ function setup() {
         </Pressable>
       )}
     >
-      <Text>스타벅스</Text>
+      <Text>모퉁이카페</Text>
     </HeroCard>,
   );
-  const card = screen.getByRole("button", { name: "스타벅스 4,500원" });
+  const card = screen.getByRole("button", { name: "모퉁이카페 4,500원" });
   // RN 의 jest 설정은 View 를 measureInWindow 가 빈 jest.fn 인 가짜 클래스로 바꾼다.
   // 그 인스턴스를 찾아, 카드가 화면 (16, 200) 에 있다고 알려 준다.
   type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };

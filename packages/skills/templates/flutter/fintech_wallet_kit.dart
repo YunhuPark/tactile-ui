@@ -90,12 +90,12 @@ class _WalletHomeState extends State<_WalletHome> {
   int _balance = 1284500;
   bool _loading = true;
   final List<_Tx> _txs = [
-    const _Tx(1, '스타벅스 역삼점', -6500, '오늘', Icons.local_cafe_rounded),
+    const _Tx(1, '모퉁이카페 역삼점', -6500, '오늘', Icons.local_cafe_rounded),
     const _Tx(2, '월급', 3200000, '12월 10일', Icons.payments_rounded),
-    const _Tx(3, '쿠팡', -42800, '12월 9일', Icons.shopping_bag_rounded),
-    const _Tx(4, '김토스', -30000, '12월 8일', Icons.person_rounded),
-    const _Tx(5, 'GS25', -3200, '12월 8일', Icons.storefront_rounded),
-    const _Tx(6, '넷플릭스', -17000, '12월 7일', Icons.movie_rounded),
+    const _Tx(3, '한빛마트', -42800, '12월 9일', Icons.shopping_bag_rounded),
+    const _Tx(4, '김하늘', -30000, '12월 8일', Icons.person_rounded),
+    const _Tx(5, '골목편의점', -3200, '12월 8일', Icons.storefront_rounded),
+    const _Tx(6, '무비플러스', -17000, '12월 7일', Icons.movie_rounded),
   ];
 
   @override
@@ -111,7 +111,7 @@ class _WalletHomeState extends State<_WalletHome> {
       return _SendSheet(onSent: (amount) {
         setState(() {
           _balance -= amount;
-          _txs.insert(0, _Tx(_txs.length + 10, '김토스', -amount, '방금', Icons.person_rounded));
+          _txs.insert(0, _Tx(_txs.length + 10, '김하늘', -amount, '방금', Icons.person_rounded));
         });
         Navigator.of(sheetContext).pop();
       });
@@ -338,7 +338,7 @@ class _SendSheetState extends State<_SendSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('김토스님에게', style: TextStyle(fontSize: 15, color: Colors.black54)),
+          const Text('김하늘님에게', style: TextStyle(fontSize: 15, color: Colors.black54)),
           const SizedBox(height: 4),
           RollingCounter(
             value: _amount,

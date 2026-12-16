@@ -9,7 +9,7 @@ const scroll = (y: number) => scrollTo(screen.UNSAFE_getByProps({ scrollEventThr
 describe("CollapsingHeader", () => {
   function setup() {
     render(
-      <CollapsingHeaderScrollView title="내 자산" subtitle="토스뱅크 통장">
+      <CollapsingHeaderScrollView title="내 자산" subtitle="하늘뱅크 통장">
         <Text>목록</Text>
       </CollapsingHeaderScrollView>,
     );

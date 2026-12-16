@@ -37,6 +37,14 @@ export function ScaledPhone({ children, quiet }: { children: ReactNode; quiet?: 
   );
 }
 
+// 진동 종류를 처음 보는 사람도 알아듣게. (코드 이름은 개발자용 설명에 있다)
+const HAPTIC_KO: Record<HapticType, string> = {
+  selectionClick: "진동 · 톡",
+  lightImpact: "진동 · 가볍게",
+  mediumImpact: "진동 · 보통",
+  heavyImpact: "진동 · 강하게",
+};
+
 /** 데스크톱에서는 진동 대신 어떤 햅틱이 울렸는지 보여준다. */
 function HapticToast() {
   const [events, setEvents] = useState<{ k: number; type: HapticType }[]>([]);
@@ -59,10 +67,10 @@ function HapticToast() {
             initial={{ opacity: 0, y: -6, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0 }}
-            className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 font-mono text-[12px] shadow-md"
+            className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[12px] font-semibold shadow-md"
           >
             <span className="size-2 rounded-full" style={{ background: HAPTIC_COLOR[e.type] }} />
-            HapticFeedback.{e.type}()
+            {HAPTIC_KO[e.type]}
           </motion.div>
         ))}
       </AnimatePresence>

@@ -117,10 +117,10 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
   }
   const persona = (Object.keys(scores) as Persona[]).reduce((a, b) => (scores[b] > scores[a] ? b : a), "crisp");
   const matched = hits[persona].slice(0, 4);
-  const label = PERSONA_PHYSICS[persona].label;
+  const feel = { crisp: "또렷하고 믿음직한 느낌", bouncy: "통통 튀는 경쾌한 느낌", fluid: "부드럽고 차분한 느낌" }[persona];
   const personaReason = matched.length
-    ? `'${matched.join("', '")}' 같은 단서가 가장 많아 ${label}로 진단했습니다.`
-    : `뚜렷한 도메인 단서가 없어 기본값인 ${label}로 진단했습니다. 기획서를 더 자세히 넣거나 AI 엔진을 쓰면 정확해집니다.`;
+    ? `'${matched.join("', '")}' 같은 말이 있어서 ${feel}으로 만들었어요.`
+    : `어떤 분야인지 알 수 있는 말이 적어 기본값인 ${feel}으로 만들었어요. 조금 더 자세히 적으면 더 잘 맞아요.`;
 
   // 앱 이름: Stitch 제목 → 마크다운 첫 제목 → 첫 줄
   const heading = text.match(/^#\s+(.+)$/m)?.[1];

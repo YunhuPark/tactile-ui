@@ -4,7 +4,7 @@
 // 규칙 5 — 로딩은 콘텐츠 모양의 Skeleton 으로.
 //
 // CustomScrollView(slivers: [
-//   const CollapsingSliverHeader(title: '내 자산', subtitle: '토스뱅크 통장'),
+//   const CollapsingSliverHeader(title: '내 자산', subtitle: '하늘뱅크 통장'),
 //   SliverList(...),
 // ])
 import 'dart:ui' show lerpDouble;

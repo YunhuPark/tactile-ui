@@ -24,12 +24,12 @@ const comma = (v: number) => Math.abs(v).toLocaleString("ko-KR");
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${comma(v)}원`;
 
 export const demoTransactions: Tx[] = [
-  { id: "1", name: "스타벅스 역삼점", amount: -6500, date: "오늘", emoji: "☕" },
+  { id: "1", name: "모퉁이카페 역삼점", amount: -6500, date: "오늘", emoji: "☕" },
   { id: "2", name: "월급", amount: 3200000, date: "12월 10일", emoji: "💰" },
-  { id: "3", name: "쿠팡", amount: -42800, date: "12월 9일", emoji: "🛍️" },
-  { id: "4", name: "김토스", amount: -30000, date: "12월 8일", emoji: "🙂" },
-  { id: "5", name: "GS25", amount: -3200, date: "12월 8일", emoji: "🏪" },
-  { id: "6", name: "넷플릭스", amount: -17000, date: "12월 7일", emoji: "🎬" },
+  { id: "3", name: "한빛마트", amount: -42800, date: "12월 9일", emoji: "🛍️" },
+  { id: "4", name: "김하늘", amount: -30000, date: "12월 8일", emoji: "🙂" },
+  { id: "5", name: "골목편의점", amount: -3200, date: "12월 8일", emoji: "🏪" },
+  { id: "6", name: "무비플러스", amount: -17000, date: "12월 7일", emoji: "🎬" },
 ];
 
 /** 데모 앱: 홈 · 혜택 · 전체 탭. 탭을 바꿀 때 selectionClick. */
@@ -56,7 +56,7 @@ export function FintechWalletApp({ topInset = 0 }: { topInset?: number }) {
             onSend={async (amount) => {
               await new Promise((r) => setTimeout(r, 500)); // 실제 앱: await api.send(amount)
               setBalance((b) => b - amount);
-              setTxs((list) => [{ id: `sent-${Date.now()}`, name: "김토스", amount: -amount, date: "방금", emoji: "🙂" }, ...list]);
+              setTxs((list) => [{ id: `sent-${Date.now()}`, name: "김하늘", amount: -amount, date: "방금", emoji: "🙂" }, ...list]);
             }}
           />
         ) : (
@@ -241,7 +241,7 @@ function SendSheet({ visible, onClose, onSend }: { visible: boolean; onClose: ()
     <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <SnappingSheet detents={[0.6, 0.9]} initialDetent={0} animateIn onDismiss={onClose}>
         <View style={styles.sheet}>
-          <Text style={styles.muted}>김토스님에게</Text>
+          <Text style={styles.muted}>김하늘님에게</Text>
           <RollingCounter value={amount} suffix="원" style={styles.sendAmount} />
           <View style={[styles.row, styles.chips]}>
             {[10000, 50000, 100000].map((step) => (

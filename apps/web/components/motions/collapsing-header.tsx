@@ -47,7 +47,7 @@ export function CollapsingScreen({
       </motion.header>
       <div
         ref={scroller}
-        className="no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain"
+        className="no-scrollbar absolute inset-0 overflow-y-auto"
         style={{ paddingTop: EXPANDED, background }}
       >
         {children}

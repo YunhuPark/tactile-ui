@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ITEMS, NPX, PERSONAS, RULES, byId, type ItemId } from "@/lib/catalog";
 import { FLUTTER_TEMPLATES, RN_DEPS, RN_FILES, RN_TEMPLATES } from "@/lib/generated/sources";
 import { snackUrl } from "@/lib/snack";
@@ -13,6 +13,8 @@ import { TopBar } from "@/components/top-bar";
 import { SCREENS } from "@/components/screens";
 import { SLOP } from "@/components/slop";
 import { CodeView } from "@/components/code-view";
+import { COPY_FAILED, copyText } from "@/lib/copy";
+import { PLAIN, plainName } from "@/lib/plain";
 
 export function Workspace() {
   return (
@@ -27,9 +29,10 @@ function useCopy() {
   return {
     copied,
     copy: async (key: string, text: string) => {
-      await navigator.clipboard.writeText(text);
+      const ok = await copyText(text);
+      if (!ok) key = `fail:${key}`;
       setCopied(key);
-      setTimeout(() => setCopied((c) => (c === key ? null : c)), 1400);
+      setTimeout(() => setCopied((c) => (c === key ? null : c)), ok ? 1400 : 5000);
     },
   };
 }
@@ -89,9 +92,9 @@ function Guide() {
   return (
     <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl bg-[#E8F3FF] px-4 py-3 text-[13px] leading-relaxed text-[#1B64DA]">
       <ol className="flex flex-1 flex-wrap gap-x-4 gap-y-1">
-        <li><b>①</b> 왼쪽에서 예시 앱이나 모션을 골라요</li>
-        <li><b>②</b> 가운데 폰을 마우스로 직접 눌러·끌어 봐요</li>
-        <li><b>③</b> 마음에 들면 오른쪽 아래 <b>[AI에게 복사]</b> → AI 코딩 도구에 붙여 넣기</li>
+        <li><b>①</b> <span className="lg:hidden">위 목록에서</span><span className="hidden lg:inline">왼쪽에서</span> 예시 앱이나 모션을 골라요</li>
+        <li><b>②</b> 폰 화면을 <span className="lg:hidden">손가락으로</span><span className="hidden lg:inline">마우스로</span> 직접 눌러·끌어 봐요</li>
+        <li><b>③</b> 마음에 들면 <span className="lg:hidden">맨 아래</span><span className="hidden lg:inline">오른쪽 아래</span> <b>[AI에게 복사]</b> → AI 코딩 도구에 붙여 넣기</li>
       </ol>
       <button
         onClick={() => {
@@ -111,50 +114,66 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
   const item = byId(id)!;
   const kits = ITEMS.filter((i) => i.kind === "kit");
   const motions = ITEMS.filter((i) => i.kind === "motion");
-  const composed = item.kind === "kit" ? item.composed : ITEMS.find((k) => k.composed?.includes(id))?.composed;
+  const composed = item.kind === "kit" ? item.composed : undefined;
+  const list = item.kind === "kit" ? kits : motions;
   return (
-    <aside className="max-h-72 overflow-y-auto border-b border-black/[.06] bg-white px-3 py-4 text-[14px] lg:max-h-none lg:border-b-0 lg:border-r">
-      <Section title="예시 앱 · 8">
-        {kits.map((k) => (
-          <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot>
-            {k.short}
+    <aside className="border-b border-black/[.06] bg-white px-3 py-3 text-[14px] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-4">
+      <div className="mb-3 flex rounded-xl bg-black/[.05] p-1 text-[13px] font-semibold" role="tablist" aria-label="목록 고르기">
+        {([
+          ["kit", `예시 앱 ${kits.length}`, "fintech-wallet"],
+          ["motion", `모션 ${motions.length}`, "rolling-counter"],
+        ] as const).map(([k, label, first]) => (
+          <button
+            key={k}
+            role="tab"
+            aria-selected={item.kind === k}
+            onClick={() => item.kind !== k && setId(first)}
+            className={`flex-1 rounded-lg py-1.5 ${item.kind === k ? "bg-white shadow-sm" : "text-black/45"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <Section>
+        {list.map((k) => (
+          <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot={k.kind === "kit"}>
+            {plainName(k.id)}
           </NavItem>
         ))}
       </Section>
       {composed && (
-        <Section title="이 앱에 들어간 모션">
-          {composed.map((m) => (
-            <NavItem key={m} active={id === m} onClick={() => setId(m)}>
-              <span className="font-mono text-[12.5px]">{byId(m)!.short}</span>
-            </NavItem>
-          ))}
-        </Section>
+        <div className="mt-4 hidden lg:block">
+          <div className="mb-1.5 px-2.5 text-[12px] font-semibold text-black/40">이 앱에 들어간 모션</div>
+          <Section>
+            {composed.map((m) => (
+              <NavItem key={m} active={false} onClick={() => setId(m)}>
+                <span className="text-[13px] text-black/60">{plainName(m)}</span>
+              </NavItem>
+            ))}
+          </Section>
+        </div>
       )}
-      <Section title={`모션 모음 · ${motions.length}`}>
-        {motions.map((m) => (
-          <NavItem key={m.id} active={id === m.id} onClick={() => setId(m.id)}>
-            {m.name}
-          </NavItem>
-        ))}
-      </Section>
     </aside>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mb-5">
-      <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-black/40">{title}</div>
-      <div className="space-y-0.5">{children}</div>
-    </div>
-  );
+function Section({ children }: { children: React.ReactNode }) {
+  return <div className="no-scrollbar flex gap-1.5 overflow-x-auto lg:block lg:space-y-0.5">{children}</div>;
 }
 
 function NavItem({ active, onClick, dot, children }: { active: boolean; onClick: () => void; dot?: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  // 휴대폰의 가로 목록에서 고른 항목이 화면 밖에 있지 않게. 목록만 옆으로 움직이고 페이지는 그대로 둔다.
+  useEffect(() => {
+    const el = ref.current;
+    const row = el?.parentElement;
+    if (active && el && row) row.scrollLeft = el.offsetLeft - row.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+  }, [active]);
   return (
     <button
+      ref={ref}
       onClick={onClick}
-      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left ${active ? "bg-[color-mix(in_srgb,var(--brand)_10%,white)] font-semibold text-[var(--brand)]" : "hover:bg-black/[.03]"}`}
+      className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left lg:w-full ${active ? "bg-[color-mix(in_srgb,var(--brand)_10%,white)] font-semibold text-[var(--brand)]" : "hover:bg-black/[.03]"}`}
     >
       {dot && <span className="size-2 rounded-full" style={{ background: active ? "var(--brand)" : "rgba(0,0,0,.25)" }} />}
       {children}
@@ -177,7 +196,7 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
   return (
     <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
       <div className="flex w-full items-center justify-center gap-3 pt-4 text-[13px]">
-        <span className="font-semibold">{item.name}</span>
+        <span className="font-semibold">{plainName(item.id)}</span>
         <span className="text-black/20">|</span>
         <label className="flex items-center gap-2 text-black/55">
           브랜드 컬러
@@ -188,8 +207,8 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
       {slop && (
         <div className="mt-3 flex rounded-xl bg-black/[.05] p-1 text-[12.5px] font-semibold" role="radiogroup" aria-label="Before / After 비교">
           {([
-            [true, "Before · AI 슬롭"],
-            [false, "After · Tactile"],
+            [true, "그냥 만든 버전"],
+            [false, "Tactile 버전"],
           ] as const).map(([b, label]) => (
             <button
               key={label}
@@ -216,17 +235,17 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
           ))}
         </ul>
       ) : (
-        <p className="max-w-md px-6 pb-2 text-center text-[12.5px] text-black/45">
+        <p className="max-w-md px-6 pb-2 text-center text-[12.5px] text-black/45 lg:hidden">
           {item.try}
-          {slop && <span className="text-black/30"> · Before 를 눌러 흔한 AI 구현과 비교해 보세요.</span>}
+          {slop && <span className="text-black/30"> · [그냥 만든 버전]과 비교해 보세요.</span>}
         </p>
       )}
       <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[13px] font-medium shadow-sm">
-        <Toggle on={p.slow} onClick={() => set({ slow: !p.slow })}>0.2x 슬로우</Toggle>
-        <Toggle on={p.xray} onClick={() => set({ xray: !p.xray })}>X-Ray</Toggle>
+        <Toggle on={p.slow} onClick={() => set({ slow: !p.slow })}>천천히</Toggle>
+        <Toggle on={p.xray} onClick={() => set({ xray: !p.xray })}>구조 보기</Toggle>
         <Toggle on={false} onClick={onReplay}>↻ 다시 시작</Toggle>
         <div className="relative">
-          <Toggle on={qr} onClick={() => setQr(!qr)}>QR 실기기</Toggle>
+          <Toggle on={qr} onClick={() => setQr(!qr)}>📱 내 폰에서</Toggle>
           <AnimatePresence>{qr && <QrPopover id={id} name={item.name} />}</AnimatePresence>
         </div>
       </div>
@@ -345,9 +364,20 @@ ${code}
         {tab === "flow" ? (
           <div className="space-y-6 p-5 text-[13.5px]">
             <div>
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-black/40">{item.kind === "kit" ? "Starter Kit" : "Motion"}</div>
-              <h2 className="mt-1 text-[19px] font-bold">{item.name}</h2>
-              <p className="mt-2 leading-relaxed text-black/65">{item.desc}</p>
+              <div className="text-[12px] font-semibold text-black/40">{item.kind === "kit" ? "예시 앱" : "모션"}</div>
+              <h2 className="mt-1 text-[21px] font-bold">{plainName(item.id)}</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-black/65">{PLAIN[item.id].line}</p>
+            </div>
+            <div className="rounded-2xl bg-[#F2F4F6] p-4">
+              <div className="text-[13px] font-bold">이렇게 만져 보세요</div>
+              <p className="mt-1.5 leading-relaxed text-black/65">{item.try}</p>
+            </div>
+            <details className="rounded-2xl border border-black/[.07] px-4 py-3">
+            <summary className="cursor-pointer text-[13px] font-semibold text-black/55">개발자용 자세히</summary>
+            <div className="mt-4 space-y-6">
+            <div>
+              <div className="font-mono text-[12.5px] font-semibold">{item.name}</div>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-black/60">{item.desc}</p>
             </div>
             <div>
               <H>지키는 규칙</H>
@@ -380,6 +410,8 @@ ${code}
               )}
             </div>
             <Physics />
+            </div>
+            </details>
           </div>
         ) : (
           <div className="p-3">
@@ -418,20 +450,22 @@ ${code}
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-black/[.06] p-3">
-        <div className="flex gap-2">
-          <button onClick={() => copy("code", code)} className="flex-1 rounded-xl border border-black/10 py-2.5 text-[13.5px] font-semibold hover:bg-black/[.02]">
-            {copied === "code" ? "복사됨 ✓" : "코드만 복사"}
-          </button>
-          <button onClick={() => copy("ai", aiPrompt)} className="flex-1 rounded-xl py-2.5 text-[13.5px] font-semibold text-white" style={{ background: "var(--brand)" }}>
-            {copied === "ai" ? "복사됨 ✓ AI 도구에 붙여 넣으세요" : "AI에게 복사 ★"}
-          </button>
-        </div>
-        <p className="text-center text-[11.5px] leading-relaxed text-black/45">
-          [AI에게 복사]는 설명과 코드를 한 번에 담아요. Cursor·Claude Code 같은 AI 코딩 도구 대화창에 붙여 넣으면 됩니다.
-        </p>
-        <button onClick={() => copy("npx2", NPX)} className="w-full rounded-xl bg-black/[.04] py-2 font-mono text-[12px] text-black/65">
-          {copied === "npx2" ? "복사됨 ✓" : `$ ${NPX}`}
+        <button onClick={() => copy("ai", aiPrompt)} className="w-full rounded-xl bg-[#191F28] py-3 text-[14px] font-bold text-white hover:bg-black">
+          {copied === "ai" ? "복사됨 ✓ AI 도구에 붙여 넣으세요" : "AI에게 복사 ★"}
         </button>
+        <p role="status" className={`text-center text-[11.5px] leading-relaxed ${copied?.startsWith("fail:") ? "font-semibold text-[#D92D20]" : "text-black/45"}`}>
+          {copied?.startsWith("fail:") ? COPY_FAILED : "Cursor·Claude Code 같은 AI 코딩 도구 대화창에 붙여 넣으면 됩니다."}
+        </p>
+        {tab === "code" && (
+          <div className="flex gap-2">
+            <button onClick={() => copy("code", code)} className="shrink-0 rounded-xl border border-black/10 px-3 py-2 text-[12.5px] font-semibold hover:bg-black/[.02]">
+              {copied === "code" ? "복사됨 ✓" : "코드만 복사"}
+            </button>
+            <button onClick={() => copy("npx2", NPX)} title={NPX} className="min-w-0 flex-1 truncate rounded-xl bg-black/[.04] px-3 py-2 font-mono text-[11.5px] text-black/65">
+              {copied === "npx2" ? "복사됨 ✓" : `$ ${NPX}`}
+            </button>
+          </div>
+        )}
         {tab === "code" && (
           <p className="text-center text-[11px] text-black/40">
             stiffness {p.stiffness} · damping {p.damping} · {p.brand} 가 코드에 반영됨

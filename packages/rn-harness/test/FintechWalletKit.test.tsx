@@ -7,10 +7,10 @@ describe("FintechWalletKit", () => {
   it("처음엔 자리표시 로딩, 1.2초 뒤 잔액과 내역이 나타난다", async () => {
     render(<FintechWalletApp />);
     expect(screen.getByLabelText("잔액 불러오는 중")).toBeTruthy();
-    expect(screen.queryByText("스타벅스 역삼점")).toBeNull();
+    expect(screen.queryByText("모퉁이카페 역삼점")).toBeNull();
     await flush(1300);
     expect(screen.getByRole("text", { name: /1,284,500원/ })).toBeTruthy();
-    expect(screen.getByText("스타벅스 역삼점")).toBeTruthy();
+    expect(screen.getByText("모퉁이카페 역삼점")).toBeTruthy();
   });
 
   it("채우기는 lightImpact + 잔액 증가, 탭 전환은 selectionClick", async () => {
@@ -30,7 +30,7 @@ describe("FintechWalletKit", () => {
   it("내역 카드를 누르면 그 자리에서 상세로 펼쳐지고, 뒤로 누르면 돌아온다", async () => {
     render(<FintechWalletApp />);
     await flush(1300);
-    const card = screen.getByRole("button", { name: /^쿠팡, -42,800원/ });
+    const card = screen.getByRole("button", { name: /^한빛마트, -42,800원/ });
     stubWindowRect(card, 16, 400, 343, 72);
     fireEvent.press(card);
     await flush(600);
@@ -45,13 +45,13 @@ describe("FintechWalletKit", () => {
     await flush(1300);
     fireEvent.press(screen.getByRole("button", { name: "송금" }));
     await flush(600);
-    expect(screen.getByText("김토스님에게")).toBeTruthy();
+    expect(screen.getByText("김하늘님에게")).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "10,000원 더하기" }));
     expect(H.selectionAsync).toHaveBeenCalledTimes(1);
     fireEvent(screen.getByRole("button", { name: "밀어서 송금하기" }), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
     await flush(2500);
     expect(heavy()).toBe(1);
-    expect(screen.queryByText("김토스님에게")).toBeNull();
+    expect(screen.queryByText("김하늘님에게")).toBeNull();
     expect(screen.getByRole("text", { name: /1,244,500원/ })).toBeTruthy();
     expect(screen.getByText("방금")).toBeTruthy();
   });

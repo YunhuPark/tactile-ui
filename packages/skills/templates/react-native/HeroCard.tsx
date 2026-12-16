@@ -5,7 +5,7 @@
 // 실험 단계인 Reanimated sharedTransitionTag 대신, 카드 위치를 재서 오버레이로 확장하는 방식이라 내비게이션 라이브러리와 무관하다.
 // 앱 루트가 <GestureHandlerRootView style={{ flex: 1 }}> 로 감싸져 있어야 한다(expo-router 는 이미 감쌈).
 //
-// <HeroCard accessibilityLabel="스타벅스 결제 4,500원" renderDetail={({ close }) => <TxDetail tx={tx} onClose={close} />}>
+// <HeroCard accessibilityLabel="모퉁이카페 결제 4,500원" renderDetail={({ close }) => <TxDetail tx={tx} onClose={close} />}>
 //   <TxTile tx={tx} />
 // </HeroCard>
 import * as Haptics from "expo-haptics";

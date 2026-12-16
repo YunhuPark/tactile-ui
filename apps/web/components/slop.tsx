@@ -84,7 +84,7 @@ function Screen({ children, title, bg = BG }: { children: ReactNode; title?: str
   );
 }
 
-const ROWS = ["스타벅스 역삼점 -6,500원", "월급 +3,200,000원", "쿠팡 -42,800원", "김토스 -30,000원", "GS25 -3,200원", "넷플릭스 -17,000원"];
+const ROWS = ["모퉁이카페 역삼점 -6,500원", "월급 +3,200,000원", "한빛마트 -42,800원", "김하늘 -30,000원", "골목편의점 -3,200원", "무비플러스 -17,000원"];
 
 function List({ items = ROWS }: { items?: string[] }) {
   return (
@@ -667,7 +667,7 @@ function ModalSlop() {
   return (
     <Screen title="내 정보">
       <div className="m-4 rounded-lg bg-white p-5 text-[15px]">
-        <div className="text-[18px] font-bold">김토스</div>
+        <div className="text-[18px] font-bold">김하늘</div>
         <div className="mt-1 text-black/50">me@example.com</div>
       </div>
       <div className="mx-4 flex">
@@ -681,7 +681,7 @@ function ModalSlop() {
           </button>
         </div>
         <div className="space-y-3 p-4">
-          <input defaultValue="김토스" className="w-full rounded border border-black/20 px-3 py-2 text-[15px]" />
+          <input defaultValue="김하늘" className="w-full rounded border border-black/20 px-3 py-2 text-[15px]" />
           <input defaultValue="me@example.com" className="w-full rounded border border-black/20 px-3 py-2 text-[15px]" />
         </div>
       </div>

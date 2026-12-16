@@ -3,7 +3,7 @@
 // MOBILE_ANTI_SLOP T2 — 메인 화면의 고정 헤더 대신, 큰 타이틀이 스크롤에 따라 위로 밀려나며 상단 바 타이틀로 바뀐다.
 // 위로 당기면(오버스크롤) 큰 타이틀이 살짝 커진다('동작 줄이기'면 커지지 않음). 시각 전용이라 햅틱은 없다.
 //
-// <CollapsingHeaderScrollView title="내 자산" subtitle="토스뱅크 통장" topInset={insets.top}>
+// <CollapsingHeaderScrollView title="내 자산" subtitle="하늘뱅크 통장" topInset={insets.top}>
 //   <AccountList />
 // </CollapsingHeaderScrollView>
 import type { ReactNode } from "react";
