@@ -118,7 +118,13 @@ export function GooeySegmented({
 function GooeyLabel({ label, index, center, selected }: { label: string; index: number; center: MotionValue<number>; selected: boolean }) {
   // 인디케이터가 덮은 만큼만 흰 글자로 — 이동 중에도 읽힌다.
   // 선택 상태는 굵기로도 구분해 색만으로 알리지 않는다.
-  const color = useTransform(center, [index + 0.15, index + 0.5, index + 0.85], ["#4E5968", "#FFFFFF", "#4E5968"]);
+  // 스프링이 안착 근처에서 멈춰도 순백이 되도록, 중심 거리 0.1칸 이내
+  // 구간은 흰색으로 스냅한다(Flutter·RN 템플릿과 같은 기준).
+  const color = useTransform(
+    center,
+    [index + 0.15, index + 0.4, index + 0.6, index + 0.85],
+    ["#4E5968", "#FFFFFF", "#FFFFFF", "#4E5968"],
+  );
   return (
     <motion.span className="truncate text-[14px]" style={{ color, fontWeight: selected ? 700 : 600 }}>
       {label}
