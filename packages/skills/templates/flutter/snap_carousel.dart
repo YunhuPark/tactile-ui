@@ -5,7 +5,6 @@
 //
 // SnapCarousel(height: 180, itemCount: photos.length, itemBuilder: (context, i) => Image.network(photos[i], fit: BoxFit.cover))
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 class SnapCarousel extends StatefulWidget {
