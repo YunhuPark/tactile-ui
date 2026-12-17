@@ -22,11 +22,15 @@ export function FanCardStack<T extends FanCard>({
   selected,
   onSelect,
   renderCard,
+  cardWidth = CARD_W,
+  cardHeight = CARD_H,
 }: {
   items: T[];
   selected: number;
   onSelect: (next: number) => void;
   renderCard: (item: T) => ReactNode;
+  cardWidth?: number;
+  cardHeight?: number;
 }) {
   const spring = useSpring();
   const [expanded, setExpanded] = useState(false);
@@ -35,8 +39,8 @@ export function FanCardStack<T extends FanCard>({
   // 카드가 많아도 전체 각도는 상한을 넘지 않는다.
   const stepDeg = Math.min(14, MAX_SPREAD_DEG / Math.max(1, n - 1));
   const spreadX = Math.min(46, 190 / Math.max(1, n - 1));
-  const width = CARD_W + 140;
-  const height = CARD_H + 48;
+  const width = cardWidth + 140;
+  const height = cardHeight + 48;
 
   const expand = () => {
     if (expanded) return;
@@ -83,7 +87,7 @@ export function FanCardStack<T extends FanCard>({
           <motion.div
             key={items[i].id}
             className="absolute"
-            style={{ left: (width - CARD_W) / 2, bottom: 24, width: CARD_W, height: CARD_H, transformOrigin: "50% 100%" }}
+            style={{ left: (width - cardWidth) / 2, bottom: 24, width: cardWidth, height: cardHeight, transformOrigin: "50% 100%" }}
             initial={false}
             animate={
               expanded
