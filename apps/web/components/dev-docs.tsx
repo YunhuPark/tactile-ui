@@ -51,9 +51,9 @@ export function DevDocs() {
     <main className="mx-auto max-w-3xl px-5 py-10 md:py-14">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-[28px] font-extrabold tracking-tight">개발자용</h1>
-        <div className="flex rounded-xl bg-black/[.05] p-1 text-[13px] font-semibold" role="radiogroup" aria-label="프레임워크">
+        <div className="flex rounded-xl bg-black/[.05] p-1 text-[14px] font-semibold" role="radiogroup" aria-label="프레임워크">
           {(Object.keys(FW_LABEL) as Fw[]).map((k) => (
-            <button key={k} role="radio" aria-checked={fw === k} onClick={() => setFw(k)} className={`rounded-lg px-3.5 py-1.5 ${fw === k ? "bg-white shadow-sm" : "text-black/45"}`}>
+            <button key={k} role="radio" aria-checked={fw === k} onClick={() => setFw(k)} className={`h-10 rounded-lg px-3.5 ${fw === k ? "bg-white shadow-sm" : "text-black/60"}`}>
               {FW_LABEL[k]}
             </button>
           ))}
@@ -61,12 +61,14 @@ export function DevDocs() {
       </div>
 
       <div className="mt-6 flex items-center gap-3 rounded-2xl bg-[#191F28] py-3 pl-5 pr-3 text-white">
-        <code className="min-w-0 flex-1 break-words font-mono text-[14px] leading-relaxed">{install}</code>
-        <button onClick={copy} className="shrink-0 rounded-xl bg-white/10 px-3.5 py-2 text-[13px] font-semibold hover:bg-white/20">
+        <code className="min-w-0 flex-1 break-words font-mono text-[14px] leading-relaxed">
+          npx tactile-ui@latest init <span className="whitespace-nowrap">--framework {fw}</span>
+        </code>
+        <button onClick={copy} className="shrink-0 rounded-xl bg-white/10 h-10 px-3.5 text-[14px] font-semibold hover:bg-white/20">
           {copied === "ok" ? "복사됨 ✓" : "복사"}
         </button>
       </div>
-      <p role="status" className={`mt-2 text-[13px] ${copied === "fail" ? "font-semibold text-[#D92D20]" : "text-black/45"}`}>
+      <p role="status" className={`mt-2 text-[14px] ${copied === "fail" ? "font-semibold text-[#D92D20]" : "text-black/60"}`}>
         {copied === "fail" ? COPY_FAILED : `Claude Code · Cursor · Codex 지원 · ${NEEDS[fw]}`}
       </p>
 
@@ -88,7 +90,7 @@ export function DevDocs() {
         ))}
       </Block>
 
-      <p className="mt-10 flex gap-5 text-[14px] font-semibold text-black/55">
+      <p className="mt-10 flex gap-5 text-[14px] font-semibold text-black/60">
         <a href={REPO} target="_blank" rel="noopener noreferrer" className="hover:text-black">GitHub ↗</a>
         <a href="https://www.npmjs.com/package/tactile-ui" target="_blank" rel="noopener noreferrer" className="hover:text-black">npm ↗</a>
       </p>
@@ -102,7 +104,7 @@ function Block({ title, link, children }: { title: string; link?: { label: strin
       <div className="flex items-baseline justify-between">
         <h2 className="text-[17px] font-bold">{title}</h2>
         {link && (
-          <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-black/45 hover:text-black">
+          <a href={link.href} target="_blank" rel="noopener noreferrer" className="text-[14px] font-semibold text-black/60 hover:text-black">
             {link.label}
           </a>
         )}
@@ -123,7 +125,7 @@ function Row({ id, left, right, href, plain }: { id?: string; left: string; righ
       ) : (
         <span className={head}>{left}</span>
       )}
-      <span className="text-[14px] text-black/55">{right}</span>
+      <span className="text-[14px] text-black/60">{right}</span>
     </li>
   );
 }

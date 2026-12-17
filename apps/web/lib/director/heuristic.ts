@@ -63,7 +63,10 @@ const FEATURES: { re: RegExp; tab: Record<string, unknown>; cta: string; home: R
   { re: /지도|경로|위치|주변|map/i, tab: { label: "지도", icon: "explore", kind: "feed", title: "지도", sectionLabel: "내 주변", items: ["가까운 곳", "자주 가는 곳", "새로 생긴 곳", "저장한 장소"] }, cta: "길찾기", home: { metricLabel: "이번 주 이동", metricValue: 12, metricSuffix: "km", sectionLabel: "가까운 곳", items: ["집 앞 공원", "강변 산책로", "동네 카페 거리", "새로 생긴 곳"] } },
   { re: /공유|인증|커뮤니티|피드|게시|후기|리뷰|share|feed|review/i, tab: { label: "피드", icon: "explore", kind: "feed", title: "피드", sectionLabel: "새 소식", items: ["친구의 새 글", "인기 글", "오늘의 인증", "추천 글"] }, cta: "올리기", home: { metricLabel: "새 소식", metricValue: 8, metricSuffix: "개", sectionLabel: "오늘의 인기", items: ["친구의 새 인증", "이번 주 인기 글", "새로 온 이웃", "추천 모음"] } },
   { re: /예약|일정|캘린더|스케줄|book|calendar|schedule/i, tab: { label: "예약", icon: "calendar", kind: "action", title: "예약", sectionLabel: "시간 고르기", items: ["오전 10시", "오후 1시", "오후 3시", "오후 7시"] }, cta: "예약하기", home: { metricLabel: "이번 달 예약", metricValue: 3, metricSuffix: "건", sectionLabel: "다가오는 예약", items: ["12월 18일 오후 3시", "12월 24일 오전 11시", "지난 예약 보기", "단골 매장"] } },
+  { re: /카페|커피|메뉴|맛집|음식|식당|배달/i, tab: { label: "메뉴", icon: "shopping", kind: "feed", title: "메뉴", sectionLabel: "많이 찾는 메뉴", items: ["오늘의 추천 메뉴", "새로 나온 메뉴", "자주 시킨 메뉴", "세트 메뉴"] }, cta: "주문하기", home: { metricLabel: "이번 달 주문", metricValue: 4, metricSuffix: "번", sectionLabel: "오늘의 추천", items: ["오늘의 추천 메뉴", "자주 시킨 메뉴", "새로 나온 메뉴", "지난 주문 다시 하기"] } },
   { re: /주문|장바구니|쇼핑|상품|구매|배달|shop|order|cart/i, tab: { label: "쇼핑", icon: "shopping", kind: "feed", title: "쇼핑", sectionLabel: "추천 상품", items: ["오늘의 특가", "새로 들어온 상품", "많이 찾는 상품", "다시 사기"] }, cta: "주문하기", home: { metricLabel: "장바구니", metricValue: 2, metricSuffix: "개", sectionLabel: "오늘의 추천", items: ["오늘의 특가", "다시 사기 추천", "새로 들어온 상품", "많이 찾는 상품"] } },
+  { re: /송금|이체|잔액/i, tab: { label: "내역", icon: "wallet", kind: "feed", title: "내역", sectionLabel: "최근 내역", items: ["월급 입금", "카페 결제", "친구에게 송금", "자동이체"] }, cta: "송금하기", home: { metricLabel: "내 잔액", metricValue: 1284500, metricSuffix: "원", sectionLabel: "최근 내역", items: ["카페 결제 6,500원", "월급 입금", "친구에게 송금", "장보기 42,800원"] } },
+  { re: /음악|노래|플레이리스트|팟캐스트|music|podcast/i, tab: { label: "목록", icon: "play", kind: "feed", title: "재생 목록", sectionLabel: "내 재생 목록", items: ["출근길에 듣는 노래", "집중할 때", "자기 전에", "최근 저장한 곡"] }, cta: "이어 듣기", home: { metricLabel: "이번 주 들은 시간", metricValue: 186, metricSuffix: "분", sectionLabel: "오늘의 추천", items: ["오늘의 추천 곡", "새로 나온 앨범", "자주 듣는 곡", "지난주에 들은 곡"] } },
   { re: /송금|결제|자산|지갑|계좌|가계부|지출|pay|wallet|budget/i, tab: { label: "자산", icon: "wallet", kind: "feed", title: "자산", sectionLabel: "최근 내역", items: ["입금", "카드 결제", "이체", "자동 결제"] }, cta: "내역 추가", home: { metricLabel: "이번 달 지출", metricValue: 842000, metricSuffix: "원", sectionLabel: "최근 지출", items: ["장보기 54,000원", "관리비 182,000원", "외식 38,000원", "통신비 65,000원"] } },
   { re: /공부|학습|강의|단어|퀴즈|study|learn|quiz/i, tab: { label: "학습", icon: "play", kind: "feed", title: "학습", sectionLabel: "오늘의 학습", items: ["오늘의 단어", "듣기 연습", "복습하기", "퀴즈 풀기"] }, cta: "학습 시작", home: { metricLabel: "연속 학습", metricValue: 7, metricSuffix: "일째", sectionLabel: "오늘 할 일", items: ["단어 20개", "듣기 10분", "어제 틀린 문제", "주간 퀴즈"] } },
   { re: /검색|찾기|탐색|search|discover/i, tab: { label: "검색", icon: "search", kind: "feed", title: "검색", sectionLabel: "많이 찾는", items: ["인기 검색어", "최근 본 것", "추천", "새로 나온 것"] }, cta: "찾아보기", home: { metricLabel: "최근 본 것", metricValue: 6, metricSuffix: "개", sectionLabel: "많이 찾는", items: ["인기 검색어", "최근 검색", "추천 키워드", "새로 나온 것"] } },
@@ -71,20 +74,22 @@ const FEATURES: { re: RegExp; tab: Record<string, unknown>; cta: string; home: R
   { re: /통계|분석|리포트|목표|stat|report/i, tab: { label: "통계", icon: "chart", kind: "feed", title: "통계", sectionLabel: "이번 주", items: ["주간 리포트", "목표 달성률", "지난달 비교", "최고 기록"] }, cta: "목표 정하기", home: { metricLabel: "목표 달성률", metricValue: 76, metricSuffix: "%", sectionLabel: "이번 주", items: ["주간 리포트", "지난주 대비", "최고 기록", "목표 다시 정하기"] } },
 ];
 
+const COVERED_BY: Record<string, string[]> = { 쇼핑: ["메뉴"], 자산: ["메뉴", "쇼핑", "내역"] };
+
 // 이름 끝 낱말로 쓰면 어색한 꾸밈말(…는, …한, …을 등)
 const MODIFIER = /(는|은|한|할|던|을|를|의|와|과|에|로|이|가|고|며|끼리|에서)$/;
 const NAME_MAX = 10;
 
 /** 낱말 열의 뒤쪽에서 꾸밈말이 나오기 전까지(최대 NAME_MAX자) → 이름. "가족끼리 쓰는 공동 가계부" → "공동 가계부" */
 function tailNoun(phrase: string): string | undefined {
-  const words = phrase.split(/\s+/).filter(Boolean);
+  const words = phrase.replace(/할 일/g, "할_일").split(/\s+/).filter(Boolean); // "할 일"은 한 낱말로 본다
   const picked: string[] = [];
   for (let i = words.length - 1; i >= 0; i--) {
     const w = words[i];
     if (MODIFIER.test(w) || [...picked, w].join(" ").length > NAME_MAX) break;
     picked.unshift(w);
   }
-  return picked.join(" ") || undefined;
+  return picked.join(" ").replace("할_일", "할 일") || undefined;
 }
 
 /** "반려견 산책 기록 앱. …" → "반려견 산책 기록". 앱·서비스 앞의 명사구에서 꾸밈말 뒤쪽만 쓴다. */
@@ -107,7 +112,7 @@ function phrasesFromSentences(text: string, appName: string): string[] {
     .replace(/#[0-9a-fA-F]{6}\b/g, "")
     .split(/[.,\n·;]|\s(?:및|그리고)\s|(?<=[가-힣])(?:와|과)\s/)
     .map((x) => x.trim().replace(/^(?:[-*•]|\d+\.)\s*/, ""))
-    .filter((x) => x.length >= 3 && x.length <= 16 && !/브랜드|컬러|색|^#/.test(x) && !x.includes(appName) && !/(앱|서비스)$/.test(x));
+    .filter((x) => x.length >= 3 && x.length <= 16 && !/브랜드|컬러|색|^#/.test(x) && !x.includes(appName) && !/(앱|서비스)$/.test(x) && !/[을를]\s.*(고|요|다|며)$/.test(x)); // "음악을 듣고" 같은 서술은 목록 제목이 못 된다
 }
 
 export type Diagnosis = { spec: AppSpec; scores: Record<Persona, number>; matched: string[] };
@@ -177,7 +182,8 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
   } else {
     // 글에 나온 기능 순서대로 탭 두 개까지 → 홈 + 기능 탭 + 나
     const found = FEATURES.map((f) => ({ f, at: corpus.search(f.re) }))
-      .filter((x) => x.at >= 0)
+      // 더 꼭 맞는 기능이 있으면 비슷한 탭을 겹쳐 넣지 않는다(카페 주문 앱에 '쇼핑'·'자산').
+      .filter((x, _, all) => x.at >= 0 && !(COVERED_BY[x.f.tab.label as string] ?? []).some((l) => all.some((y) => y.at >= 0 && y.f.tab.label === l)))
       .sort((a, b) => a.at - b.at)
       .slice(0, 2)
       .map((x) => x.f);
@@ -195,7 +201,11 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
       // crisp 기본 탭은 송금 앱이라, 돈 이야기가 있을 때만 쓴다(할 일 앱에 '총 자산'이 나오지 않게).
       const fits = matched.length && (persona !== "crisp" || /금융|은행|투자|주식|정산|보험|대출|카드|포인트|finance|bank|invest/i.test(corpus));
       const base = fits ? domain : (NEUTRAL_TABS as Record<string, unknown>[]);
-      tabs = base.map((t, i) => (i < 2 && candidates.length ? { ...t, items: candidates } : t));
+      tabs = base.map((t, i) => ({
+        ...t,
+        ...(!fits && i === 0 ? { title: appName } : {}), // 무슨 앱인지 홈 제목으로라도 알게
+        ...(i < 2 && candidates.length >= 2 ? { items: candidates } : {}),
+      }));
     }
   }
 
@@ -207,7 +217,10 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
     const feature = (tabs as Record<string, unknown>[]).find((t) => t.kind !== "dashboard" && t.kind !== "profile")?.label as string | undefined;
     // 분야를 짐작할 낱말이 없으면 "내역"·"목록" 같은 탭 이름이 앱 이름이 되지 않게 그대로 둔다.
     const name = word ? [word, feature && feature !== word ? feature : undefined].filter(Boolean).join(" ") : "";
-    if (name) appName = name;
+    if (name) {
+      appName = name;
+      tabs = (tabs as Record<string, unknown>[]).map((t) => (t.title === "새 앱" ? { ...t, title: name } : t)); // 홈 제목에도 같은 이름
+    }
   }
 
   return {

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 import { ITEMS, NPX, PERSONAS, RULES, byId, type ItemId } from "@/lib/catalog";
@@ -14,7 +15,9 @@ import { SCREENS } from "@/components/screens";
 import { SLOP } from "@/components/slop";
 import { CodeView } from "@/components/code-view";
 import { COPY_FAILED, copyText } from "@/lib/copy";
-import { PLAIN, plainName } from "@/lib/plain";
+import { SHELL_MOTION_IDS, type ShellMotion } from "@/lib/generated/scaffold";
+import { IDEA_HANDOFF_KEY, MOTION_HANDOFF_KEY } from "@/lib/handoff";
+import { KIT_IDEA, PLAIN, plainName } from "@/lib/plain";
 
 export function Workspace() {
   return (
@@ -59,12 +62,13 @@ function Inner() {
   }, []);
 
   return (
-    <div className="flex h-screen flex-col bg-[#F7F8FA] text-[#191F28]" style={{ ["--brand" as string]: p.brand }}>
+    <div className="flex h-screen flex-col bg-[#F7F8FA] text-[#191F28]" style={{ ["--brand" as string]: "#1B64DA" }}>
       <TopBar active="explore" />
 
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_360px] xl:grid-cols-[248px_minmax(0,1fr)_400px]">
         <LeftNav id={id} setId={setId} />
-        <div className="flex min-w-0 flex-col">
+        {/* 고른 색은 폰 안에만. 바깥 글자와 버튼은 늘 읽히는 색으로 둔다. */}
+        <div className="flex min-w-0 flex-col" style={{ ["--brand" as string]: p.brand }}>
           <Stage id={id} replay={replay} onReplay={() => setReplay((r) => r + 1)} />
         </div>
         <Inspector id={id} copied={copied} copy={copy} />
@@ -81,7 +85,7 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
   const list = item.kind === "kit" ? kits : motions;
   return (
     <aside className="border-b border-black/[.06] bg-white px-3 py-3 text-[14px] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-4">
-      <div className="mb-3 flex rounded-xl bg-black/[.05] p-1 text-[13px] font-semibold" role="tablist" aria-label="목록 고르기">
+      <div className="mb-3 flex rounded-xl bg-black/[.05] p-1 text-[14px] font-semibold" role="tablist" aria-label="목록 고르기">
         {([
           ["kit", `예시 앱 ${kits.length}`, "fintech-wallet"],
           ["motion", `모션 ${motions.length}`, "rolling-counter"],
@@ -91,7 +95,7 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
             role="tab"
             aria-selected={item.kind === k}
             onClick={() => item.kind !== k && setId(first)}
-            className={`flex-1 rounded-lg py-1.5 ${item.kind === k ? "bg-white shadow-sm" : "text-black/45"}`}
+            className={`h-10 flex-1 rounded-lg ${item.kind === k ? "bg-white shadow-sm" : "text-black/60"}`}
           >
             {label}
           </button>
@@ -106,11 +110,11 @@ function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
       </Section>
       {composed && (
         <div className="mt-4 hidden lg:block">
-          <div className="mb-1.5 px-2.5 text-[12px] font-semibold text-black/40">이 앱에 들어간 모션</div>
+          <div className="mb-1.5 px-2.5 text-[13px] font-semibold text-black/60">이 앱에 들어간 모션</div>
           <Section>
             {composed.map((m) => (
               <NavItem key={m} active={false} onClick={() => setId(m)}>
-                <span className="text-[13px] text-black/60">{plainName(m)}</span>
+                <span className="text-[14px] text-black/70">{plainName(m)}</span>
               </NavItem>
             ))}
           </Section>
@@ -136,7 +140,7 @@ function NavItem({ active, onClick, dot, children }: { active: boolean; onClick:
     <button
       ref={ref}
       onClick={onClick}
-      className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left lg:w-full ${active ? "bg-[color-mix(in_srgb,var(--brand)_10%,white)] font-semibold text-[var(--brand)]" : "hover:bg-black/[.03]"}`}
+      className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-2.5 py-2.5 text-left lg:w-full lg:py-2 ${active ? "bg-[color-mix(in_srgb,var(--brand)_10%,white)] font-semibold text-[var(--brand)]" : "hover:bg-black/[.03]"}`}
     >
       {dot && <span className="size-2 rounded-full" style={{ background: active ? "var(--brand)" : "rgba(0,0,0,.25)" }} />}
       {children}
@@ -158,16 +162,16 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
 
   return (
     <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
-      <div className="flex w-full items-center justify-center gap-3 pt-4 text-[13px]">
+      <div className="flex w-full items-center justify-center gap-3 pt-4 text-[14px]">
         <span className="font-semibold">{plainName(item.id)}</span>
         <span className="text-black/20">|</span>
-        <label className="flex items-center gap-2 text-black/55">
+        <label className="flex items-center gap-2 text-black/60">
           색 바꾸기
           <input type="color" value={p.brand} onChange={(e) => set({ brand: e.target.value.toUpperCase() })} className="size-6 cursor-pointer rounded border-0 bg-transparent p-0" />
         </label>
       </div>
       {slop && (
-        <div className="mt-3 flex rounded-xl bg-black/[.05] p-1 text-[12.5px] font-semibold" role="radiogroup" aria-label="Before / After 비교">
+        <div className="mt-3 flex rounded-xl bg-black/[.05] p-1 text-[13px] font-semibold" role="radiogroup" aria-label="Before / After 비교">
           {([
             [true, "그냥 만든 버전"],
             [false, "Tactile 버전"],
@@ -177,7 +181,7 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
               role="radio"
               aria-checked={before === b}
               onClick={() => setBeforeFor(b ? id : null)}
-              className={`rounded-lg px-3.5 py-1.5 ${before === b ? (b ? "bg-white text-[#F04452] shadow-sm" : "bg-white text-[#191F28] shadow-sm") : "text-black/45"}`}
+              className={`h-10 rounded-lg px-3.5 ${before === b ? (b ? "bg-white text-[#D92D20] shadow-sm" : "bg-white text-[#191F28] shadow-sm") : "text-black/60"}`}
             >
               {label}
             </button>
@@ -188,21 +192,21 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
         <Screen key={`${id}-${before ? "before" : "after"}-${replay}`} />
       </ScaledPhone>
       {before ? (
-        <ul className="max-w-md space-y-1 px-6 pb-2 text-[12.5px] text-black/60" aria-label="이 화면의 문제">
+        <ul className="max-w-md space-y-1 px-6 pb-2 text-[13px] text-black/70" aria-label="이 화면의 문제">
           {slop.issues.map((x, i) => (
             <li key={i} className="flex gap-2">
-              <span className="shrink-0 rounded bg-[#F04452]/10 px-1.5 font-mono text-[11px] leading-[18px] text-[#F04452]">{x.rule}</span>
+              <span className="shrink-0 rounded bg-[#F04452]/10 px-1.5 font-mono text-[12px] leading-[18px] text-[#D92D20]">{x.rule}</span>
               <span>{x.text}</span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="max-w-md px-6 pb-2 text-center text-[12.5px] text-black/45 lg:hidden">
+        <p className="max-w-md px-6 pb-2 text-center text-[13px] text-black/60 lg:hidden">
           {item.try}
-          {slop && <span className="text-black/30"> · [그냥 만든 버전]과 비교해 보세요.</span>}
+          {slop && <span className="text-black/60"> · [그냥 만든 버전]과 비교해 보세요.</span>}
         </p>
       )}
-      <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[13px] font-medium shadow-sm">
+      <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[14px] font-medium shadow-sm">
         <Toggle on={p.slow} onClick={() => set({ slow: !p.slow })}>천천히</Toggle>
         <Toggle on={p.xray} onClick={() => set({ xray: !p.xray })}>구조 보기</Toggle>
         <Toggle on={false} onClick={onReplay}>↻ 다시 시작</Toggle>
@@ -217,7 +221,7 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
 
 function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`rounded-lg px-3 py-1.5 ${on ? "bg-[#191F28] text-white" : "text-black/65 hover:bg-black/[.04]"}`}>
+    <button onClick={onClick} className={`h-10 whitespace-nowrap rounded-lg px-2.5 sm:px-3 ${on ? "bg-[#191F28] text-white" : "text-black/70 hover:bg-black/[.04]"}`}>
       {children}
     </button>
   );
@@ -241,9 +245,9 @@ function QrPopover({ id, name }: { id: ItemId; name: string }) {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {src && <img src={src} alt="실기기 프리뷰 QR" className="mx-auto size-44" />}
-      <div className="mt-2 break-all font-mono text-[11px] text-black/50">{url}</div>
-      <p className="mt-2 text-[11.5px] leading-relaxed text-black/55">
-        폰 카메라로 찍으면 설치 없이 엄지로 바로 테스트합니다.
+      <div className="mt-2 break-all font-mono text-[12px] text-black/60">{url}</div>
+      <p className="mt-2 text-[13px] leading-relaxed text-black/60">
+        휴대폰 카메라로 찍으면 설치 없이 바로 열려요.
         {local && " 지금은 localhost라 폰에서 열리지 않아요. 같은 Wi-Fi에서 PC의 IP 주소로 접속하세요."}
       </p>
       {snack && (
@@ -252,11 +256,11 @@ function QrPopover({ id, name }: { id: ItemId; name: string }) {
             href={snack}
             target="_blank"
             rel="noopener noreferrer"
-            className="block rounded-xl bg-[#191F28] px-3 py-2.5 text-[13px] font-semibold text-white hover:bg-black"
+            className="block rounded-xl bg-[#191F28] px-3 py-2.5 text-[14px] font-semibold text-white hover:bg-black"
           >
             Expo Go로 진짜 앱처럼 열기 ↗
           </a>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-black/55">
+          <p className="mt-2 text-[13px] leading-relaxed text-black/60">
             React Native 템플릿이 Expo Snack에서 그대로 돌아갑니다. 열린 화면의 My Device QR을 Expo Go 앱으로 찍으면 실제 햅틱·스프링을 손으로 느낄 수 있어요.
           </p>
         </div>
@@ -273,6 +277,7 @@ function Inspector({ id, copied, copy }: { id: ItemId; copied: string | null; co
   const { p, set } = usePhysics();
   const item = byId(id)!;
   const rnFile = RN_FILES[item.id];
+  const start: { idea?: string; motion?: ShellMotion } = { idea: KIT_IDEA[item.id], motion: SHELL_MOTION_IDS.find((m) => m === item.id) };
   // RN 템플릿이 없는 항목으로 옮기면 Flutter 로 보여 준다(선택은 기억).
   const fw = fwPick === "react-native" && rnFile ? "react-native" : "flutter";
   const file = fw === "react-native" ? rnFile : item.file;
@@ -313,10 +318,10 @@ ${code}
 \`\`\``;
 
   return (
-    <aside className="flex h-[640px] min-h-0 flex-col border-t border-black/[.06] bg-white lg:h-auto lg:border-l lg:border-t-0">
-      <div className="flex shrink-0 gap-1 border-b border-black/[.06] p-2 text-[13px] font-semibold">
+    <aside className={`flex min-h-0 flex-col border-t border-black/[.06] bg-white lg:h-auto lg:border-l lg:border-t-0 ${tab === "code" ? "h-[640px]" : ""}`}>
+      <div className="flex shrink-0 gap-1 border-b border-black/[.06] p-2 text-[14px] font-semibold">
         {(["flow", "code"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`flex-1 rounded-lg py-1.5 ${tab === t ? "bg-black/[.05]" : "text-black/45"}`}>
+          <button key={t} onClick={() => setTab(t)} className={`h-10 flex-1 rounded-lg ${tab === t ? "bg-black/[.05]" : "text-black/60"}`}>
             {t === "flow" ? "설명" : "코드 (개발자용)"}
           </button>
         ))}
@@ -324,28 +329,28 @@ ${code}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === "flow" ? (
-          <div className="space-y-6 p-5 text-[13.5px]">
+          <div className="space-y-6 p-5 text-[14px]">
             <div>
-              <div className="text-[12px] font-semibold text-black/40">{item.kind === "kit" ? "예시 앱" : "모션"}</div>
+              <div className="text-[13px] font-semibold text-black/60">{item.kind === "kit" ? "예시 앱" : "모션"}</div>
               <h2 className="mt-1 text-[21px] font-bold">{plainName(item.id)}</h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-black/65">{PLAIN[item.id].line}</p>
+              <p className="mt-2 text-[15px] leading-relaxed text-black/70">{PLAIN[item.id].line}</p>
             </div>
             <div className="rounded-2xl bg-[#F2F4F6] p-4">
-              <div className="text-[13px] font-bold">이렇게 만져 보세요</div>
-              <p className="mt-1.5 leading-relaxed text-black/65">{item.try}</p>
+              <div className="text-[14px] font-bold">이렇게 만져 보세요</div>
+              <p className="mt-1.5 leading-relaxed text-black/70">{item.try}</p>
             </div>
-            <details className="rounded-2xl border border-black/[.07] px-4 py-3">
-            <summary className="cursor-pointer text-[13px] font-semibold text-black/55">개발자용 자세히</summary>
+            <details className="rounded-2xl border border-black/[.07] px-4 open:pb-4">
+            <summary className="cursor-pointer py-3 text-[14px] font-semibold text-black/60">개발자용 자세히</summary>
             <div className="mt-4 space-y-6">
             <div>
               <div className="font-mono text-[12.5px] font-semibold">{item.name}</div>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-black/60">{item.desc}</p>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-black/70">{item.desc}</p>
             </div>
             <div>
               <H>지키는 규칙</H>
               <div className="flex flex-wrap gap-1.5">
                 {item.rules.map((r) => (
-                  <span key={r} className="rounded-md bg-black/[.04] px-2 py-1 text-[12px]">
+                  <span key={r} className="rounded-md bg-black/[.04] px-2 py-1 text-[13px]">
                     <b className="font-mono">{r}</b> {RULES[r]}
                   </span>
                 ))}
@@ -354,13 +359,13 @@ ${code}
             <div>
               <H>햅틱 동기화</H>
               {item.haptics.length === 0 ? (
-                <p className="text-black/45">시각 전용 모션 (햅틱 없음)</p>
+                <p className="text-black/60">시각 전용 모션 (햅틱 없음)</p>
               ) : (
                 <table className="w-full">
                   <tbody>
                     {item.haptics.map((h) => (
                       <tr key={h.at} className="border-b border-black/[.04] last:border-0">
-                        <td className="py-1.5 text-black/60">{h.at}</td>
+                        <td className="py-1.5 text-black/70">{h.at}</td>
                         <td className="py-1.5 text-right font-mono text-[12px]">
                           <span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: HAPTIC_COLOR[h.type] }} />
                           {h.type}
@@ -377,7 +382,7 @@ ${code}
           </div>
         ) : (
           <div className="p-3">
-            <div className="mb-2 flex gap-1 text-[12px] font-semibold">
+            <div className="mb-2 flex gap-1 text-[13px] font-semibold">
               {(["flutter", "react-native"] as const).map((f) => {
                 const has = f === "flutter" || !!rnFile;
                 return (
@@ -387,21 +392,21 @@ ${code}
                     aria-pressed={fw === f}
                     onClick={() => setFw(f)}
                     title={has ? undefined : "이 항목은 아직 React Native 템플릿이 없어요"}
-                    className={`rounded-md px-2.5 py-1 ${fw === f ? "bg-[#191F28] text-white" : has ? "text-black/60 hover:bg-black/[.04]" : "text-black/25"}`}
+                    className={`rounded-md px-2.5 py-1 ${fw === f ? "bg-[#191F28] text-white" : has ? "text-black/70 hover:bg-black/[.04]" : "text-black/25"}`}
                   >
                     {f === "flutter" ? "Flutter" : "React Native"}
                   </button>
                 );
               })}
               <span className="rounded-md px-2.5 py-1 text-black/25" title="커뮤니티 PR 대기">SwiftUI</span>
-              <span className="ml-auto self-center font-mono text-[11px] font-normal text-black/40">{file}</span>
+              <span className="ml-auto self-center font-mono text-[12px] font-normal text-black/60">{file}</span>
             </div>
             {fw === "react-native" && snackUrl(item.id, item.name) && (
               <a
                 href={snackUrl(item.id, item.name)!}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mb-2 block rounded-lg bg-[#F2F4F6] px-3 py-2 text-[12.5px] font-semibold text-black/70 hover:bg-black/[.06]"
+                className="mb-2 block rounded-lg bg-[#F2F4F6] px-3 py-2 text-[13px] font-semibold text-black/70 hover:bg-black/[.06]"
               >
                 ▶ Expo Snack에서 실행 · Expo Go로 실기기 테스트 ↗
               </a>
@@ -411,25 +416,41 @@ ${code}
         )}
       </div>
 
-      <div className="shrink-0 space-y-2 border-t border-black/[.06] p-3">
-        <button onClick={() => copy("ai", aiPrompt)} className="w-full rounded-xl bg-[#191F28] py-3 text-[14px] font-bold text-white hover:bg-black">
-          {copied === "ai" ? "복사됨 ✓ AI 도구에 붙여 넣으세요" : "AI에게 복사 ★"}
+      <div className="shrink-0 space-y-2 border-t border-black/[.06] p-4">
+        {/* 구경하던 사람이 내 앱으로 이어 가는 길 */}
+        {(start.idea || start.motion) && (
+          <Link
+            href="/director"
+            onClick={() => {
+              if (start.idea) sessionStorage.setItem(IDEA_HANDOFF_KEY, start.idea);
+              if (start.motion) sessionStorage.setItem(MOTION_HANDOFF_KEY, start.motion);
+            }}
+            className="grid h-13 w-full place-items-center rounded-xl bg-[#1F6FE5] text-[16px] font-bold text-white hover:bg-[#1B5FCB]"
+          >
+            {start.idea ? "이런 앱으로 내 앱 만들기 →" : "이 움직임을 내 앱에 넣어 보기 →"}
+          </Link>
+        )}
+        <button
+          onClick={() => copy("ai", aiPrompt)}
+          className={`h-12 w-full rounded-xl text-[15px] font-bold ${start.idea || start.motion ? "border border-black/15 text-[#191F28] hover:bg-black/[.03]" : "bg-[#191F28] text-white hover:bg-black"}`}
+        >
+          {copied === "ai" ? "복사했어요 ✓ AI 도구에 붙여 넣으세요" : item.kind === "kit" ? "이 예시 그대로 부탁문 복사" : "AI에게 줄 부탁문 복사"}
         </button>
-        <p role="status" className={`text-center text-[11.5px] leading-relaxed ${copied?.startsWith("fail:") ? "font-semibold text-[#D92D20]" : "text-black/45"}`}>
-          {copied?.startsWith("fail:") ? COPY_FAILED : "Cursor·Claude Code 같은 AI 코딩 도구 대화창에 붙여 넣으면 됩니다."}
+        <p role="status" className={`text-center text-[13px] leading-relaxed ${copied?.startsWith("fail:") ? "font-semibold text-[#D92D20]" : "text-black/60"}`}>
+          {copied?.startsWith("fail:") ? COPY_FAILED : "복사한 글은 Cursor·Claude Code 같은 AI 코딩 도구에 붙여 넣어요."}
         </p>
         {tab === "code" && (
           <div className="flex gap-2">
-            <button onClick={() => copy("code", code)} className="shrink-0 rounded-xl border border-black/10 px-3 py-2 text-[12.5px] font-semibold hover:bg-black/[.02]">
+            <button onClick={() => copy("code", code)} className="shrink-0 rounded-xl border border-black/10 px-3 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
               {copied === "code" ? "복사됨 ✓" : "코드만 복사"}
             </button>
-            <button onClick={() => copy("npx2", NPX)} title={NPX} className="min-w-0 flex-1 truncate rounded-xl bg-black/[.04] px-3 py-2 font-mono text-[11.5px] text-black/65">
+            <button onClick={() => copy("npx2", NPX)} title={NPX} className="min-w-0 flex-1 truncate rounded-xl bg-black/[.04] px-3 py-2 font-mono text-[12px] text-black/70">
               {copied === "npx2" ? "복사됨 ✓" : `$ ${NPX}`}
             </button>
           </div>
         )}
         {tab === "code" && (
-          <p className="text-center text-[11px] text-black/40">
+          <p className="text-center text-[13px] text-black/60">
             stiffness {p.stiffness} · damping {p.damping} · {p.brand} 가 코드에 반영됨
             <button className="ml-1 underline" onClick={() => set({ stiffness: 320, damping: 30, brand: "#3182F6" })}>
               초기화
@@ -442,7 +463,7 @@ ${code}
 }
 
 function H({ children }: { children: React.ReactNode }) {
-  return <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-black/40">{children}</div>;
+  return <div className="mb-2 text-[13px] font-semibold uppercase tracking-wider text-black/60">{children}</div>;
 }
 
 function Physics() {
@@ -457,7 +478,7 @@ function Physics() {
             <button
               key={x.id}
               onClick={() => set({ stiffness: x.stiffness, damping: x.damping })}
-              className={`rounded-lg border px-2 py-2 text-[11.5px] font-semibold leading-tight ${on ? "border-[var(--brand)] text-[var(--brand)]" : "border-black/10 text-black/60"}`}
+              className={`rounded-lg border px-2 py-2 text-[13px] font-semibold leading-tight ${on ? "border-[var(--brand)] text-[var(--brand)]" : "border-black/10 text-black/70"}`}
             >
               {x.label}
             </button>
@@ -466,7 +487,7 @@ function Physics() {
       </div>
       <Slider label="Stiffness" value={p.stiffness} min={80} max={600} onChange={(v) => set({ stiffness: v })} />
       <Slider label="Damping" value={p.damping} min={6} max={60} onChange={(v) => set({ damping: v })} />
-      <p className="mt-1 text-[11.5px] text-black/40">
+      <p className="mt-1 text-[13px] text-black/60">
         감쇠비 ζ = {(p.damping / (2 * Math.sqrt(p.stiffness))).toFixed(2)} {p.damping / (2 * Math.sqrt(p.stiffness)) < 1 ? "· 살짝 튕김" : "· 튕김 없음"}
       </p>
     </div>
@@ -476,8 +497,8 @@ function Physics() {
 function Slider({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
   return (
     <label className="mb-2 block">
-      <div className="mb-1 flex justify-between text-[12.5px]">
-        <span className="text-black/60">{label}</span>
+      <div className="mb-1 flex justify-between text-[13px]">
+        <span className="text-black/70">{label}</span>
         <span className="font-mono font-semibold">{value}</span>
       </div>
       <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[var(--brand)]" />

@@ -48,3 +48,15 @@ export const PLAIN: Record<ItemId, { title: string; line: string; color?: string
 };
 
 export const plainName = (id: ItemId) => PLAIN[id]?.title || id;
+
+/** 예시 앱을 보다가 '이런 앱으로 시작하기'를 누르면 AI 디렉터에 채워 줄 아이디어 */
+export const KIT_IDEA: Partial<Record<ItemId, string>> = {
+  "fintech-wallet": "잔액과 최근 내역을 보고, 친구에게 돈을 보내는 송금 지갑 앱.\n브랜드 컬러는 파란색 #3182F6",
+  "secure-onboarding": "가입부터 본인 확인까지 쉽게 안내하는 계정 관리 앱. 보안 설정과 알림을 한곳에서 바꿔요.\n브랜드 컬러는 진한 회색 #4E5968",
+  "social-discovery": "취향이 맞는 사람과 채팅하는 소개 매칭 앱. 마음에 들면 좋아요를 눌러요.\n브랜드 컬러는 빨간색 #F04452",
+  "delivery-status": "동네 맛집 음식을 주문하고, 배달이 어디쯤 왔는지 확인하는 배달 앱.\n브랜드 컬러는 초록색 #00A661",
+  "local-market": "동네 이웃끼리 안 쓰는 물건을 사고파는 중고거래 앱. 채팅으로 거래를 약속해요.\n브랜드 컬러는 주황색 #FF7A1A",
+  "health-habit": "물 마시기, 운동 같은 습관을 매일 체크하는 건강 기록 앱.\n브랜드 컬러는 초록색 #12B886",
+  "media-reader": "좋아하는 음악을 듣고, 재생 목록을 저장하는 음악 플레이어 앱.\n브랜드 컬러는 보라색 #7C3AED",
+  "ai-assistant": "궁금한 것을 물어보면 답해 주고, 지난 대화를 모아 보는 AI 채팅 비서 앱.\n브랜드 컬러는 검은색 #191F28",
+};
