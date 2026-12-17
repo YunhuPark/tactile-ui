@@ -40,6 +40,11 @@ export const PLAIN: Record<ItemId, { title: string; line: string; color?: string
   "expandable-tile": { title: "펼치고 접기", line: "누르면 그 자리에서 내용이 펼쳐지고, 다시 누르면 접혀요." },
   "shake-field": { title: "잘못 적으면 알려 주는 칸", line: "빠뜨리거나 잘못 적으면 칸이 흔들리며 무엇을 고칠지 알려 줘요." },
   "snap-carousel": { title: "옆으로 넘기는 사진", line: "사진을 옆으로 밀면 한 장씩 착착 넘어가고, 다음 장이 살짝 보여요." },
+  "filter-chips": { title: "골라 보는 필터 버튼", line: "보고 싶은 것만 눌러 켜면 목록이 바로 추려져요. 여러 개를 함께 켤 수도 있어요." },
+  "wheel-picker": { title: "돌려서 고르는 날짜·시간", line: "바퀴를 위아래로 돌려 골라요. 휙 던지면 돌다가 한 칸에 딱 멈춰요." },
+  "double-tap-like": { title: "두 번 눌러 좋아요", line: "사진을 톡톡 두 번 누르면 누른 자리에서 하트가 튀어 올라요." },
+  "coach-mark": { title: "처음 온 사람 안내 말풍선", line: "처음 켠 사람에게 어디를 누르면 되는지 한 곳씩 비추며 알려 줘요." },
+  "onboarding-intro": { title: "첫 실행 소개 화면", line: "앱을 처음 켜면 무엇을 하는 앱인지 몇 장으로 보여 주고 시작해요." },
 };
 
 export const plainName = (id: ItemId) => PLAIN[id]?.title || id;

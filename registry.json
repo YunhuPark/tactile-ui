@@ -741,6 +741,142 @@
         "flutter": "packages/skills/templates/flutter/snap_carousel.dart",
         "react-native": "packages/skills/templates/react-native/SnapCarousel.tsx"
       }
+    },
+    {
+      "motionId": "filter-chips",
+      "name": "Filter Chips",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "toggle",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/filter_chips.dart",
+        "react-native": "packages/skills/templates/react-native/FilterChips.tsx"
+      }
+    },
+    {
+      "motionId": "wheel-picker",
+      "name": "Wheel Picker",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "item-change",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/wheel_picker.dart",
+        "react-native": "packages/skills/templates/react-native/WheelPicker.tsx"
+      }
+    },
+    {
+      "motionId": "double-tap-like",
+      "name": "Double Tap Like",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "stiffness": 420,
+        "damping": 16
+      },
+      "hapticPattern": [
+        {
+          "at": "like",
+          "type": "mediumImpact"
+        },
+        {
+          "at": "unlike",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/double_tap_like.dart",
+        "react-native": "packages/skills/templates/react-native/DoubleTapLike.tsx"
+      }
+    },
+    {
+      "motionId": "coach-mark",
+      "name": "Coach Mark",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "next",
+          "type": "selectionClick"
+        },
+        {
+          "at": "done",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/coach_mark.dart",
+        "react-native": "packages/skills/templates/react-native/CoachMark.tsx"
+      }
+    },
+    {
+      "motionId": "onboarding-intro",
+      "name": "Onboarding Intro",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "page-change",
+          "type": "selectionClick"
+        },
+        {
+          "at": "start",
+          "type": "mediumImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/onboarding_intro.dart",
+        "react-native": "packages/skills/templates/react-native/OnboardingIntro.tsx"
+      }
     }
   ],
   "kits": [

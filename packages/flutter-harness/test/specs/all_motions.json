@@ -70,6 +70,11 @@
     "undo-snackbar",
     "expandable-tile",
     "shake-field",
-    "snap-carousel"
+    "snap-carousel",
+    "filter-chips",
+    "wheel-picker",
+    "double-tap-like",
+    "coach-mark",
+    "onboarding-intro"
   ]
 }

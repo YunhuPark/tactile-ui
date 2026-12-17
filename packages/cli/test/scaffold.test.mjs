@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeMotions, dartStr, generateAppShell, generateRNAppShell, jsStr, motionTabs, normalizeSpec, SHELL_MOTION_IDS, switchItems, toggleItems } from "../dist/scaffold.js";
+import { activeMotions, dartStr, filterGroups, generateAppShell, generateRNAppShell, jsStr, motionTabs, normalizeSpec, SHELL_MOTION_IDS, switchItems, toggleItems } from "../dist/scaffold.js";
 
 test("dartStr 는 $ ' \\ 개행을 이스케이프한다 (코드 주입 방지)", () => {
   assert.equal(dartStr("a$b"), "'a\\$b'");
@@ -139,6 +139,32 @@ test("펼치는 줄과 스위치를 함께 켜면, 펼칠 줄이 적어도 하�
   assert.deepEqual(switchItems(tabs[1], true), [1]);
   const all = normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile", items: ["알림 설정", "자동 로그인"] }] }).tabs[1];
   assert.ok(switchItems(all, true).length < all.items.length);
+});
+
+test("앱 전체를 덮는 기법은 어느 탭에서든 켜진 것으로 본다", () => {
+  const s = normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile" }] });
+  assert.deepEqual(motionTabs(s, "onboarding-intro"), [0, 1]);
+  assert.deepEqual(motionTabs(s, "coach-mark"), [0, 1]);
+});
+
+test("돌려서 고르기는 실행 탭에, 실행 탭이 없으면 홈 시트에 놓는다", () => {
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "action" }] }), "wheel-picker"), [1]);
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "feed" }] }), "wheel-picker"), [0]);
+});
+
+test("필터 묶음은 항목을 빠짐없이 한 번씩 담고, 빈 묶음이 없다", () => {
+  for (const items of [["가"], ["가", "나"], ["가", "나", "다", "라", "마"]]) {
+    const groups = filterGroups({ items });
+    assert.ok(groups.every((g) => g.items.length));
+    assert.deepEqual(groups.flatMap((g) => g.items).sort(), items.map((_, i) => i));
+  }
+});
+
+test("소개와 안내 글에 따옴표나 $ 가 있어도 코드가 깨지지 않는다", () => {
+  const s = normalizeSpec({ appName: `엄마's "$앱"`, tabs: [{ kind: "feed", label: "$홈'" }, { kind: "profile" }], motions: ["coach-mark", "onboarding-intro"] });
+  const dart = generateAppShell(s);
+  assert.doesNotMatch(dart, /title: '[^'\n]*[^\\]\$/);
+  assert.match(generateRNAppShell(s), /\\"\$앱\\"/);
 });
 
 test("빈칸 확인은 버튼이 처리하기 전에 한다", () => {

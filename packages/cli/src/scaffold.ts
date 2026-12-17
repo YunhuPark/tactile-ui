@@ -52,17 +52,26 @@ export const SHELL_MOTIONS = {
   "expandable-tile": ["profile"],
   "shake-field": ["dashboard", "action"],
   "snap-carousel": ["feed", "dashboard"],
+  "filter-chips": ["feed", "dashboard"],
+  "wheel-picker": ["action", "dashboard"],
+  "double-tap-like": ["feed", "dashboard"],
+  // 아래 둘은 탭 하나가 아니라 앱 전체를 덮는다.
+  "coach-mark": ["dashboard", "feed", "action", "profile"],
+  "onboarding-intro": ["dashboard", "feed", "action", "profile"],
 } as const satisfies Record<string, readonly ScreenKind[]>;
 export type ShellMotion = keyof typeof SHELL_MOTIONS;
 export const SHELL_MOTION_IDS = Object.keys(SHELL_MOTIONS) as ShellMotion[];
 
+const FIRST_KIND_ONLY: readonly ShellMotion[] = ["magnetic-fab", "snap-carousel", "filter-chips", "wheel-picker", "double-tap-like"];
+
 /** 이 기법이 들어가는 탭 번호들. 비어 있으면 이 앱에는 놓을 화면이 없다. */
 export function motionTabs(spec: Pick<AppSpec, "tabs">, id: ShellMotion): number[] {
   const at = (kinds: readonly ScreenKind[]) => spec.tabs.flatMap((t, i) => (kinds.includes(t.kind) ? [i] : []));
-  // 떠 있는 버튼과 넘기는 사진은 목록 탭에만. 목록 탭이 없을 때만 홈에 둔다(홈에는 이미 주요 버튼과 숫자가 있다).
-  if (id === "magnetic-fab" || id === "snap-carousel") {
-    const feeds = at(["feed"]);
-    return feeds.length ? feeds : at(["dashboard"]);
+  // 이 기법들은 첫 번째로 적은 종류의 탭에만 둔다. 그런 탭이 없을 때만 홈에 둔다(홈에는 이미 주요 버튼과 숫자가 있다).
+  if (FIRST_KIND_ONLY.includes(id)) {
+    const [first, ...rest] = SHELL_MOTIONS[id];
+    const best = at([first]);
+    return best.length ? best : at(rest);
   }
   return at(SHELL_MOTIONS[id]);
 }
@@ -93,6 +102,36 @@ export const FIELD = { label: "이름", error: "이름을 적어 주세요", fai
 /** 넘기는 사진 자리에 쓸 항목 수와 글자 */
 export const PHOTO_COUNT = 4;
 export const photoTitle = (item: string) => `추천 · ${item}`;
+/** 필터 버튼 예시. 항목을 차례로 나눠 담는다(실제 앱에서는 항목의 진짜 분류를 쓴다). */
+const FILTERS = ["새로운", "자주 찾는", "저장한"];
+export function filterGroups(t: Pick<TabSpec, "items">): { label: string; items: number[] }[] {
+  const n = Math.min(FILTERS.length, t.items.length);
+  return FILTERS.slice(0, n).map((label, k) => ({ label, items: t.items.flatMap((_, j) => (j % n === k ? [j] : [])) }));
+}
+/** 돌려서 고르는 날짜·시간 */
+export const WHEN = {
+  labels: ["날짜", "시간"],
+  days: ["오늘", "내일", "모레", "3일 뒤", "4일 뒤", "5일 뒤", "6일 뒤"],
+  times: ["오전 9시", "오전 10시", "오전 11시", "낮 12시", "오후 1시", "오후 2시", "오후 3시", "오후 4시", "오후 5시", "오후 6시"],
+};
+/** 처음 온 사람에게 이 탭을 소개하는 한 줄 */
+export const tabLine = (t: Pick<TabSpec, "kind" | "ctaLabel">) =>
+  ({
+    dashboard: "중요한 숫자와 새 소식을 한눈에 볼 수 있어요.",
+    feed: "목록을 둘러보고, 누르면 자세히 볼 수 있어요.",
+    action: `[${t.ctaLabel}] 버튼이 여기 있어요. 고르고 바로 해 보세요.`,
+    profile: "내 정보를 보고 설정을 바꿀 수 있어요.",
+  })[t.kind];
+/** 첫 실행 소개 화면에 넣을 장. icon 이 없으면 앱 이름 첫 글자를 그린다. */
+export const introPages = (s: Pick<AppSpec, "appName" | "tagline" | "tabs">): { icon?: IconName; title: string; text: string }[] => [
+  { title: s.appName, text: s.tagline || "만나서 반가워요. 무엇을 할 수 있는지 보여 드릴게요." },
+  ...s.tabs.slice(0, 2).map((t) => ({ icon: t.icon, title: t.title, text: tabLine(t) })),
+];
+/** 시트 안에 놓는 것이 많을수록 처음부터 높게 연다. 칸도 바퀴도 없으면 null(기본 높이). */
+const sheetDetents = (field: boolean, slider: boolean, wheel: boolean) => {
+  if (wheel) return field ? (slider ? "[0.9, 0.95]" : "[0.86, 0.94]") : slider ? "[0.76, 0.94]" : "[0.62, 0.92]";
+  return field ? (slider ? "[0.84, 0.94]" : "[0.7, 0.92]") : null;
+};
 /** 펼친 칸에 들어갈 예시 글 */
 export const tileBody = (item: string) => `'${item}'에 대한 설명이 들어갈 자리예요. 실제 내용으로 바꿔 주세요.`;
 
@@ -287,35 +326,52 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     const editable = on("swipe-action-row", i) || on("context-menu", i) || on("magnetic-fab", i) || on("reorder-list", i);
     const undo = on("undo-snackbar", i);
     const onRemove = undo ? "_remove(item)" : "setState(() => _rows.remove(item))";
-    const rows = editable ? "_rows" : "_items";
+    const filter = on("filter-chips", i);
+    const all = editable ? "_rows" : "_items";
+    const rows = filter ? "_shown" : all;
     const rowBuilder = (height: number) => {
       if (!rowExtras) return `(context, i) => _loading ? const _RowSkeleton(height: ${height}) : _itemCard(context, ${rows}[i], height: ${height})`;
       const onTop = menu ? `\n                onTop: () => setState(() => _rows\n                  ..remove(item)\n                  ..insert(0, item)),` : "";
-      return `(context, i) {\n              if (_loading) return const _RowSkeleton(height: ${height});\n              final item = _rows[i];\n              return _itemRow(\n                context,\n                item,\n                height: ${height},\n                onRemove: () => ${onRemove},${onTop}\n              );\n            }`;
+      return `(context, i) {\n              if (_loading) return const _RowSkeleton(height: ${height});\n              final item = ${rows}[i];\n              return _itemRow(\n                context,\n                item,\n                height: ${height},\n                onRemove: () => ${onRemove},${onTop}\n              );\n            }`;
     };
     /** 손잡이로 순서를 바꾸는 목록 */
     const reorderList = (height: number) => {
       const onTop = menu ? `\n                        onTop: () => setState(() => _rows\n                          ..remove(item)\n                          ..insert(0, item)),` : "";
       const row = rowExtras
-        ? `{\n                      final item = _rows[i];\n                      return _itemRow(\n                        context,\n                        item,\n                        height: ${height},\n                        handle: handle,\n                        onRemove: () => ${onRemove},${onTop}\n                      );\n                    }`
-        : `=> _itemCard(context, _rows[i], height: ${height}, handle: handle)`;
-      return `SliverToBoxAdapter(\n            child: _loading\n                ? const Column(\n                    children: [\n                      _RowSkeleton(height: ${height}),\n                      SizedBox(height: 8),\n                      _RowSkeleton(height: ${height}),\n                      SizedBox(height: 8),\n                      _RowSkeleton(height: ${height}),\n                    ],\n                  )\n                : ReorderList(\n                    spring: kSpring,\n                    itemCount: _rows.length,\n                    itemKey: (i) => _rows[i].id,\n                    itemLabel: (i) => _rows[i].title,\n                    onReorder: (from, to) => setState(() => _rows.insert(to, _rows.removeAt(from))),\n                    itemBuilder: (context, i, handle) ${row},\n                  ),\n          )`;
+        ? `{\n                      final item = ${rows}[i];\n                      return _itemRow(\n                        context,\n                        item,\n                        height: ${height},\n                        handle: handle,\n                        onRemove: () => ${onRemove},${onTop}\n                      );\n                    }`
+        : `=> _itemCard(context, ${rows}[i], height: ${height}, handle: handle)`;
+      const onReorder = filter
+        ? `(from, to) => setState(() {\n                      final item = _shown[from];\n                      final at = _rows.indexOf(_shown[to]);\n                      _rows\n                        ..remove(item)\n                        ..insert(at, item);\n                    })`
+        : `(from, to) => setState(() => _rows.insert(to, _rows.removeAt(from)))`;
+      return `SliverToBoxAdapter(\n            child: _loading\n                ? const Column(\n                    children: [\n                      _RowSkeleton(height: ${height}),\n                      SizedBox(height: 8),\n                      _RowSkeleton(height: ${height}),\n                      SizedBox(height: 8),\n                      _RowSkeleton(height: ${height}),\n                    ],\n                  )\n                : ReorderList(\n                    spring: kSpring,\n                    itemCount: ${rows}.length,\n                    itemKey: (i) => ${rows}[i].id,\n                    itemLabel: (i) => ${rows}[i].title,\n                    onReorder: ${onReorder},\n                    itemBuilder: (context, i, handle) ${row},\n                  ),\n          )`;
     };
     /** 목록 위에 놓는 넘기는 사진 */
-    const photos = t.items.slice(0, PHOTO_COUNT);
+    const like = on("double-tap-like", i);
+    const photos = t.items.slice(0, on("snap-carousel", i) ? PHOTO_COUNT : 1);
+    /** 두 번 누르면 좋아요가 되는 사진 */
+    const likable = (n: string) =>
+      `DoubleTapLike(\n  liked: _liked.contains(${n}),\n  onChanged: (v) => setState(() => v ? _liked.add(${n}) : _liked.remove(${n})),\n  child: _photos[${n}],\n)`;
     const carousel = on("snap-carousel", i)
-      ? `        SliverPadding(\n          padding: const EdgeInsets.only(top: 16),\n          sliver: SliverToBoxAdapter(\n            child: SnapCarousel(\n              height: 180,\n              color: kBrand,\n              spring: kSpring,\n              semanticLabel: '추천',\n              itemCount: _photos.length,\n              itemBuilder: (context, i) => _photos[i],\n            ),\n          ),\n        ),\n`
-      : "";
-    const photoField = on("snap-carousel", i)
+      ? `        SliverPadding(\n          padding: const EdgeInsets.only(top: 16),\n          sliver: SliverToBoxAdapter(\n            child: SnapCarousel(\n              height: 180,\n              color: kBrand,\n              spring: kSpring,\n              semanticLabel: '추천',\n              itemCount: _photos.length,\n              itemBuilder: (context, i) => ${like ? indent(likable("i"), 14).trimStart() : "_photos[i]"},\n            ),\n          ),\n        ),\n`
+      : like
+        ? `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: SizedBox(\n              height: 220,\n              child: ClipRRect(\n                borderRadius: BorderRadius.circular(24),\n                child: ${indent(likable("0"), 16).trimStart()},\n              ),\n            ),\n          ),\n        ),\n`
+        : "";
+    const photoField = on("snap-carousel", i) || like
       ? `  static const _photos = [\n${photos.map((it, j) => `    _Photo(title: ${dartStr(photoTitle(it))}, colors: [${photoColors(s.brandColor, j).map((c) => `Color(0xFF${c.slice(1)})`).join(", ")}]),\n`).join("")}  ];\n`
       : "";
+    const filterBar = filter
+      ? `        SliverPadding(\n          padding: const EdgeInsets.only(bottom: 8),\n          sliver: SliverToBoxAdapter(\n            child: FilterChips(\n              labels: _filters.keys.toList(),\n              selected: _picked,\n              color: kBrand,\n              spring: kSpring,\n              onChanged: (v) => setState(() => _picked = v),\n            ),\n          ),\n        ),\n`
+      : "";
+    /** 고른 필터가 바뀌면 목록이 새로 떠오른다 */
+    const faded = (sliver: string) =>
+      filter ? `FilterFade.sliver(\n            trigger: _picked.join(','),\n            spring: kSpring,\n            sliver: ${indent(sliver, 2).trimStart()},\n          )` : sliver;
     const listSliver = (height: number) =>
       carousel +
-      `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),\n          sliver: SliverToBoxAdapter(\n            child: Text(${dartStr(t.sectionLabel)}, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),\n          ),\n        ),\n        SliverPadding(\n          padding: const EdgeInsets.symmetric(horizontal: 16),\n          sliver: ${
+      `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),\n          sliver: SliverToBoxAdapter(\n            child: Text(${dartStr(t.sectionLabel)}, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),\n          ),\n        ),\n${filterBar}        SliverPadding(\n          padding: const EdgeInsets.symmetric(horizontal: 16),\n          sliver: ${faded(
         on("reorder-list", i)
           ? reorderList(height)
-          : `SliverList.separated(\n            itemCount: _loading ? 4 : ${rows}.length,\n            separatorBuilder: (context, index) => const SizedBox(height: 8),\n            itemBuilder: ${rowBuilder(height)},\n          )`
-      },\n        ),`;
+          : `SliverList.separated(\n            itemCount: _loading ? 4 : ${rows}.length,\n            separatorBuilder: (context, index) => const SizedBox(height: 8),\n            itemBuilder: ${rowBuilder(height)},\n          )`,
+      )},\n        ),`;
 
     // 고른 기법이 쓰는 상태와 함수
     const confetti = on("confetti-burst", i);
@@ -323,8 +379,14 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     const celebrate = confetti || pill;
     const doneText = t.kind === "dashboard" ? `${t.metricLabel}에 반영됐어요` : "잘 처리됐어요";
     const shake = on("shake-field", i);
+    const wheel = on("wheel-picker", i);
     const fields = [
       photoField,
+      filter
+        ? `  // 실제 앱: 항목마다 분류 값을 두고 고른다\n  static const _filters = {\n${filterGroups(t).map((g) => `    ${dartStr(g.label)}: {${g.items.map((j) => dartStr(`t${i}-${j}`)).join(", ")}},`).join("\n")}\n  };\n  Set<int> _picked = {}; // 켜진 필터. 비어 있으면 전체\n`
+        : "",
+      like ? `  final Set<int> _liked = {}; // 좋아요를 누른 사진\n` : "",
+      wheel ? `  List<int> _when = const [0, 0]; // 고른 날짜와 시간의 번호\n` : "",
       shake ? `  final _name = GlobalKey<ShakeFieldState>();\n` : "",
       undo ? `  final _undo = UndoSnackbarController();\n` : "",
       editable ? `  final List<_Item> _rows = [..._items];\n` : "",
@@ -333,6 +395,9 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       pill ? `  final _pill = FloatingPillController();\n` : "",
     ].join("");
     const methods = [
+      filter
+        ? `  List<_Item> get _shown => _picked.isEmpty\n      ? ${all}\n      : [\n          for (final item in ${all})\n            if (_picked.any((f) => _filters.values.elementAt(f).contains(item.id))) item,\n        ];\n`
+        : "",
       pill || undo ? `  @override\n  void dispose() {\n${pill ? "    _pill.dispose();\n" : ""}${undo ? "    _undo.dispose();\n" : ""}    super.dispose();\n  }\n` : "",
       undo
         ? `  void _remove(_Item item) {\n    final at = _rows.indexOf(item);\n    setState(() => _rows.remove(item));\n    _undo.show('한 줄을 지웠어요', onUndo: () {\n      if (!mounted || _rows.contains(item)) return;\n      setState(() => _rows.insert(at > _rows.length ? _rows.length : at, item));\n    });\n  }\n`
@@ -340,7 +405,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       on("rubber-band-refresh", i)
         ? `  Future<void> _refresh() async {\n    await Future<void>.delayed(const Duration(milliseconds: 900)); // 실제 앱: 여기서 목록을 다시 불러온다\n${editable ? "    if (!mounted) return;\n    setState(() => _rows\n      ..clear()\n      ..addAll(_items));\n" : ""}  }\n`
         : "",
-      on("magnetic-fab", i) ? `  void _add() {\n    setState(() {\n      _added++;\n      _rows.insert(0, _Item('t${i}-new$_added', '새 항목 $_added', '+'));\n    });\n  }\n` : "",
+      on("magnetic-fab", i) ? `  void _add() {\n    setState(() {\n      _added++;\n${filter ? "      _picked = {}; // 새 줄이 걸러져 안 보이는 일이 없게\n" : ""}      _rows.insert(0, _Item('t${i}-new$_added', '새 항목 $_added', '+'));\n    });\n  }\n` : "",
       celebrate
         ? `  void _celebrate() {\n    if (!mounted) return;\n${confetti ? "    _confetti.currentState?.burst();\n" : ""}${pill ? `    _pill.show(const PillContent(icon: Icons.check_rounded, title: ${dartStr(`${t.ctaLabel} 완료`)}));\n    _pill.complete(${dartStr(`${t.ctaLabel} 완료`)}, detail: ${dartStr(doneText)});\n` : ""}  }\n`
         : "",
@@ -352,6 +417,13 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     /** 수량 고르기. set 은 다시 그릴 범위(화면 전체 또는 시트 안) */
     const amountSlider = (set: string) =>
       `Text('수량 \${_amount.round()}개', style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\nHapticSlider(\n  value: _amount,\n  min: 1,\n  max: 10,\n  step: 1,\n  color: kBrand,\n  spring: kSpring,\n  semanticLabel: '수량',\n  format: (v) => '\${v.round()}개',\n  onChanged: (v) => ${set}(() => _amount = v),\n),\n`;
+
+    /** 날짜와 시간 고르기 */
+    const whenWheel = (set: string) =>
+      `Text('\${_days[_when[0]]} \${_times[_when[1]]}', style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\nWheelPicker(\n  columns: const [_days, _times],\n  labels: const [${WHEN.labels.map(dartStr).join(", ")}],\n  initial: _when,\n  visible: 3,\n  spring: kSpring,\n  onChanged: (v) => ${set}(() => _when = v),\n),\n`;
+    /** 시트 안에서 값이 바뀌면 그 부분만 다시 그린다 */
+    const inSheet = (code: string) =>
+      `            const SizedBox(height: 20),\n            StatefulBuilder(\n              builder: (context, setSheet) => Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n${indent(code, 18)}                ],\n              ),\n            ),\n`;
 
     /** 확정하기 전에 채워야 하는 칸. 비어 있으면 칸이 흔들리고 버튼은 처음으로 돌아간다. */
     const nameField = `ShakeField(\n  key: _name,\n  label: ${dartStr(FIELD.label)},\n  color: kBrand,\n  validator: (v) => v.trim().isEmpty ? ${dartStr(FIELD.error)} : null,\n),\n`;
@@ -387,17 +459,16 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
         : `            SlideToAct(\n              label: ${dartStr(`밀어서 ${t.ctaLabel}`)},\n              completedLabel: '완료',\n              spring: kSpring,\n              onCompleted: () async {\n${indent(check, 16)}                await Future<void>.delayed(const Duration(milliseconds: 400));\n${indent(finish, 16)}\n              },\n            ),\n`;
       const sheetField = shake ? `            const SizedBox(height: 20),\n${indent(nameField, 12)}` : "";
       // 글자판이 올라오면 시트가 쓸 수 있는 높이가 줄어든다. 칸과 버튼이 함께 보이도록 처음부터 높게 연다.
-      const sheetHeight = shake ? `      detents: const ${on("haptic-slider", i) ? "[0.84, 0.94]" : "[0.7, 0.92]"},\n` : "";
-      const sheetSlider = on("haptic-slider", i)
-        ? `            const SizedBox(height: 20),\n            StatefulBuilder(\n              builder: (context, setSheet) => Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n${indent(amountSlider("setSheet"), 18)}                ],\n              ),\n            ),\n`
-        : "";
+      const detents = sheetDetents(shake, on("haptic-slider", i), wheel);
+      const sheetHeight = detents ? `      detents: const ${detents},\n` : "";
+      const sheetSlider = (wheel ? inSheet(whenWheel("setSheet")) : "") + (on("haptic-slider", i) ? inSheet(amountSlider("setSheet")) : "");
       const chart = on("scrubbing-chart", i)
         ? `                  const SizedBox(height: 16),\n                  SizedBox(\n                    height: 150,\n                    child: _loading\n                        ? null\n                        : ScrubbingChart(\n                            points: const [\n${weekPoints(t.metricValue).map((w) => `                              ChartPoint('${w.label}', ${w.value}),\n`).join("")}                            ],\n                            height: 150,\n                            color: kBrand,\n                            format: ${t.metricSuffix ? `(v) => '\${_comma(v)}${dartStr(t.metricSuffix).slice(1)}` : `_comma`},\n                            semanticLabel: ${dartStr(`${t.metricLabel} 일주일 흐름`)},\n                          ),\n                  ),\n`
         : "";
       return (
         common +
         `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _value = ${t.metricValue};\n${on("haptic-slider", i) ? "  double _amount = 3;\n" : ""}${fields}${loading}\n${methods}` +
-        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n${sheetHeight}      builder: (sheetContext) => ${shake ? "SingleChildScrollView" : "Padding"}(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetField}${sheetSlider}            const SizedBox(height: 28), // Spacer 를 쓰면 60% 높이에서 버튼이 화면 밖으로 밀린다\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
+        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n${sheetHeight}      builder: (sheetContext) => ${shake || wheel ? "SingleChildScrollView" : "Padding"}(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetField}${sheetSlider}            const SizedBox(height: 28), // Spacer 를 쓰면 60% 높이에서 버튼이 화면 밖으로 밀린다\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
         build(`${header(t)}\n` +
         `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.all(20),\n              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const Skeleton(width: 180, height: 34)\n                      : RollingCounter(\n                          value: _value,\n                          suffix: ${dartStr(t.metricSuffix)},\n                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n                        ),\n${chart}                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction,\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
         `${listSliver(72)}\n        const SliverToBoxAdapter(child: SizedBox(height: 32)),`)
@@ -414,9 +485,9 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
 
     if (t.kind === "action") {
       const party = celebrate ? "                      _celebrate();\n" : "";
-      const slider = on("haptic-slider", i)
-        ? `                  const SizedBox(height: 24),\n${indent(amountSlider("setState"), 18)}`
-        : "";
+      const slider =
+        (wheel ? `                  const SizedBox(height: 24),\n${indent(whenWheel("setState"), 18)}` : "") +
+        (on("haptic-slider", i) ? `                  const SizedBox(height: 24),\n${indent(amountSlider("setState"), 18)}` : "");
       const actionButton = morph
         ? `                  MorphingActionButton(\n                    label: ${dartStr(t.ctaLabel)},\n                    color: kBrand,\n                    spring: kSpring,\n                    resetAfter: const Duration(milliseconds: 1600),\n${indent(failure, 20)}                    onPressed: () async {\n${indent(check, 22)}                      await Future<void>.delayed(const Duration(milliseconds: 900)); // 실제 앱: await api.…()\n${party}                    },\n                  ),\n`
         : `                  SlideToAct(\n                    key: ValueKey(_round),\n                    label: ${dartStr(`밀어서 ${t.ctaLabel}`)},\n                    completedLabel: '완료',\n                    spring: kSpring,\n                    onCompleted: () async {\n${indent(check, 22)}                      await Future<void>.delayed(const Duration(milliseconds: 900));\n                      if (mounted) setState(() => _round++);\n${party}                    },\n                  ),\n`;
@@ -512,7 +583,8 @@ ${itemRow}class _RowSkeleton extends StatelessWidget {
 `
     : "";
 
-  const photo = picked.has("snap-carousel")
+  const likes = picked.has("double-tap-like");
+  const photo = picked.has("snap-carousel") || likes
     ? `
 /// 사진이 들어갈 자리. 실제 앱에서는 Image.network(…, fit: BoxFit.cover) 로 바꾼다.
 class _Photo extends StatelessWidget {
@@ -527,7 +599,7 @@ class _Photo extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomLeft,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.${likes ? "fromLTRB(20, 20, 72, 20)" : "all(20)"},
           child: Text(
             title,
             maxLines: 2,
@@ -542,6 +614,74 @@ class _Photo extends StatelessWidget {
 `
     : "";
 
+  const whenLists = picked.has("wheel-picker")
+    ? `\nconst _days = [${WHEN.days.map(dartStr).join(", ")}];\nconst _times = [\n${WHEN.times.map((x) => `  ${dartStr(x)},\n`).join("")}];\n`
+    : "";
+
+  // 앱 전체를 덮는 기법
+  const guide = picked.has("coach-mark");
+  const intro = picked.has("onboarding-intro");
+  const introArt = intro
+    ? `
+/// 소개 화면 그림이 들어갈 자리. 실제 앱에서는 Image.asset(…) 으로 바꾼다.
+class _IntroArt extends StatelessWidget {
+  const _IntroArt({required this.colors, required this.child});
+  final List<Color> colors;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 200,
+      height: 200,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(64),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+      ),
+      child: child,
+    );
+  }
+}
+`
+    : "";
+  const firstRun =
+    guide || intro
+      ? `  // 실제 앱: 봤는지를 기기에 저장해 두고, 처음 켰을 때만 true 로 시작한다.\n${intro ? "  bool _intro = true;\n" : ""}${guide ? `  bool _guide = true;\n  final _nav = List.generate(${s.tabs.length}, (_) => GlobalKey());\n` : ""}`
+      : "";
+  let shell = `Scaffold(
+  body: IndexedStack(
+    index: _tab,
+    children: const [${s.tabs.map((_, i) => `_Tab${i}()`).join(", ")}],
+  ),
+  bottomNavigationBar: NavigationBar(
+    selectedIndex: _tab,
+    onDestinationSelected: (i) {
+      if (i != _tab) HapticFeedback.selectionClick();
+      setState(() => _tab = i);
+    },
+    destinations: ${guide ? "" : "const "}[
+${s.tabs.map((t, i) => `      NavigationDestination(${guide ? `key: _nav[${i}], icon: const ` : "icon: "}Icon(Icons.${ICONS[t.icon]}), label: ${dartStr(t.label)}),`).join("\n")}
+    ],
+  ),
+)`;
+  if (guide) {
+    const steps = s.tabs.map((t, i) => `    CoachStep(target: _nav[${i}], title: ${dartStr(t.label)}, text: ${dartStr(tabLine(t))}),`).join("\n");
+    shell = `CoachMarkHost(\n  visible: _guide${intro ? " && !_intro" : ""},\n  onDone: () => setState(() => _guide = false),\n  color: kBrand,\n  spring: kSpring,\n  steps: [\n${steps}\n  ],\n  child: ${indent(shell, 2).trimStart()},\n)`;
+  }
+  if (intro) {
+    const pages = introPages(s)
+      .map((p, i) => {
+        const art = p.icon
+          ? `Icon(Icons.${ICONS[p.icon]}, size: 96, color: Colors.white)`
+          : `Text(${dartStr(initial(p.title))}, style: TextStyle(color: Colors.white, fontSize: 96, fontWeight: FontWeight.w800))`;
+        const colors = photoColors(s.brandColor, i).map((c) => `Color(0xFF${c.slice(1)})`).join(", ");
+        return `IntroPage(\n  art: _IntroArt(\n    colors: [${colors}],\n    child: ${art},\n  ),\n  title: ${dartStr(p.title)},\n  text: ${dartStr(p.text)},\n),`;
+      })
+      .join("\n");
+    shell = `Stack(\n  fit: StackFit.expand,\n  children: [\n${indent(shell, 4)},\n    if (_intro)\n      OnboardingIntro(\n        color: kBrand,\n        spring: kSpring,\n        onDone: () => setState(() => _intro = false),\n        pages: const [\n${indent(pages, 10)}\n        ],\n      ),\n  ],\n)`;
+  }
+
   const hex = s.brandColor.replace("#", "").toUpperCase();
   return `// GENERATED by Tactile App Director — ${s.appName}
 // persona: ${ph.label} (stiffness ${ph.stiffness} / damping ${ph.damping}) · brand ${s.brandColor}
@@ -554,7 +694,7 @@ ${imports.join("\n")}
 const kBrand = Color(0xFF${hex});
 const kBackground = Color(0xFFF2F4F6);
 const kSpring = SpringDescription(mass: 1, stiffness: ${ph.stiffness}, damping: ${ph.damping});
-
+${whenLists}
 class TactileAppShell extends StatelessWidget {
   const TactileAppShell({super.key});
 
@@ -581,25 +721,10 @@ class _Shell extends StatefulWidget {
 
 class _ShellState extends State<_Shell> {
   int _tab = 0;
-
+${firstRun}
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: const [${s.tabs.map((_, i) => `_Tab${i}()`).join(", ")}],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) {
-          if (i != _tab) HapticFeedback.selectionClick();
-          setState(() => _tab = i);
-        },
-        destinations: const [
-${s.tabs.map((t) => `          NavigationDestination(icon: Icon(Icons.${ICONS[t.icon]}), label: ${dartStr(t.label)}),`).join("\n")}
-        ],
-      ),
-    );
+    return ${indent(shell, 4).trimStart()};
   }
 }
 
@@ -616,7 +741,7 @@ class _Item {
   final String title;
   final String initial;
 }
-${comma}${photo}${itemCard}
+${comma}${photo}${introArt}${itemCard}
 class _DetailPage extends StatelessWidget {
   const _DetailPage({required this.item});
   final _Item item;
@@ -694,6 +819,11 @@ const RN_MOTION_IMPORT: Record<ShellMotion, string> = {
   "expandable-tile": `import { ExpandableTile } from "./ExpandableTile";`,
   "shake-field": `import { ShakeField, type ShakeFieldHandle } from "./ShakeField";`,
   "snap-carousel": `import { SnapCarousel } from "./SnapCarousel";`,
+  "filter-chips": `import { FilterChips, FilterFade } from "./FilterChips";`,
+  "wheel-picker": `import { WheelPicker } from "./WheelPicker";`,
+  "double-tap-like": `import { DoubleTapLike } from "./DoubleTapLike";`,
+  "coach-mark": `import { CoachMarkHost } from "./CoachMark";`,
+  "onboarding-intro": `import { OnboardingIntro } from "./OnboardingIntro";`,
 };
 
 export function generateRNAppShell(spec: AppSpec): string {
@@ -712,11 +842,15 @@ export function generateRNAppShell(spec: AppSpec): string {
   /** 카드가 스크린리더 동작(삭제·위로 옮기기 등)을 받는지 */
   const cardActions = rowExtras || reorder;
   const shakeHome = picked.has("shake-field") && kinds.has("dashboard");
+  const guide = picked.has("coach-mark");
+  const intro = picked.has("onboarding-intro");
+  /** 시트에 칸과 바퀴가 함께 있으면 글자판이 올라왔을 때 넘친다 → 시트 안을 스크롤되게 */
+  const scrollSheet = s.tabs.some((t, i) => t.kind === "dashboard" && on("wheel-picker", i) && on("shake-field", i));
 
   const imports = [
     `import * as Haptics from "expo-haptics";`,
-    `import { useEffect, useRef, useState, ${picked.has("rubber-band-refresh") ? "type ComponentProps, " : ""}type ReactNode } from "react";`,
-    `import { AccessibilityInfo, Animated, ${shakeHome ? "KeyboardAvoidingView, " : ""}${picked.has("shake-field") ? "Keyboard, " : ""}${kinds.has("dashboard") ? "Modal, " : ""}Platform, Pressable, StatusBar, StyleSheet, Text, View, type DimensionValue } from "react-native";`,
+    `import { ${guide ? "createRef, " : ""}useEffect, useRef, useState, ${picked.has("rubber-band-refresh") ? "type ComponentProps, " : ""}type ReactNode } from "react";`,
+    `import { AccessibilityInfo, Animated, ${shakeHome ? "KeyboardAvoidingView, " : ""}${picked.has("shake-field") ? "Keyboard, " : ""}${kinds.has("dashboard") ? "Modal, " : ""}Platform, Pressable, ${scrollSheet ? "ScrollView, " : ""}StatusBar, StyleSheet, Text, View, type DimensionValue } from "react-native";`,
     `import { GestureHandlerRootView } from "react-native-gesture-handler";`,
     `import { CollapsingHeaderScrollView } from "./CollapsingHeader";`,
     `import { HeroCard${cardActions ? ", type HeroCardProps" : ""} } from "./HeroCard";`,
@@ -737,13 +871,23 @@ export function generateRNAppShell(spec: AppSpec): string {
     const doneText = t.kind === "dashboard" ? `${t.metricLabel}에 반영됐어요` : "잘 처리됐어요";
     return [
       editable(i) ? `  const [rows, setRows] = useState(ITEMS);\n` : "",
+      on("filter-chips", i)
+        ? `  const [picked, setPicked] = useState<number[]>([]); // 켜진 필터. 비어 있으면 전체\n  const shown = ${editable(i) ? "rows" : "ITEMS"}.filter((item) => !picked.length || picked.some((f) => Tab${i}_FILTERS[f].items.includes(item.id)));\n`
+        : "",
+      on("filter-chips", i) && on("reorder-list", i)
+        ? `  /** 걸러진 목록에서 옮긴 자리를 전체 목록의 자리로 바꾼다 */\n  const move = (from: number, to: number) => setRows((r) => moveItem(r, r.indexOf(shown[from]), r.indexOf(shown[Math.max(0, Math.min(shown.length - 1, to))])));\n`
+        : "",
+      on("wheel-picker", i) ? `  const [when, setWhen] = useState([0, 0]); // 고른 날짜와 시간의 번호\n` : "",
+      on("double-tap-like", i)
+        ? `  const [liked, setLiked] = useState<number[]>([]); // 좋아요를 누른 사진\n  const like = (i: number, v: boolean) => setLiked((l) => (v ? [...l, i] : l.filter((x) => x !== i)));\n`
+        : "",
       pausable(i) ? `  const [moving, setMoving] = useState(false);\n` : "",
       on("undo-snackbar", i)
         ? `  const undo = useRef<UndoSnackbarHandle>(null);\n  const remove = (item: Item) => {\n    const at = rows.indexOf(item);\n    setRows((r) => r.filter((x) => x.id !== item.id));\n    undo.current?.show("한 줄을 지웠어요", () => setRows((r) => (r.some((x) => x.id === item.id) ? r : [...r.slice(0, at), item, ...r.slice(at)])));\n  };\n`
         : "",
       on("shake-field", i) ? `  const name = useRef<ShakeFieldHandle>(null);\n` : "",
       on("magnetic-fab", i)
-        ? `  const added = useRef(0);\n  const add = () => {\n    const n = ++added.current;\n    setRows((r) => [{ id: "t${i}-new" + n, title: "새 항목 " + n, initial: "+" }, ...r]);\n  };\n`
+        ? `  const added = useRef(0);\n  const add = () => {\n    const n = ++added.current;\n${on("filter-chips", i) ? "    setPicked([]); // 새 줄이 걸러져 안 보이는 일이 없게\n" : ""}    setRows((r) => [{ id: "t${i}-new" + n, title: "새 항목 " + n, initial: "+" }, ...r]);\n  };\n`
         : "",
       on("rubber-band-refresh", i)
         ? `  const refresh = async () => {\n    await new Promise((r) => setTimeout(r, 900)); // 실제 앱: 여기서 목록을 다시 불러온다\n${editable(i) ? "    setRows(ITEMS);\n" : ""}  };\n`
@@ -772,6 +916,11 @@ export function generateRNAppShell(spec: AppSpec): string {
 <HapticSlider value={amount} onValueChange={setAmount} min={1} max={10} step={1} format={(v) => v + "개"} color={BRAND} spring={SPRING} accessibilityLabel="수량" />
 `;
 
+  const rnWheel = `<View style={{ height: 14 }} />
+<Text style={styles.muted}>{DAYS[when[0]] + " " + TIMES[when[1]]}</Text>
+<WheelPicker columns={[DAYS, TIMES]} labels={[${WHEN.labels.map(jsStr).join(", ")}]} initial={when} onChange={setWhen} visible={3} />
+`;
+
   const rnField = `<View style={{ height: 14 }} />
 <ShakeField ref={name} label=${jsStr(FIELD.label)} color={BRAND} validator={(v) => (v.trim() ? null : ${jsStr(FIELD.error)})} />
 `;
@@ -779,8 +928,13 @@ export function generateRNAppShell(spec: AppSpec): string {
 Keyboard.dismiss();
 `;
   const photos = (t: TabSpec, i: number) =>
-    on("snap-carousel", i)
-      ? `const ${`Tab${i}`}_PHOTOS = [\n${t.items.slice(0, PHOTO_COUNT).map((it, j) => `  { id: "p${j}", title: ${jsStr(photoTitle(it))}, color: "${photoColors(s.brandColor, j)[1]}" },`).join("\n")}\n];\n\n`
+    on("snap-carousel", i) || on("double-tap-like", i)
+      ? `const ${`Tab${i}`}_PHOTOS = [\n${t.items.slice(0, on("snap-carousel", i) ? PHOTO_COUNT : 1).map((it, j) => `  { id: "p${j}", title: ${jsStr(photoTitle(it))}, color: "${photoColors(s.brandColor, j)[1]}" },`).join("\n")}\n];\n\n`
+      : "";
+
+  const filters = (t: TabSpec, i: number) =>
+    on("filter-chips", i)
+      ? `/** 실제 앱: 항목마다 분류 값을 두고 고른다 */\nconst Tab${i}_FILTERS = [\n${filterGroups(t).map((g) => `  { label: ${jsStr(g.label)}, items: [${g.items.map((j) => jsStr(`t${i}-${j}`)).join(", ")}] },`).join("\n")}\n];\n\n`
       : "";
 
   const items = (t: TabSpec, i: number) =>
@@ -791,9 +945,10 @@ Keyboard.dismiss();
 
   const list = (t: TabSpec, i: number, height: number) => {
     const sort = on("reorder-list", i);
+    const filter = on("filter-chips", i);
     const moves = `[
-                  { name: "up", label: "위로 옮기기", onPress: () => setRows((r) => moveItem(r, i, Math.max(0, i - 1))) },
-                  { name: "down", label: "아래로 옮기기", onPress: () => setRows((r) => moveItem(r, i, i + 1)) },
+                  { name: "up", label: "위로 옮기기", onPress: () => ${filter ? "move(i, i - 1)" : "setRows((r) => moveItem(r, i, Math.max(0, i - 1)))"} },
+                  { name: "down", label: "아래로 옮기기", onPress: () => ${filter ? "move(i, i + 1)" : "setRows((r) => moveItem(r, i, i + 1))"} },
                 ]`;
     const row = rowExtras
       ? `<ItemRow
@@ -817,19 +972,24 @@ Keyboard.dismiss();
         : `<ItemCard key={item.id} item={item} height={${height}} topInset={topInset} />`;
     const body = sort
       ? `            <ReorderList
-              data={rows}
+              data={${filter ? "shown" : "rows"}}
               keyOf={(item) => item.id}
               labelOf={(item) => item.title}
               spring={SPRING}
-              onReorder={(from, to) => setRows((r) => moveItem(r, from, to))}${pausable(i) ? `
+              onReorder={${filter ? "move" : "(from, to) => setRows((r) => moveItem(r, from, to))"}}${pausable(i) ? `
               onDragChange={setMoving}` : ""}
               renderItem={(item, i, handle) => (
                 ${row.replace(/^ {16}key=.*\n/m, "").replace(/\n/g, "\n  ")}
               )}
             />`
-      : `            {${editable(i) ? "rows" : "ITEMS"}.map((item) => (
+      : `            {${filter ? "shown" : editable(i) ? "rows" : "ITEMS"}.map((item) => (
               ${row}
             ))}`;
+    const like = on("double-tap-like", i);
+    const card = (p: string) => `<View style={[styles.photo, { backgroundColor: ${p}.color }]}>
+  <Text style={styles.photoText}>{${p}.title}</Text>
+</View>`;
+    const likable = (p: string, n: string) => `<DoubleTapLike liked={liked.includes(${n})} onChange={(v) => like(${n}, v)}>\n${indent(card(p), 2)}\n</DoubleTapLike>`;
     const photo = on("snap-carousel", i)
       ? `        <View style={styles.photos}>
           <SnapCarousel
@@ -839,25 +999,36 @@ Keyboard.dismiss();
             color={BRAND}
             spring={SPRING}
             accessibilityLabel="추천"
-            renderItem={(p) => (
+            renderItem={(p${like ? ", i" : ""}) => (
               // 사진이 들어갈 자리. 실제 앱에서는 <Image source={{ uri }} style={{ flex: 1 }} /> 로 바꾼다.
-              <View style={[styles.photo, { backgroundColor: p.color }]}>
-                <Text style={styles.photoText}>{p.title}</Text>
-              </View>
+${indent(like ? likable("p", "i") : card("p"), 14)}
             )}
           />
         </View>
 `
+      : like
+        ? `        {/* 사진이 들어갈 자리. 실제 앱에서는 안쪽을 <Image source={{ uri }} style={{ flex: 1 }} /> 로 바꾼다. */}
+        <View style={styles.likeCard}>
+${indent(likable(`Tab${i}_PHOTOS[0]`, "0"), 10)}
+        </View>
+`
+        : "";
+    const filterBar = filter
+      ? `        <View style={styles.filters}>
+          <FilterChips labels={Tab${i}_FILTERS.map((f) => f.label)} selected={picked} onChange={setPicked} color={BRAND} spring={SPRING} />
+        </View>
+`
       : "";
+    const listView = `<View style={styles.list}>
+${body}
+          </View>`;
     return `${photo}        <Text style={styles.section} accessibilityRole="header">
           {${jsStr(t.sectionLabel)}}
         </Text>
-        {loading ? (
+${filterBar}        {loading ? (
           <RowSkeleton height={${height}} />
         ) : (
-          <View style={styles.list}>
-${body}
-          </View>
+          ${filter ? `<FilterFade trigger={picked.join()} spring={SPRING}>\n            ${indent(listView, 2).trimStart()}\n          </FilterFade>` : listView}
         )}`;
   };
 
@@ -869,8 +1040,9 @@ ${body}
 
   const tabs = s.tabs.map((t, i) => {
     const name = `Tab${i}`;
-    const data = `const ${name}_ITEMS: Item[] = ${items(t, i)};\n\n${photos(t, i)}`;
+    const data = `const ${name}_ITEMS: Item[] = ${items(t, i)};\n\n${photos(t, i)}${filters(t, i)}`;
     const shake = on("shake-field", i);
+    const wheel = on("wheel-picker", i);
     const open = `function ${name}({ topInset }: { topInset: number }) {\n  const ITEMS = ${name}_ITEMS;\n`;
 
     if (t.kind === "dashboard") {
@@ -921,11 +1093,11 @@ ${weekPoints(t.metricValue).map((w) => `                  { label: "${w.label}",
 ${list(t, i, 72)}
       </CollapsingHeaderScrollView>
       <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={() => setOpen(false)}>
-${keyboard(`        <SnappingSheet detents={${shake ? (on("haptic-slider", i) ? "[0.84, 0.94]" : "[0.7, 0.92]") : "[0.45, 0.9]"}} initialDetent={0} animateIn spring={SPRING} onDismiss={() => setOpen(false)}>
-          <View style={styles.sheet}>
+${keyboard(`        <SnappingSheet detents={${sheetDetents(shake, on("haptic-slider", i), wheel) ?? "[0.45, 0.9]"}} initialDetent={0} animateIn spring={SPRING} onDismiss={() => setOpen(false)}>
+          ${wheel && shake ? `<ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">` : "<View style={styles.sheet}>"}
             <Text style={styles.sheetTitle}>{${jsStr(t.ctaLabel)}}</Text>
             <Text style={styles.muted}>{${jsStr(`${t.metricLabel}에 반영됩니다`)}}</Text>
-${shake ? indent(rnField, 12) : ""}${on("haptic-slider", i) ? indent(rnAmount, 12) : ""}            <View style={{ height: 28 }} />
+${shake ? indent(rnField, 12) : ""}${wheel ? indent(rnWheel, 12) : ""}${on("haptic-slider", i) ? indent(rnAmount, 12) : ""}            <View style={{ height: 28 }} />
 ${morph ? `            <MorphingActionButton
               label={${jsStr(t.ctaLabel)}}
               color={BRAND}
@@ -945,7 +1117,7 @@ ${shake ? indent(rnCheck, 16) : ""}                await new Promise((r) => setT
                 setValue((v) => v + ${step});
 ${closeLater}              }}
             />
-`}          </View>
+`}          ${wheel && shake ? "</ScrollView>" : "</View>"}
         </SnappingSheet>
 `)}      </Modal>
     </View>`, i)}
@@ -996,7 +1168,7 @@ ${wrap(`    ${header(t, i)}
             </Pressable>
           ))}
         </View>
-${shake ? indent(rnField, 8) : ""}${on("haptic-slider", i) ? indent(rnAmount, 8) : ""}        <View style={{ height: 28 }} />
+${shake ? indent(rnField, 8) : ""}${wheel ? indent(rnWheel, 8) : ""}${on("haptic-slider", i) ? indent(rnAmount, 8) : ""}        <View style={{ height: 28 }} />
 ${morph ? `        <MorphingActionButton
           label={${jsStr(t.ctaLabel)}}
           color={BRAND}
@@ -1097,14 +1269,95 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
   const extraStyles = [
     picked.has("scrubbing-chart") ? `  chart: { height: 150, marginTop: 8 },\n` : "",
     picked.has("magnetic-fab") ? `  fabText: { color: "#fff", fontSize: 28, lineHeight: 32 },\n` : "",
-    picked.has("snap-carousel")
-      ? `  photo: { flex: 1, justifyContent: "flex-end", padding: 20 },\n  photoText: { color: "#fff", fontSize: 18, fontWeight: "700" },\n  photos: { marginTop: 16 },\n`
+    picked.has("snap-carousel") || picked.has("double-tap-like")
+      ? `  photo: { flex: 1, justifyContent: "flex-end", padding: 20${picked.has("double-tap-like") ? ", paddingRight: 72" : ""} },\n  photoText: { color: "#fff", fontSize: 18, fontWeight: "700" },\n`
       : "",
+    picked.has("snap-carousel") ? `  photos: { marginTop: 16 },\n` : "",
+    picked.has("double-tap-like") && !picked.has("snap-carousel") ? `  likeCard: { borderRadius: 24, height: 220, marginHorizontal: 16, marginTop: 16, overflow: "hidden" },\n` : "",
+    picked.has("filter-chips") ? `  filters: { paddingBottom: 8 },\n` : "",
+    intro ? `  introArt: { alignItems: "center", borderRadius: 64, height: 200, justifyContent: "center", width: 200 },\n  introIcon: { color: "#fff", fontSize: 96, fontWeight: "800" },\n` : "",
     picked.has("expandable-tile") ? `  tileText: { color: "#6B7684", fontSize: 15, lineHeight: 23 },\n` : "",
     reorder ? `  sortRow: { paddingRight: 6 },\n` : "",
     swipe ? `  swipe: { borderRadius: 20, overflow: "hidden" },\n` : "",
     picked.has("spring-toggle") ? `  switchRow: { backgroundColor: "#fff", borderRadius: 16 },\n` : "",
   ].join("");
+
+  let rnShell = `      {/* 화면을 언마운트하지 않아 탭을 오가도 스크롤 위치·입력이 유지된다(Flutter IndexedStack 과 같음) */}
+      {TABS.map(({ Screen, label }, i) => (
+        <View key={label} style={[StyleSheet.absoluteFill, { bottom: 56 + bottomInset }, i !== tab && styles.hidden]} pointerEvents={i === tab ? "auto" : "none"} accessibilityElementsHidden={i !== tab} importantForAccessibility={i === tab ? "auto" : "no-hide-descendants"}>
+          <Screen topInset={topInset} />
+        </View>
+      ))}
+      <View style={[styles.tabBar, { paddingBottom: bottomInset }]} accessibilityRole="tablist">
+        {TABS.map((t, i) => (
+          <Pressable
+            key={t.label}
+${guide ? "            ref={nav[i]}\n" : ""}            accessibilityRole="tab"
+            accessibilityLabel={t.label}
+            accessibilityState={{ selected: i === tab }}
+            onPress={() => {
+              if (i !== tab) Haptics.selectionAsync();
+              setTab(i);
+            }}
+            style={styles.tabItem}
+          >
+            <Text style={[styles.tabIcon, i !== tab && styles.dim]}>{t.icon}</Text>
+            <Text style={[styles.tabText, i === tab && { color: BRAND, fontWeight: "700" }]}>{t.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+`;
+  if (guide) {
+    const steps = s.tabs.map((t, i) => `          { target: nav[${i}], title: ${jsStr(t.label)}, text: ${jsStr(tabLine(t))} },`).join("\n");
+    rnShell = `      <CoachMarkHost
+        visible={guide${intro ? " && !intro" : ""}}
+        onDone={() => setGuide(false)}
+        color={BRAND}
+        spring={SPRING}
+        steps={[
+${steps}
+        ]}
+      >
+${indent(rnShell, 2)}      </CoachMarkHost>
+`;
+  }
+  if (intro) {
+    const pages = introPages(s)
+      .map((p, i) => `            { art: <IntroArt color="${photoColors(s.brandColor, i)[1]}" icon={${jsStr(p.icon ? RN_ICONS[p.icon] : initial(p.title))}} />, title: ${jsStr(p.title)}, text: ${jsStr(p.text)} },`)
+      .join("\n");
+    rnShell = `      <View style={styles.fill} accessibilityElementsHidden={intro} importantForAccessibility={intro ? "no-hide-descendants" : "auto"}>
+${indent(rnShell, 2)}      </View>
+      {intro && (
+        <OnboardingIntro
+          pages={[
+${pages}
+          ]}
+          onDone={() => setIntro(false)}
+          color={BRAND}
+          spring={SPRING}
+          topInset={topInset}
+          bottomInset={bottomInset}
+        />
+      )}
+`;
+  }
+  const firstRun =
+    guide || intro
+      ? `  // 실제 앱: 봤는지를 기기에 저장해 두고, 처음 켰을 때만 true 로 시작한다.\n${intro ? "  const [intro, setIntro] = useState(true);\n" : ""}${guide ? "  const [guide, setGuide] = useState(true);\n  const nav = useRef(TABS.map(() => createRef<View>())).current;\n" : ""}`
+      : "";
+  const introArt = intro
+    ? `/** 소개 화면 그림이 들어갈 자리. 실제 앱에서는 <Image /> 로 바꾼다. */
+function IntroArt({ icon, color }: { icon: string; color: string }) {
+  return (
+    <View style={[styles.introArt, { backgroundColor: color }]}>
+      <Text style={styles.introIcon}>{icon}</Text>
+    </View>
+  );
+}
+
+`
+    : "";
+  const whenLists = picked.has("wheel-picker") ? `const DAYS = [${WHEN.days.map(jsStr).join(", ")}];\nconst TIMES = [${WHEN.times.map(jsStr).join(", ")}];\n` : "";
 
   return `// GENERATED by Tactile App Director — ${s.appName.replace(/[\r\n]/g, " ")}
 // persona: ${ph.label} (stiffness ${ph.stiffness} / damping ${ph.damping}) · brand ${s.brandColor}
@@ -1119,7 +1372,7 @@ const BRAND = ${jsStr(s.brandColor)};
 const BACKGROUND = "#F2F4F6";
 const SPRING = { stiffness: ${ph.stiffness}, damping: ${ph.damping}, mass: 1 };
 const APP_NAME = ${jsStr(s.appName)};
-
+${whenLists}
 type Item = { id: string; title: string; initial: string };
 
 const TABS: { label: string; icon: string; Screen: (p: { topInset: number }) => ReactNode }[] = [
@@ -1135,38 +1388,14 @@ export function TactileAppShell({
   bottomInset?: number;
 }) {
   const [tab, setTab] = useState(0);
-  return (
+${firstRun}  return (
     <GestureHandlerRootView style={styles.app} accessibilityLabel={APP_NAME}>
-      {/* 화면을 언마운트하지 않아 탭을 오가도 스크롤 위치·입력이 유지된다(Flutter IndexedStack 과 같음) */}
-      {TABS.map(({ Screen, label }, i) => (
-        <View key={label} style={[StyleSheet.absoluteFill, { bottom: 56 + bottomInset }, i !== tab && styles.hidden]} pointerEvents={i === tab ? "auto" : "none"} accessibilityElementsHidden={i !== tab} importantForAccessibility={i === tab ? "auto" : "no-hide-descendants"}>
-          <Screen topInset={topInset} />
-        </View>
-      ))}
-      <View style={[styles.tabBar, { paddingBottom: bottomInset }]} accessibilityRole="tablist">
-        {TABS.map((t, i) => (
-          <Pressable
-            key={t.label}
-            accessibilityRole="tab"
-            accessibilityLabel={t.label}
-            accessibilityState={{ selected: i === tab }}
-            onPress={() => {
-              if (i !== tab) Haptics.selectionAsync();
-              setTab(i);
-            }}
-            style={styles.tabItem}
-          >
-            <Text style={[styles.tabIcon, i !== tab && styles.dim]}>{t.icon}</Text>
-            <Text style={[styles.tabText, i === tab && { color: BRAND, fontWeight: "700" }]}>{t.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </GestureHandlerRootView>
+${rnShell}    </GestureHandlerRootView>
   );
 }
 
 ${tabs.join("\n")}
-${helpers}function ItemCard({ item, height, topInset${reorder ? ", handle" : ""}${cardActions ? ", ...card" : ""} }: { item: Item; height: number; topInset: number${reorder ? "; handle?: ReactNode" : ""}${cardActions ? ` } & Pick<HeroCardProps, "onLongPress" | "accessibilityActions">` : " }"}) {
+${helpers}${introArt}function ItemCard({ item, height, topInset${reorder ? ", handle" : ""}${cardActions ? ", ...card" : ""} }: { item: Item; height: number; topInset: number${reorder ? "; handle?: ReactNode" : ""}${cardActions ? ` } & Pick<HeroCardProps, "onLongPress" | "accessibilityActions">` : " }"}) {
   return (
     <HeroCard${cardActions ? " {...card}" : ""} radius={20} backgroundColor="#fff" accessibilityLabel={item.title} renderDetail={({ close }) => <Detail item={item} onClose={close} topInset={topInset} />}>
       <View style={[styles.row, ${reorder ? "!!handle && styles.sortRow, " : ""}{ height }]}>

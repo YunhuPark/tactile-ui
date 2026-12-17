@@ -1,18 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tactile_harness/tactile/app_shell_motions.dart';
+import 'package:tactile_harness/tactile/double_tap_like.dart';
 import 'package:tactile_harness/tactile/expandable_tile.dart';
 import 'package:tactile_harness/tactile/morphing_action_button.dart';
+import 'package:tactile_harness/tactile/onboarding_intro.dart';
 import 'package:tactile_harness/tactile/spring_toggle.dart';
+import 'package:tactile_harness/tactile/wheel_picker.dart';
 
 import 'helpers.dart';
 
-/// 골라 넣는 기법 15개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
+/// 골라 넣는 기법 20개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
 void main() {
   Future<void> open(WidgetTester tester, [String? tab]) async {
     await pumpPhone(tester, const TactileAppShell());
     await tester.pump(const Duration(seconds: 1));
     await frames(tester, 60);
+    // 첫 소개 화면과 안내 말풍선을 차례로 건너뛴다.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('건너뛰기').hitTestable());
+      await frames(tester, 90);
+    }
+    expect(find.byType(OnboardingIntro), findsNothing);
     if (tab == null) return;
     await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
     await frames(tester, 40);
@@ -129,6 +138,61 @@ void main() {
     await tester.fling(find.text('추천 · 글 하나'), const Offset(-200, 0), 800);
     await frames(tester, 90);
     expect(tester.getTopLeft(find.text('추천 · 글 둘')).dx, closeTo(first, 4));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('필터를 켜면 목록이 줄고, 새 줄을 더하면 필터가 풀린다', (tester) async {
+    await open(tester, '피드');
+    await tester.tap(find.text('자주 찾는').hitTestable());
+    await frames(tester, 60);
+    expect(find.text('글 하나'), findsNothing);
+    expect(find.text('글 둘'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await frames(tester, 60);
+    expect(find.text('새 항목 1'), findsOneWidget);
+    expect(find.text('글 하나'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('피드 사진을 두 번 누르면 좋아요가 켜진다', (tester) async {
+    await open(tester, '피드');
+    await tester.tap(find.text('추천 · 글 하나'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('추천 · 글 하나'));
+    await frames(tester, 120);
+    expect(tester.widgetList<DoubleTapLike>(find.byType(DoubleTapLike)).first.liked, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('실행: 돌려서 고른 날짜가 글로 보인다', (tester) async {
+    await open(tester, '실행');
+    expect(find.text('오늘 오전 9시'), findsOneWidget);
+    await tester.ensureVisible(find.byType(WheelPicker).hitTestable());
+    await tester.tap(find.text('내일').hitTestable());
+    await frames(tester, 90);
+    expect(find.text('내일 오전 9시'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('첫 소개 → 탭 안내 말풍선 → 앱', (tester) async {
+    await pumpPhone(tester, const TactileAppShell());
+    await tester.pump(const Duration(seconds: 1));
+    await frames(tester, 60);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('다음').hitTestable());
+      await frames(tester, 90);
+    }
+    await tester.tap(find.text('시작하기').hitTestable());
+    await frames(tester, 120);
+    for (final line in ['중요한 숫자', '목록을 둘러보고', '[시작] 버튼']) {
+      expect(find.textContaining(line).hitTestable(), findsOneWidget);
+      await tester.tap(find.text('다음').hitTestable());
+      await frames(tester, 60);
+    }
+    expect(find.textContaining('내 정보를 보고').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('알겠어요').hitTestable());
+    await frames(tester, 60);
+    expect(find.textContaining('내 정보를 보고'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

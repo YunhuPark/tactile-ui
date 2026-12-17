@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { ItemId } from "@/lib/catalog";
 import { haptic } from "@/lib/haptics";
@@ -30,6 +30,11 @@ import { PinchZoom } from "@/components/motions/pinch-zoom";
 import { ScrollytellingBento } from "@/components/motions/scrollytelling-bento";
 import { ParallaxCard } from "@/components/motions/parallax-card";
 import { StackedCardModal } from "@/components/motions/stacked-card-modal";
+import { CoachMark, type CoachStep } from "@/components/motions/coach-mark";
+import { DoubleTapLike } from "@/components/motions/double-tap-like";
+import { FilterChips, FilterFade } from "@/components/motions/filter-chips";
+import { OnboardingIntro, type IntroPage } from "@/components/motions/onboarding-intro";
+import { WheelPicker } from "@/components/motions/wheel-picker";
 import { ExpandableTile } from "@/components/motions/expandable-tile";
 import { ReorderList, moveItem } from "@/components/motions/reorder-list";
 import { ShakeField, type ShakeFieldHandle } from "@/components/motions/shake-field";
@@ -1726,6 +1731,199 @@ function CarouselDemo() {
   );
 }
 
+/* ───────────── Filter Chips ───────────── */
+
+const NEARBY = [
+  { name: "모퉁이카페", line: "커피 · 걸어서 3분", emoji: "☕", tags: [0, 2] },
+  { name: "한빛서점", line: "책 · 걸어서 8분", emoji: "📚", tags: [1] },
+  { name: "초록공원", line: "산책 · 걸어서 12분", emoji: "🌳", tags: [2] },
+  { name: "골목빵집", line: "빵 · 걸어서 5분", emoji: "🥐", tags: [0] },
+  { name: "동네책방 밤", line: "책 · 걸어서 15분", emoji: "🌙", tags: [1, 2] },
+];
+
+function FilterDemo() {
+  const [on, setOn] = useState<number[]>([]);
+  const shown = NEARBY.filter((p) => on.length === 0 || on.some((x) => p.tags.includes(x)));
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="no-scrollbar flex-1 overflow-y-auto pb-10" style={{ background: BG }}>
+        <h1 className="px-5 pb-3 pt-3 text-[28px] font-bold tracking-tight">가까운 곳</h1>
+        <XRay label="FilterChips">
+          <FilterChips labels={["먹을거리", "책", "조용한 곳", "반려동물 환영"]} selected={on} onChange={setOn} />
+        </XRay>
+        <p className="px-5 pb-2 pt-3 text-[13px] text-black/50" aria-live="polite">
+          {shown.length}곳
+        </p>
+        <FilterFade trigger={on.join()}>
+          <div className="space-y-2 px-4">
+            {shown.map((p) => (
+              <div key={p.name} className="flex h-[72px] items-center gap-4 rounded-[20px] bg-white px-5">
+                <span className="text-[24px]">{p.emoji}</span>
+                <div>
+                  <div className="text-[16px] font-semibold">{p.name}</div>
+                  <div className="text-[13px] text-black/45">{p.line}</div>
+                </div>
+              </div>
+            ))}
+            {shown.length === 0 && (
+              <div className="rounded-[20px] bg-white py-10 text-center text-[14px] text-black/45">
+                맞는 곳이 없어요
+                <button type="button" onClick={() => setOn([])} className="mx-auto mt-1 block h-11 px-4 text-[15px] font-bold text-[var(--brand)]">
+                  전체 보기
+                </button>
+              </div>
+            )}
+          </div>
+        </FilterFade>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Wheel Picker ───────────── */
+
+const DAYS = ["오늘", "내일", "모레", "3일 뒤", "4일 뒤", "5일 뒤", "6일 뒤"];
+const HOURS = ["오전 9시", "오전 10시", "오전 11시", "낮 12시", "오후 1시", "오후 2시", "오후 3시", "오후 4시", "오후 5시", "오후 6시"];
+const MINUTES = ["00분", "10분", "20분", "30분", "40분", "50분"];
+
+function WheelDemo() {
+  const [at, setAt] = useState([1, 5, 3]);
+  const [done, setDone] = useState(false);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col px-5 pt-3">
+        <h1 className="text-[28px] font-bold tracking-tight">언제 만날까요?</h1>
+        <p className="pt-2 text-[18px] font-semibold text-[var(--brand)]">
+          {DAYS[at[0]]} {HOURS[at[1]]} {MINUTES[at[2]]}
+        </p>
+        <XRay label="WheelPicker" className="mt-12">
+          <WheelPicker
+            columns={[DAYS, HOURS, MINUTES]}
+            labels={["날짜", "시", "분"]}
+            initial={[1, 5, 3]}
+            onChange={(v) => {
+              setAt(v);
+              setDone(false);
+            }}
+          />
+        </XRay>
+        <div className="mt-12 flex">
+          <Press primary onClick={() => setDone(true)}>
+            {done ? "약속을 잡았어요 ✓" : "이때로 정하기"}
+          </Press>
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Double Tap Like ───────────── */
+
+function LikeDemo() {
+  const [liked, setLiked] = useState(false);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex-1 pt-3">
+        <div className="flex items-center gap-3 px-5 pb-4">
+          <span className="grid size-10 place-items-center rounded-full bg-[#E8F3FF] text-[18px]">🐾</span>
+          <div>
+            <div className="text-[15px] font-bold">산책하는 하루</div>
+            <div className="text-[13px] text-black/45">10분 전</div>
+          </div>
+        </div>
+        <XRay label="DoubleTapLike" className="h-[430px]">
+          <DoubleTapLike liked={liked} onChange={setLiked}>
+            <div className="flex h-full flex-col items-center justify-center bg-gradient-to-b from-[#FFB86B] to-[#FF6B6B] text-white">
+              <span className="text-[110px] leading-none">🌅</span>
+              <span className="mt-5 text-[17px] font-semibold">오늘 본 노을</span>
+            </div>
+          </DoubleTapLike>
+        </XRay>
+        <p className="px-5 pt-4 text-[15px] font-semibold" aria-live="polite">
+          좋아요 {liked ? 129 : 128}개
+        </p>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Coach Mark ───────────── */
+
+const COACH_STEPS: CoachStep[] = [
+  { target: () => document.querySelector("[data-coach=search]"), title: "찾을 게 있나요?", text: "이름이나 재료로 바로 찾을 수 있어요." },
+  { target: () => document.querySelector("[data-coach=card]"), title: "오늘의 추천", text: "날마다 새 요리를 골라 드려요. 누르면 만드는 법이 나와요." },
+  { target: () => document.querySelector("[data-coach=add]"), title: "내 요리 적기", text: "나만의 방법을 적어 두고 다시 꺼내 보세요." },
+];
+
+function CoachDemo() {
+  const [show, setShow] = useState(true);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="flex-1 px-4" style={{ background: BG }}>
+        <h1 className="px-1 pb-4 pt-3 text-[28px] font-bold tracking-tight">오늘 뭐 먹지</h1>
+        <div data-coach="search" className="flex h-12 items-center gap-2 rounded-[16px] bg-white px-4 text-[15px] text-black/40">
+          <Icon d="M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-3.5-3.5" /> 요리 찾기
+        </div>
+        <div data-coach="card" className="mt-4 rounded-[24px] bg-white p-6">
+          <span className="text-[64px] leading-none">🍲</span>
+          <div className="mt-4 text-[19px] font-bold">따뜻한 된장찌개</div>
+          <div className="mt-1 text-[14px] text-black/50">20분 · 재료 6가지</div>
+        </div>
+        <button type="button" onClick={() => setShow(true)} className="mx-auto mt-4 block h-11 px-4 text-[14px] font-semibold text-[var(--brand)]">
+          안내 다시 보기
+        </button>
+        <div data-coach="add" className="absolute bottom-12 right-5 grid size-14 place-items-center rounded-full bg-[var(--brand)] text-[28px] text-white">
+          +
+        </div>
+      </div>
+      <HomeIndicator />
+      <AnimatePresence>{show && <CoachMark steps={COACH_STEPS} onDone={() => setShow(false)} />}</AnimatePresence>
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Onboarding Intro ───────────── */
+
+const introArt = (emoji: string, from: string, to: string) => (
+  <div className="grid size-[220px] place-items-center rounded-[72px] text-[104px]" style={{ background: `linear-gradient(140deg, ${from}, ${to})` }}>
+    {emoji}
+  </div>
+);
+const INTRO: IntroPage[] = [
+  { art: introArt("🌱", "#D3F9D8", "#8CE99A"), title: "하루 한 줄이면 충분해요", text: "길게 쓰지 않아도 괜찮아요. 오늘 기분만 남겨 보세요." },
+  { art: introArt("📅", "#D0EBFF", "#74C0FC"), title: "지난 날이 한눈에", text: "달력에서 그날의 마음을 다시 꺼내 볼 수 있어요." },
+  { art: introArt("🔒", "#E5DBFF", "#B197FC"), title: "나만 볼 수 있어요", text: "적은 글은 이 휴대폰 안에만 남아요." },
+];
+
+function IntroDemo() {
+  const [show, setShow] = useState(true);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex flex-1 flex-col items-center justify-center gap-2">
+        <span className="text-[64px]">🌱</span>
+        <div className="text-[24px] font-bold">반가워요!</div>
+        <button type="button" onClick={() => setShow(true)} className="h-11 px-4 text-[15px] font-semibold text-[var(--brand)]">
+          소개 다시 보기
+        </button>
+      </div>
+      {show && <OnboardingIntro pages={INTRO} onDone={() => setShow(false)} />}
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "secure-onboarding": AuthKit,
@@ -1764,4 +1962,9 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "expandable-tile": ExpandDemo,
   "shake-field": ShakeDemo,
   "snap-carousel": CarouselDemo,
+  "filter-chips": FilterDemo,
+  "wheel-picker": WheelDemo,
+  "double-tap-like": LikeDemo,
+  "coach-mark": CoachDemo,
+  "onboarding-intro": IntroDemo,
 };

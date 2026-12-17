@@ -143,7 +143,12 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 | 자주 묻는 질문·설정 펼치기 | `ExpandableTile.tsx` |
 | 빠뜨린 입력 칸 | `ShakeField.tsx` |
 | 옆으로 넘기는 사진 | `SnapCarousel.tsx` |
+| 목록 골라 보기 | `FilterChips.tsx` |
+| 날짜·시간 고르기 | `WheelPicker.tsx` |
+| 사진에 좋아요 | `DoubleTapLike.tsx` |
+| 처음 온 사람 안내 | `CoachMark.tsx` (`CoachMarkHost`) |
+| 첫 실행 소개 | `OnboardingIntro.tsx` |
 
-29개 모션 모두 RN 템플릿이 있다. 스타터 키트 8종도 모두 RN 화면으로 받을 수 있다(`add <kitId>` 가 구성 템플릿까지 함께 복사): `fintech-wallet` · `secure-onboarding` · `social-discovery` · `delivery-status` · `local-market` · `health-habit` · `media-reader` · `ai-assistant`.
+34개 모션 모두 RN 템플릿이 있다. 스타터 키트 8종도 모두 RN 화면으로 받을 수 있다(`add <kitId>` 가 구성 템플릿까지 함께 복사): `fintech-wallet` · `secure-onboarding` · `social-discovery` · `delivery-status` · `local-market` · `health-habit` · `media-reader` · `ai-assistant`.
 
 RN 키트 화면 규칙: 내비게이션·안전 영역 라이브러리 없이 로컬 상태로 화면을 바꾸고(상세는 `HeroCard`·`ContainerTransform`, 시트는 `SnappingSheet`·`StackedCardModal`), 노치 높이는 `topInset` prop 으로 받는다. 키트 파일은 구성 모션 템플릿만 import 한다(검사가 확인). 직접 쓸 때도 위 규칙 1–5 를 지킨다.

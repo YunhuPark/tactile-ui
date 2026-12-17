@@ -1,20 +1,24 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { FIELD, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tileBody, weekPoints, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { FIELD, filterGroups, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
+import { CoachMark } from "@/components/motions/coach-mark";
 import { CollapsingScreen, Skeleton } from "@/components/motions/collapsing-header";
 import { Confetti, type ConfettiHandle } from "@/components/motions/confetti";
 import { ContextMenu } from "@/components/motions/context-menu";
+import { DoubleTapLike } from "@/components/motions/double-tap-like";
 import { ExpandableTile } from "@/components/motions/expandable-tile";
+import { FilterChips, FilterFade } from "@/components/motions/filter-chips";
 import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
 import { HapticSlider } from "@/components/motions/haptic-slider";
 import { HeroTxList, type Tx } from "@/components/motions/hero-cards";
 import { MagneticFab } from "@/components/motions/magnetic-fab";
 import { MorphingButton } from "@/components/motions/morphing-button";
+import { OnboardingIntro } from "@/components/motions/onboarding-intro";
 import { ReorderList, moveItem } from "@/components/motions/reorder-list";
 import { RollingCounter } from "@/components/motions/rolling-counter";
 import { ScrubbingChart } from "@/components/motions/scrubbing-chart";
@@ -25,6 +29,7 @@ import { SnappingSheet, type SnappingSheetHandle } from "@/components/motions/sn
 import { SpringToggle } from "@/components/motions/spring-toggle";
 import { SwipeActionRow } from "@/components/motions/swipe-action-row";
 import { UndoSnackbar, useUndo } from "@/components/motions/undo-snackbar";
+import { WheelPicker } from "@/components/motions/wheel-picker";
 
 const BG = "#F2F4F6";
 
@@ -94,19 +99,25 @@ const TO_TOP = (
 function useRows(t: TabSpec, i: number, on: ScreenProps["on"]) {
   const undo = useUndo();
   const [rows, setRows] = useState(() => toTxs(t, i));
+  const [picked, setPicked] = useState<number[]>([]); // 켜진 필터. 비어 있으면 전체
   const added = useRef(0);
+  const groups = filterGroups(t);
+  // 기법을 빼면 켜 둔 필터도 함께 풀린 것으로 본다.
+  const shown = on("filter-chips") && picked.length ? rows.filter((x) => picked.some((f) => groups[f]?.items.includes(x.id - i * 100))) : rows;
   return {
-    rows,
+    rows: shown,
+    filters: { labels: groups.map((g) => g.label), picked, setPicked },
     undo,
     remove: (tx: Tx) => {
       const at = rows.indexOf(tx);
       setRows((r) => r.filter((x) => x.id !== tx.id));
       if (on("undo-snackbar")) undo.show("한 줄을 지웠어요", () => setRows((r) => (r.some((x) => x.id === tx.id) ? r : [...r.slice(0, at), tx, ...r.slice(at)])));
     },
-    move: (from: number, to: number) => setRows((r) => moveItem(r, from, to)),
+    move: (from: number, to: number) => setRows((r) => moveItem(r, r.indexOf(shown[from]), r.indexOf(shown[to]))),
     toTop: (tx: Tx) => setRows((r) => [tx, ...r.filter((x) => x.id !== tx.id)]),
     add: () => {
       const n = ++added.current;
+      setPicked([]); // 새 줄이 걸러져 안 보이는 일이 없게
       setRows((r) => [{ id: i * 100 + 50 + n, name: `새 항목 ${n}`, emoji: "+" }, ...r]);
     },
     refresh: async () => {
@@ -150,7 +161,7 @@ function Rows({ list, on }: { list: ReturnType<typeof useRows>; on: ScreenProps[
       </div>
     );
   };
-  if (!list.rows.length) return <p className="rounded-[20px] bg-white py-10 text-center text-[14px] text-black/40">목록을 모두 비웠어요</p>;
+  if (!list.rows.length) return <p className="rounded-[20px] bg-white py-10 text-center text-[14px] text-black/40">{list.filters.picked.length ? "여기에 해당하는 항목이 없어요" : "목록을 모두 비웠어요"}</p>;
   const wrapList = (rowOf: (tx: Tx, handle?: ReactNode) => ReactNode) => (
     <XRay label="ReorderList">
       <ReorderList items={list.rows} keyOf={(x) => String(x.id)} labelOf={(x) => x.name} onReorder={list.move} renderItem={(x, _i, handle) => rowOf(x, handle)} />
@@ -159,9 +170,45 @@ function Rows({ list, on }: { list: ReturnType<typeof useRows>; on: ScreenProps[
   return <HeroTxList txs={list.rows} wrapRow={swipe || menu ? wrapRow : undefined} wrapList={on("reorder-list") ? wrapList : undefined} />;
 }
 
-/** 목록 위에 놓는 넘기는 사진. 사진 자리는 브랜드 색에서 뽑은 색으로 채운다. */
-function Photos({ t, brand }: { t: TabSpec; brand: string }) {
+/** 제목 아래 목록. 필터 버튼을 켜면 목록 위에 놓이고, 고를 때마다 목록이 새로 떠오른다. */
+function List({ list, on, loading }: { list: ReturnType<typeof useRows>; on: ScreenProps["on"]; loading: boolean }) {
+  const rows = <XRay label="HeroCard">{loading ? <ListSkeleton /> : <Rows list={list} on={on} />}</XRay>;
+  if (!on("filter-chips")) return rows;
+  return (
+    <>
+      <XRay label="FilterChips" className="-mx-4 mb-2">
+        <FilterChips labels={list.filters.labels} selected={list.filters.picked} onChange={list.filters.setPicked} />
+      </XRay>
+      <FilterFade trigger={list.filters.picked.join()}>{rows}</FilterFade>
+    </>
+  );
+}
+
+/** 목록 위에 놓는 사진. 넘기는 사진을 켜면 여러 장, 좋아요만 켜면 한 장. 사진 자리는 브랜드 색에서 뽑은 색으로 채운다. */
+function Photos({ t, brand, on }: { t: TabSpec; brand: string; on: ScreenProps["on"] }) {
+  const [liked, setLiked] = useState<number[]>([]);
+  const like = on("double-tap-like");
   const photos = t.items.slice(0, PHOTO_COUNT).map((x, j) => ({ id: String(j), title: photoTitle(x), colors: photoColors(brand, j) }));
+  const card = (j: number) => {
+    const art = (
+      <div className={`flex h-full items-end p-5 text-[18px] font-bold text-white ${like ? "pr-[72px]" : ""}`} style={{ background: `linear-gradient(135deg, ${photos[j].colors.join(", ")})` }}>
+        {photos[j].title}
+      </div>
+    );
+    if (!like) return art;
+    return (
+      <DoubleTapLike liked={liked.includes(j)} onChange={(v) => setLiked((l) => (v ? [...l, j] : l.filter((x) => x !== j)))}>
+        {art}
+      </DoubleTapLike>
+    );
+  };
+  if (!on("snap-carousel")) {
+    return like ? (
+      <XRay label="DoubleTapLike" className="mb-6 mt-4 h-[220px] overflow-hidden rounded-[24px]">
+        {card(0)}
+      </XRay>
+    ) : null;
+  }
   return (
     <XRay label="SnapCarousel" className="-mx-4 mb-4 mt-2">
       <SnapCarousel
@@ -169,11 +216,7 @@ function Photos({ t, brand }: { t: TabSpec; brand: string }) {
         keyOf={(p) => p.id}
         height={180}
         label="추천"
-        renderItem={(p) => (
-          <div className="flex h-full items-end p-5 text-[18px] font-bold text-white" style={{ background: `linear-gradient(135deg, ${p.colors.join(", ")})` }}>
-            {p.title}
-          </div>
-        )}
+        renderItem={(p) => card(Number(p.id))}
       />
     </XRay>
   );
@@ -211,6 +254,25 @@ function AmountSlider({ value, onChange }: { value: number; onChange: (v: number
   );
 }
 
+/** 날짜와 시간 고르기 */
+function WhenWheel({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
+  return (
+    <XRay label="WheelPicker" className="mt-5">
+      <div className="mb-1 flex items-baseline justify-between text-[14px] text-black/50">
+        언제 <b className="text-[17px] text-[#191F28]">{`${WHEN.days[value[0]]} ${WHEN.times[value[1]]}`}</b>
+      </div>
+      <WheelPicker columns={[WHEN.days, WHEN.times]} labels={WHEN.labels} initial={value} onChange={onChange} visible={3} />
+    </XRay>
+  );
+}
+
+/** 시트 안에 놓는 것이 많을수록 처음부터 높게 연다 */
+const sheetHeight = (on: ScreenProps["on"]) => {
+  const extra = (on("shake-field") ? 0.16 : 0) + (on("haptic-slider") ? 0.08 : 0) + (on("wheel-picker") ? 0.22 : 0);
+  if (on("wheel-picker")) return [Math.min(0.5 + extra, 0.92), 0.94];
+  return on("shake-field") ? [0.5 + extra, 0.9] : [0.5, 0.9];
+};
+
 function Fab({ onPress }: { onPress: () => void }) {
   return (
     <XRay label="MagneticFab" className="pointer-events-none absolute inset-0 z-30">
@@ -227,6 +289,7 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
   const [value, setValue] = useState(t.metricValue);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(3);
+  const [when, setWhen] = useState([0, 0]);
   const sheet = useRef<SnappingSheetHandle>(null);
   const field = useRef<ShakeFieldHandle>(null);
   const done = async () => {
@@ -259,9 +322,9 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
                 </Press>
               </div>
             </div>
-            {on("snap-carousel") && <Photos t={t} brand={brand} />}
+            <Photos t={t} brand={brand} on={on} />
             <h2 className="mb-2 mt-6 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
-            <XRay label="HeroCard">{loading ? <ListSkeleton /> : <Rows list={list} on={on} />}</XRay>
+            <List list={list} on={on} loading={loading} />
           </div>
         </CollapsingScreen>
         {on("magnetic-fab") && <Fab onPress={list.add} />}
@@ -269,11 +332,12 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
       </XRay>
       {open && (
         <XRay label="SnappingSheet" className="absolute inset-0 z-40">
-          <SnappingSheet ref={sheet} modal detents={on("shake-field") ? [on("haptic-slider") ? 0.74 : 0.66, 0.9] : [0.5, 0.9]} onDismiss={() => setOpen(false)}>
+          <SnappingSheet ref={sheet} modal detents={sheetHeight(on)} onDismiss={() => setOpen(false)}>
             <div className="px-5 pt-1">
               <div className="text-[22px] font-extrabold">{t.ctaLabel}</div>
               <div className="mt-1 text-[14px] text-black/50">{t.metricLabel}에 반영됩니다</div>
               {on("shake-field") && <NameField field={field} />}
+              {on("wheel-picker") && <WhenWheel value={when} onChange={setWhen} />}
               {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
               {on("morphing-action-button") ? (
                 <XRay label="MorphingActionButton" className="mt-10">
@@ -314,7 +378,7 @@ function Feed({ t, i, on, brand }: ScreenProps) {
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
       <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
         <div className="px-4 pb-8">
-          {on("snap-carousel") && <Photos t={t} brand={brand} />}
+          <Photos t={t} brand={brand} on={on} />
           <h2 className="mb-2 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
           <XRay label="HeroCard">{loading ? <ListSkeleton /> : <Rows list={list} on={on} />}</XRay>
         </div>
@@ -329,6 +393,7 @@ function Action({ t, on, celebrate }: ScreenProps) {
   const [sel, setSel] = useState(0);
   const [round, setRound] = useState(0);
   const [amount, setAmount] = useState(3);
+  const [when, setWhen] = useState([0, 0]);
   const field = useRef<ShakeFieldHandle>(null);
   const done = () => celebrate(`${t.ctaLabel} 완료`, "잘 처리됐어요");
   return (
@@ -358,7 +423,8 @@ function Action({ t, on, celebrate }: ScreenProps) {
               ))}
             </div>
             {on("shake-field") && <NameField field={field} />}
-            {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
+            {on("wheel-picker") && <WhenWheel value={when} onChange={setWhen} />}
+              {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
             {on("morphing-action-button") ? (
               <XRay label="MorphingActionButton" className="mt-7">
                 <MorphingButton
@@ -429,6 +495,50 @@ function Profile({ t, on }: ScreenProps) {
   );
 }
 
+/** 앱을 처음 켠 사람이 보는 것: 소개 화면 → 탭마다 안내 말풍선. 실제 앱은 봤는지를 저장해 두고 처음 한 번만 보여 준다. */
+function FirstRun({ spec, on, tabOf }: { spec: AppSpec; on: ScreenProps["on"]; tabOf: (j: number) => Element | null }) {
+  const [seen, setSeen] = useState({ motions: spec.motions, intro: false, guide: false });
+  if (seen.motions !== spec.motions) {
+    // 방금 넣은 기법을 바로 해 볼 수 있게: 소개·안내를 넣었으면 그것만 다시 열고, 다른 기법을 넣었으면 둘 다 치운다.
+    const added = spec.motions.filter((m) => !seen.motions.includes(m));
+    const next = (m: ShellMotion, was: boolean) => (added.length ? !added.includes(m) : was);
+    setSeen({ motions: spec.motions, intro: next("onboarding-intro", seen.intro), guide: next("coach-mark", seen.guide) });
+  }
+  const introOpen = on("onboarding-intro") && !seen.intro;
+  const guideOpen = on("coach-mark") && !seen.guide;
+  return (
+    <AnimatePresence>
+      {introOpen && (
+        <OnboardingIntro
+          key="intro"
+          onDone={() => setSeen((x) => ({ ...x, intro: true }))}
+          pages={introPages(spec).map((p, j) => ({
+            art: (
+              <div
+                className="grid size-[180px] place-items-center rounded-[56px] text-[84px] font-extrabold text-white"
+                style={{ background: `linear-gradient(135deg, ${photoColors(spec.brandColor, j).join(", ")})` }}
+              >
+                {p.icon ? (
+                  <svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d={ICON_PATH[p.icon]} />
+                  </svg>
+                ) : (
+                  (Array.from(p.title.trim())[0] ?? "•")
+                )}
+              </div>
+            ),
+            title: p.title,
+            text: p.text,
+          }))}
+        />
+      )}
+      {guideOpen && !introOpen && (
+        <CoachMark key="guide" onDone={() => setSeen((x) => ({ ...x, guide: true }))} steps={spec.tabs.map((t, j) => ({ target: () => tabOf(j), title: t.label, text: tabLine(t) }))} />
+      )}
+    </AnimatePresence>
+  );
+}
+
 /** tab·onTab 을 주면 바깥에서 보고 있는 탭을 정한다(고른 기법이 있는 화면으로 데려갈 때). */
 export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?: number; onTab?: (i: number) => void }) {
   const [inner, setInner] = useState(0);
@@ -456,6 +566,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
     },
     [hasConfetti, hasPill],
   );
+  const nav = useRef<HTMLElement>(null);
   const props = { t, i, on, celebrate, brand: spec.brandColor };
   return (
     <ScreenRoot>
@@ -472,7 +583,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
       <div className="pointer-events-none absolute inset-0 z-50">
         <Confetti ref={confetti} />
       </div>
-      <nav className="relative z-10 flex h-[84px] shrink-0 border-t border-black/5 bg-white/95 pb-6 backdrop-blur">
+      <nav ref={nav} className="relative z-10 flex h-[84px] shrink-0 border-t border-black/5 bg-white/95 pb-6 backdrop-blur">
         {spec.tabs.map((x, j) => (
           <button
             key={x.label + j}
@@ -491,6 +602,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
         ))}
       </nav>
       <HomeIndicator />
+      <FirstRun spec={spec} on={on} tabOf={(j) => nav.current?.children[j] ?? null} />
     </ScreenRoot>
   );
 }

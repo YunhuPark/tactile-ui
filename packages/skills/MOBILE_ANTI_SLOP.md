@@ -115,3 +115,8 @@ const crisp = SpringDescription(mass: 1, stiffness: 320, damping: 30);
 | 자주 묻는 질문·설정 펼치기 | `expandable_tile.dart` |
 | 빠뜨린 입력 칸 | `shake_field.dart` |
 | 옆으로 넘기는 사진 | `snap_carousel.dart` |
+| 목록 골라 보기 | `filter_chips.dart` |
+| 날짜·시간 고르기 | `wheel_picker.dart` |
+| 사진에 좋아요 | `double_tap_like.dart` |
+| 처음 온 사람 안내 | `coach_mark.dart` |
+| 첫 실행 소개 | `onboarding_intro.dart` |

@@ -98,7 +98,7 @@ function List({ items = ROWS }: { items?: string[] }) {
   );
 }
 
-/* ───────────── 화면 29개 ───────────── */
+/* ───────────── 화면 34개 ───────────── */
 
 function RollingSlop() {
   const [v, setV] = useState(1284500);
@@ -691,6 +691,123 @@ function ModalSlop() {
 
 /* ───────────── 목록 ───────────── */
 
+function FilterSlop() {
+  const all = [
+    ["모퉁이카페", "먹을거리"],
+    ["한빛서점", "책"],
+    ["초록공원", "조용한 곳"],
+    ["골목빵집", "먹을거리"],
+  ];
+  const [pick, setPick] = useState("전체");
+  const [loading, setLoading] = useState(false);
+  return (
+    <Screen title="가까운 곳">
+      <div className="p-4">
+        <select
+          aria-label="분류"
+          value={pick}
+          onChange={(e) => {
+            setPick(e.target.value);
+            setLoading(true);
+            setTimeout(() => setLoading(false), 800);
+          }}
+          className="h-11 w-full rounded border border-black/20 bg-white px-3 text-[15px]"
+        >
+          {["전체", "먹을거리", "책", "조용한 곳"].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      </div>
+      {loading ? (
+        <div className="grid flex-1 place-items-center">
+          <Spinner />
+        </div>
+      ) : (
+        <List items={all.filter((x) => pick === "전체" || x[1] === pick).map((x) => x[0])} />
+      )}
+    </Screen>
+  );
+}
+
+function WheelSlop() {
+  return (
+    <Screen title="약속 시간">
+      <div className="space-y-3 p-5 text-[15px]">
+        <label className="block">
+          날짜 (예: 2026-12-25)
+          <input placeholder="YYYY-MM-DD" className="mt-1 h-11 w-full rounded border border-black/20 bg-white px-3" />
+        </label>
+        <label className="block">
+          시간 (예: 14:30)
+          <input placeholder="HH:MM" className="mt-1 h-11 w-full rounded border border-black/20 bg-white px-3" />
+        </label>
+        <div className="flex pt-2">
+          <Btn primary onClick={() => {}}>
+            확인
+          </Btn>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+function LikeSlop() {
+  const [liked, setLiked] = useState(false);
+  return (
+    <Screen title="게시물">
+      <div className="p-4">
+        <div className="grid h-[340px] place-items-center bg-gradient-to-b from-[#FFB86B] to-[#FF6B6B] text-[90px]">🌅</div>
+        <button onClick={() => setLiked(!liked)} className="mt-2 text-[14px]">
+          {liked ? "♥" : "♡"} 좋아요 {liked ? 129 : 128}
+        </button>
+      </div>
+    </Screen>
+  );
+}
+
+function CoachSlop() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <Screen title="오늘 뭐 먹지">
+        <List items={["🔍 요리 찾기", "🍲 따뜻한 된장찌개", "➕ 내 요리 적기"]} />
+      </Screen>
+      {open && (
+        <Confirm
+          text="사용 방법: 위쪽 칸으로 요리를 찾고, 가운데 카드로 추천을 보고, 오른쪽 아래 더하기로 내 요리를 적을 수 있습니다. 카드를 누르면 만드는 법이 나옵니다."
+          onOk={() => setOpen(false)}
+          onCancel={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function IntroSlop() {
+  const [i, setI] = useState(0);
+  const pages = ["하루 한 줄이면 충분해요", "지난 날이 한눈에", "나만 볼 수 있어요"];
+  if (i === pages.length) {
+    return (
+      <Screen title="홈">
+        <List items={["반가워요!"]} />
+      </Screen>
+    );
+  }
+  return (
+    <Screen bg="#fff">
+      <div className="flex flex-1 flex-col items-center justify-center p-6">
+        <div className="text-[20px] font-bold">{pages[i]}</div>
+        <p className="mt-2 text-center text-[14px] text-black/60">저희 앱은 다양한 기능을 제공합니다. 지금 바로 시작해 보세요.</p>
+        <div className="mt-10 flex w-full">
+          <Btn primary onClick={() => setI(i + 1)}>
+            다음
+          </Btn>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
 const NO_HAPTIC = { rule: "R3", text: "어떤 순간에도 햅틱이 없어 손끝으로는 아무 일도 일어나지 않는다" };
 
 function ReorderSlop() {
@@ -868,6 +985,46 @@ export const SLOP: Partial<Record<ItemId, Slop>> = {
     issues: [
       { rule: "R4", text: "손으로 넘길 수 없고 이전·다음 버튼을 눌러야 한다" },
       { rule: "R1", text: "사진이 순간 바뀌고, 다음에 무엇이 있는지 보이지 않는다" },
+      NO_HAPTIC,
+    ],
+  },
+  "filter-chips": {
+    Screen: FilterSlop,
+    issues: [
+      { rule: "R4", text: "목록 상자를 열고 골라야 해서 두 번 눌러야 하고, 하나밖에 못 고른다" },
+      { rule: "R2", text: "고를 때마다 화면이 비고 가운데에서 동그라미만 돈다" },
+      NO_HAPTIC,
+    ],
+  },
+  "wheel-picker": {
+    Screen: WheelSlop,
+    issues: [
+      { rule: "R4", text: "정해진 꼴에 맞춰 글자판으로 직접 쳐야 해서 틀리기 쉽다" },
+      { rule: "R1", text: "고를 수 있는 시간이 무엇인지 보이지 않는다" },
+      NO_HAPTIC,
+    ],
+  },
+  "double-tap-like": {
+    Screen: LikeSlop,
+    issues: [
+      { rule: "R4", text: "커다란 사진을 두고 작은 하트 글자를 정확히 눌러야 한다" },
+      { rule: "R1", text: "글자만 순간 바뀌어 눌렸는지 놓치기 쉽다" },
+      NO_HAPTIC,
+    ],
+  },
+  "coach-mark": {
+    Screen: CoachSlop,
+    issues: [
+      { rule: "R1", text: "긴 글로 한꺼번에 설명해 어디를 말하는지 화면과 이어지지 않는다" },
+      { rule: "R4", text: "닫고 나면 방금 읽은 것을 떠올리며 직접 찾아야 한다" },
+      NO_HAPTIC,
+    ],
+  },
+  "onboarding-intro": {
+    Screen: IntroSlop,
+    issues: [
+      { rule: "R4", text: "옆으로 넘길 수 없고 건너뛰기도 없어 끝까지 눌러야 한다" },
+      { rule: "R1", text: "글자만 순간 바뀌고, 몇 장이 남았는지 알 수 없다" },
       NO_HAPTIC,
     ],
   },

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { ScrollView } from "react-native";
 import { State } from "react-native-gesture-handler";
 import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import { TactileAppShell } from "../tactile/AppShellMotions";
@@ -6,14 +7,20 @@ import { TactileContextMenu } from "../tactile/ContextMenu";
 import { drag, layout, stubWindowRect } from "./gesture";
 import { flush, heavy } from "./util";
 
-// prepare.mjs 가 ../flutter-harness/test/specs/all_motions.json 으로 생성한 App Shell (골라 넣는 기법 15개 모두 켬)
+// prepare.mjs 가 ../flutter-harness/test/specs/all_motions.json 으로 생성한 App Shell (골라 넣는 기법 20개 모두 켬)
 const row = (name: string) => screen.getByRole("button", { name });
 const openTab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
+/** 앱을 열고 첫 소개 화면을 건너뛴다. (안내 말풍선은 탭의 자리를 잴 수 있을 때만 뜬다) */
+async function open() {
+  render(<TactileAppShell />);
+  await flush(1000);
+  fireEvent.press(screen.getByRole("button", { name: "건너뛰기" }));
+  await flush(1500);
+}
 
 describe("TactileAppShell + 골라 넣은 기법", () => {
   it("목록 한 줄을 끝까지 밀면 지워진다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     let clip = row("첫 번째 항목").parent;
     while (clip && !clip.props.onLayout) clip = clip.parent;
     layout(clip!, 343, 72);
@@ -24,8 +31,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("길게 누르면 메뉴가 뜨고 상세는 열리지 않는다. '맨 위로'를 고르면 순서가 바뀐다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     const second = row("두 번째 항목");
     stubWindowRect(second, 16, 480, 343, 72);
     fireEvent(second, "longPress");
@@ -37,8 +43,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("스크린리더는 카드에서 바로 지우거나 열 수 있다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
     await flush(100);
     expect(screen.queryByRole("button", { name: "첫 번째 항목" })).toBeNull();
@@ -49,8 +54,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("홈 버튼은 모양이 바뀌는 버튼 → 숫자가 오르고 시트가 닫힌 뒤 알약이 뜬다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     expect(screen.getByLabelText(/포인트 일주일 흐름/)).toBeTruthy();
     fireEvent.press(row("적립"));
     await flush(600);
@@ -69,8 +73,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("떠 있는 버튼을 누르면 맨 위에 새 줄이 생긴다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     openTab("피드");
     const area = screen.UNSAFE_getByProps({ accessibilityLabel: "새로 만들기" });
     layout(area.findAll((n) => typeof n.props.onLayout === "function")[0] ?? area, 375, 700);
@@ -81,8 +84,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("당겨서 새로고침하면 지운 줄이 돌아온다 (접히는 제목과 함께)", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
     await flush(100);
     openTab("피드");
@@ -99,7 +101,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("실행 탭: 수량 슬라이더 + 모양이 바뀌는 버튼", async () => {
-    render(<TactileAppShell />);
+    await open();
     openTab("실행");
     expect(screen.getByRole("adjustable", { name: /수량/ })).toBeTruthy();
     fireEvent.changeText(screen.getByLabelText(/^이름/), "바다");
@@ -108,8 +110,8 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     expect(screen.getByRole("button", { name: "시작 완료, 잘 처리됐어요" })).toBeTruthy();
   });
 
-  it("내 정보: 알림·자동 항목만 스위치가 된다", () => {
-    render(<TactileAppShell />);
+  it("내 정보: 알림·자동 항목만 스위치가 된다", async () => {
+    await open();
     openTab("나");
     expect(screen.getAllByRole("switch").map((x) => x.props.accessibilityLabel)).toEqual(["알림 설정", "자동 로그인"]);
     expect(screen.getAllByRole("switch").map((x) => x.props.accessibilityState.checked)).toEqual([true, false]);
@@ -120,8 +122,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("지운 줄은 되돌리기로 제자리에 돌아온다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     const names = () => screen.getAllByRole("button", { name: /번째 항목$/ }).map((b) => b.props.accessibilityLabel);
     fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
     await flush(100);
@@ -132,16 +133,14 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
   });
 
   it("스크린리더는 카드에서 바로 순서를 바꿀 수 있다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "down" } });
     await flush(100);
     expect(screen.getAllByRole("button", { name: /번째 항목$/ }).map((b) => b.props.accessibilityLabel)).toEqual(["두 번째 항목", "첫 번째 항목"]);
   });
 
   it("피드 맨 위에 넘기는 사진이 있다", async () => {
-    render(<TactileAppShell />);
-    await flush(1000);
+    await open();
     openTab("피드");
     let box = screen.getByRole("adjustable", { name: /추천/ }).parent;
     while (box && !box.findAll((n) => typeof n.type === "string" && !!n.props.onLayout).length) box = box.parent;
@@ -149,5 +148,64 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     await flush(100);
     expect(screen.getByText("추천 · 글 하나")).toBeTruthy();
     expect(screen.getByRole("adjustable", { name: /추천/ })).toBeTruthy();
+    // 사진을 두 번 누르면 좋아요
+    const photo = screen.getAllByTestId("tactile-double-tap", { includeHiddenElements: true })[0];
+    const at = { nativeEvent: { locationX: 100, locationY: 80 } };
+    fireEvent.press(photo, at);
+    fireEvent.press(photo, at);
+    const hearts = screen.getAllByRole("togglebutton", { name: "좋아요", includeHiddenElements: true });
+    expect(hearts.map((h) => h.props.accessibilityState.checked)).toEqual([true, false]);
+    await flush(1500);
+  });
+
+  it("필터를 켜면 목록이 줄고, 새 줄을 더하면 필터가 풀린다", async () => {
+    await open();
+    openTab("피드");
+    const names = () => screen.getAllByRole("button", { name: /^글 |새 항목/ }).map((b) => b.props.accessibilityLabel);
+    fireEvent.press(screen.getByRole("button", { name: "자주 찾는" }));
+    await flush(400);
+    expect(names()).toEqual(["글 둘"]);
+    fireEvent.press(screen.getByRole("button", { name: "새로운" })); // 둘 다 켜면 둘 다 보인다
+    await flush(400);
+    expect(names()).toEqual(["글 하나", "글 둘"]);
+    fireEvent(row("글 하나"), "accessibilityAction", { nativeEvent: { actionName: "down" } });
+    await flush(100);
+    expect(names()).toEqual(["글 둘", "글 하나"]);
+    const area = screen.UNSAFE_getByProps({ accessibilityLabel: "새로 만들기" });
+    layout(area.findAll((n) => typeof n.props.onLayout === "function")[0] ?? area, 375, 700);
+    await flush(50);
+    fireEvent(screen.getByRole("button", { name: "새로 만들기" }), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+    await flush(400);
+    expect(names()).toEqual(["새 항목 1", "글 둘", "글 하나"]);
+    expect(screen.getByRole("button", { name: "전체" }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it("실행 탭: 돌려서 고른 날짜와 시간이 글로 보인다", async () => {
+    await open();
+    openTab("실행");
+    expect(screen.getByText("오늘 오전 9시")).toBeTruthy();
+    const day = screen.getByRole("adjustable", { name: "날짜" });
+    fireEvent.scroll(day.findByType(ScrollView), { nativeEvent: { contentOffset: { x: 0, y: 44 } } });
+    await flush(50);
+    expect(screen.getByText("내일 오전 9시")).toBeTruthy();
+  });
+
+  it("첫 소개가 끝나면 탭마다 안내 말풍선이 차례로 뜬다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    expect(screen.getByText("기법 앱")).toBeTruthy(); // 소개 첫 장
+    expect(screen.queryByRole("tab", { name: "홈" })).toBeNull(); // 뒤쪽은 읽지 않는다
+    screen.getAllByRole("tab", { includeHiddenElements: true }).forEach((t, i) => stubWindowRect(t, i * 94, 740, 94, 56));
+    fireEvent.press(screen.getByRole("button", { name: "건너뛰기" }));
+    await flush(2000);
+    for (const line of [/중요한 숫자/, /목록을 둘러보고/, /\[시작\] 버튼/]) {
+      expect(screen.getByText(line)).toBeTruthy();
+      fireEvent.press(screen.getByRole("button", { name: "다음" }));
+      await flush(700);
+    }
+    expect(screen.getByText(/내 정보를 보고/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "알겠어요" }));
+    await flush(500);
+    expect(screen.getByRole("tab", { name: "홈" })).toBeTruthy();
   });
 });

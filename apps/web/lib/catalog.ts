@@ -37,7 +37,12 @@ export type ItemId =
   | "undo-snackbar"
   | "expandable-tile"
   | "shake-field"
-  | "snap-carousel";
+  | "snap-carousel"
+  | "filter-chips"
+  | "wheel-picker"
+  | "double-tap-like"
+  | "coach-mark"
+  | "onboarding-intro";
 
 export type CatalogItem = {
   id: ItemId;
@@ -582,6 +587,66 @@ export const ITEMS: CatalogItem[] = [
     haptics: [{ at: "장 바뀜", type: "selectionClick" }],
     rules: ["R1", "R3", "R4"],
     try: "사진을 좌우로 밀거나 빠르게 튕겨 보세요.",
+  },
+  {
+    id: "filter-chips",
+    kind: "motion",
+    name: "Filter Chips",
+    short: "FilterChips",
+    desc: "켜면 체크가 스프링으로 밀고 들어오며 이웃 버튼이 비켜선다. 여러 개를 함께 켤 수 있고, 모두 끄면 '전체'. 결과 목록은 FilterFade 가 새로 떠오르게 한다.",
+    file: "filter_chips.dart",
+    widget: "FilterChips",
+    haptics: [{ at: "켜고 끔", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4"],
+    try: "버튼을 여러 개 켜고 꺼 보세요. 목록이 바로 바뀌어요.",
+  },
+  {
+    id: "wheel-picker",
+    kind: "motion",
+    name: "Wheel Picker",
+    short: "WheelPicker",
+    desc: "열마다 따로 도는 바퀴. 던지면 관성으로 돌다가 칸에 걸리고, 가운데에서 멀수록 뒤로 말려 들어간다. 스크린리더는 늘리기/줄이기로 고른다.",
+    file: "wheel_picker.dart",
+    widget: "WheelPicker",
+    haptics: [{ at: "칸 바뀜", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4"],
+    try: "날짜와 시간을 위아래로 돌려 보세요. 휙 던져도 돼요.",
+  },
+  {
+    id: "double-tap-like",
+    kind: "motion",
+    name: "Double Tap Like",
+    short: "DoubleTapLike",
+    desc: "두 번 누른 바로 그 자리에서 하트가 스프링으로 튀어 오른 뒤 떠오르며 사라진다. 두 번 누르기는 켜기만 하고, 끄기는 하트 버튼이 맡아 스크린리더로도 쓸 수 있다.",
+    file: "double_tap_like.dart",
+    widget: "DoubleTapLike",
+    haptics: [{ at: "좋아요", type: "mediumImpact" }, { at: "좋아요 취소", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4"],
+    try: "사진을 톡톡 두 번 눌러 보세요.",
+  },
+  {
+    id: "coach-mark",
+    kind: "motion",
+    name: "Coach Mark",
+    short: "CoachMark",
+    desc: "화면을 어둡게 하고 한 곳만 비춘 뒤 말풍선으로 설명한다. 비추는 자리가 다음 곳으로 스프링을 타고 옮겨 가며, 언제든 건너뛸 수 있다.",
+    file: "coach_mark.dart",
+    widget: "CoachMarkHost",
+    haptics: [{ at: "다음", type: "selectionClick" }, { at: "끝", type: "lightImpact" }],
+    rules: ["R1", "R3"],
+    try: "말풍선의 다음을 눌러 하나씩 따라가 보세요.",
+  },
+  {
+    id: "onboarding-intro",
+    kind: "motion",
+    name: "Onboarding Intro",
+    short: "OnboardingIntro",
+    desc: "옆으로 넘기는 소개 몇 장. 그림이 글보다 늦게 따라와 깊이가 생기고, 마지막 장에서 버튼이 '시작하기'로 바뀐다. 시작하면 화면이 앞으로 열리며 앱이 나타난다.",
+    file: "onboarding_intro.dart",
+    widget: "OnboardingIntro",
+    haptics: [{ at: "장 바뀜", type: "selectionClick" }, { at: "시작하기", type: "mediumImpact" }],
+    rules: ["R1", "R3", "R4"],
+    try: "옆으로 밀거나 다음을 눌러 끝까지 넘겨 보세요.",
   },
 ];
 
