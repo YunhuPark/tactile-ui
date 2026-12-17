@@ -97,9 +97,10 @@ void main() {
     await tester.tap(find.byType(FanCardStack<String>));
     await frames(tester, 120);
 
-    // 왼쪽 바깥 카드(파랑)의 드러난 윗부분을 누른다.
+    // 왼쪽 바깥 카드(파랑)의 드러난 왼쪽 아래 모서리를 누른다.
+    // 윗부분은 옆 카드가 덮고 있어 그 지점을 누르면 옆 카드가 골라진다.
     final rect = tester.getRect(find.byType(FanCardStack<String>));
-    await tester.tapAt(Offset(rect.left + 34, rect.top + 90));
+    await tester.tapAt(Offset(rect.left + 16, rect.bottom - 18));
     await frames(tester, 120);
     expect(selects, [0]);
     expect(picked.value, 0);
