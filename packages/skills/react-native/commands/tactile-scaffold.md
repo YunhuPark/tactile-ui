@@ -72,6 +72,11 @@ argument-hint: "[도메인 또는 기획서 파일]"
 | `confetti-burst` | 완료 축하 색종이 | dashboard · action |
 | `floating-pill` | 완료를 알리는 떠 있는 알약 | dashboard · action |
 | `spring-toggle` | 튕기는 스위치 | profile |
+| `reorder-list` | 손잡이를 잡아 순서 바꾸기 | dashboard · feed 목록 |
+| `undo-snackbar` | 지운 뒤 잠깐 뜨는 되돌리기(지울 방법이 없으면 `swipe-action-row` 도 함께 들어간다) | dashboard · feed 목록 |
+| `expandable-tile` | 눌러서 펼치는 줄 | profile |
+| `shake-field` | 비우면 흔들리며 알려 주는 입력 칸 | dashboard 시트 · action |
+| `snap-carousel` | 옆으로 넘기는 사진 | feed (없으면 dashboard) |
 
 5. 실행한다.
 

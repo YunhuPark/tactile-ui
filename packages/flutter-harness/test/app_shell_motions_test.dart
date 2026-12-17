@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tactile_harness/tactile/app_shell_motions.dart';
+import 'package:tactile_harness/tactile/expandable_tile.dart';
 import 'package:tactile_harness/tactile/morphing_action_button.dart';
 import 'package:tactile_harness/tactile/spring_toggle.dart';
 
 import 'helpers.dart';
 
-/// 골라 넣는 기법 10개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
+/// 골라 넣는 기법 15개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
 void main() {
   Future<void> open(WidgetTester tester, [String? tab]) async {
     await pumpPhone(tester, const TactileAppShell());
@@ -61,6 +62,12 @@ void main() {
     await tester.tap(find.text('적립'));
     await frames(tester, 60);
     expect(find.text('수량 3개'), findsOneWidget);
+    await tester.tap(find.byType(MorphingActionButton).hitTestable()); // 이름을 비운 채로는 넘어가지 않는다
+    await frames(tester, 200);
+    expect(find.text('이름을 적어 주세요'), findsOneWidget);
+    expect(find.text('포인트에 반영됩니다'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).hitTestable(), '바다');
+    await frames(tester, 20);
     await tester.tap(find.byType(MorphingActionButton).hitTestable());
     await frames(tester, 180);
     expect(find.text('포인트에 반영됩니다'), findsNothing);
@@ -72,6 +79,9 @@ void main() {
 
   testWidgets('실행: 모양이 바뀌는 버튼 → 완료 알약', (tester) async {
     await open(tester, '실행');
+    await tester.enterText(find.byType(TextField).hitTestable(), '바다');
+    await frames(tester, 20);
+    await tester.ensureVisible(find.text('시작'));
     await tester.tap(find.text('시작'));
     await frames(tester, 100);
     expect(find.text('잘 처리됐어요'), findsOneWidget);
@@ -87,5 +97,38 @@ void main() {
     await tester.tap(find.byType(SpringToggle).last);
     await frames(tester, 40);
     expect(tester.widgetList<SpringToggle>(find.byType(SpringToggle)).map((t) => t.value), [true, true]);
+    expect(find.byType(ExpandableTile), findsOneWidget);
+    await tester.tap(find.text('계정')); // 스위치가 아닌 줄은 펼쳐진다
+    await frames(tester, 40);
+    expect(find.textContaining('에 대한 설명'), findsOneWidget);
+  });
+
+  testWidgets('지운 줄은 되돌리기로 제자리에 돌아온다', (tester) async {
+    await open(tester, '피드');
+    await tester.timedDrag(find.text('글 하나'), const Offset(-330, 0), const Duration(milliseconds: 300));
+    await frames(tester, 40);
+    expect(find.text('글 하나'), findsNothing);
+    await tester.tap(find.text('되돌리기'));
+    await frames(tester, 60);
+    expect(tester.getTopLeft(find.text('글 하나')).dy, lessThan(tester.getTopLeft(find.text('글 둘')).dy));
+    expect(find.text('되돌리기'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('손잡이를 끌어 순서를 바꾼다', (tester) async {
+    await open(tester, '피드');
+    await tester.timedDrag(find.byIcon(Icons.drag_handle_rounded).first, const Offset(0, 100), const Duration(milliseconds: 400));
+    await frames(tester, 90);
+    expect(tester.getTopLeft(find.text('글 둘')).dy, lessThan(tester.getTopLeft(find.text('글 하나')).dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('피드 맨 위 사진을 옆으로 넘긴다', (tester) async {
+    await open(tester, '피드');
+    final first = tester.getTopLeft(find.text('추천 · 글 하나')).dx;
+    await tester.fling(find.text('추천 · 글 하나'), const Offset(-200, 0), 800);
+    await frames(tester, 90);
+    expect(tester.getTopLeft(find.text('추천 · 글 둘')).dx, closeTo(first, 4));
+    expect(tester.takeException(), isNull);
   });
 }

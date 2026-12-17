@@ -98,7 +98,7 @@ function List({ items = ROWS }: { items?: string[] }) {
   );
 }
 
-/* ───────────── 화면 24개 ───────────── */
+/* ───────────── 화면 29개 ───────────── */
 
 function RollingSlop() {
   const [v, setV] = useState(1284500);
@@ -693,7 +693,184 @@ function ModalSlop() {
 
 const NO_HAPTIC = { rule: "R3", text: "어떤 순간에도 햅틱이 없어 손끝으로는 아무 일도 일어나지 않는다" };
 
+function ReorderSlop() {
+  const [rows, setRows] = useState(["물 한 잔 마시기", "책 10쪽 읽기", "30분 걷기", "장 보러 가기", "내일 할 일 적기"]);
+  const swap = (i: number, j: number) =>
+    setRows((x) => {
+      const next = [...x];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  return (
+    <Screen title="오늘 할 일">
+      <div className="space-y-2 p-4">
+        {rows.map((r, i) => (
+          <div key={r} className="flex items-center gap-1 rounded-lg bg-white px-4 py-3 text-[15px]">
+            <span className="flex-1">{r}</span>
+            <button aria-label={`${r} 위로`} disabled={i === 0} onClick={() => swap(i, i - 1)} className="rounded bg-black/5 px-2 py-1 text-[13px] disabled:opacity-30">
+              ▲
+            </button>
+            <button aria-label={`${r} 아래로`} disabled={i === rows.length - 1} onClick={() => swap(i, i + 1)} className="rounded bg-black/5 px-2 py-1 text-[13px] disabled:opacity-30">
+              ▼
+            </button>
+          </div>
+        ))}
+      </div>
+    </Screen>
+  );
+}
+
+function UndoSlop() {
+  const [rows, setRows] = useState(["장보기 목록", "여행 준비물", "읽고 싶은 책", "선물 아이디어"]);
+  const [ask, setAsk] = useState<string | null>(null);
+  return (
+    <>
+      <Screen title="메모">
+        <div className="space-y-2 p-4">
+          {rows.map((r) => (
+            <div key={r} className="flex items-center rounded-lg bg-white px-4 py-3 text-[15px]">
+              <span className="flex-1">{r}</span>
+              <button onClick={() => setAsk(r)} className="rounded bg-red-500 px-2 py-1 text-[13px] text-white">
+                삭제
+              </button>
+            </div>
+          ))}
+        </div>
+      </Screen>
+      {ask && (
+        <Confirm
+          text="정말 삭제하시겠습니까? 되돌릴 수 없습니다."
+          onCancel={() => setAsk(null)}
+          onOk={() => {
+            setRows((x) => x.filter((y) => y !== ask));
+            setAsk(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function ExpandSlop() {
+  const [open, setOpen] = useState<number | null>(null);
+  const faq = [
+    ["배송은 얼마나 걸리나요?", "보통 주문한 다음 날부터 이틀 안에 도착해요."],
+    ["바꾸거나 돌려보낼 수 있나요?", "받은 날부터 7일 안에 신청하면 돼요."],
+    ["영수증은 어디서 보나요?", "주문 내역에서 주문을 누르면 아래쪽에 있어요."],
+  ];
+  if (open !== null) {
+    return (
+      <Screen>
+        <Bar title="답변" onBack={() => setOpen(null)} />
+        <div className="p-5 text-[15px]">
+          <b>{faq[open][0]}</b>
+          <p className="mt-3">{faq[open][1]}</p>
+        </div>
+      </Screen>
+    );
+  }
+  return (
+    <Screen title="자주 묻는 질문">
+      <div className="space-y-2 p-4">
+        {faq.map(([q], i) => (
+          <button key={q} onClick={() => setOpen(i)} className="block w-full rounded-lg bg-white px-4 py-3 text-left text-[15px]">
+            {q}
+          </button>
+        ))}
+      </div>
+    </Screen>
+  );
+}
+
+function ShakeSlop() {
+  const [value, setValue] = useState("");
+  const [state, setState] = useState<"idle" | "wrong" | "ok">("idle");
+  return (
+    <>
+      <Screen title="모임 만들기">
+        <div className="p-5">
+          <input value={value} onChange={(e) => setValue(e.target.value)} aria-label="모임 이름" placeholder="모임 이름" className="h-11 w-full rounded border border-black/20 px-3 text-[15px]" />
+          <div className="mt-5 flex">
+            <Btn primary onClick={() => setState(value.trim().length >= 2 ? "ok" : "wrong")}>
+              만들기
+            </Btn>
+          </div>
+        </div>
+      </Screen>
+      {state !== "idle" && <Confirm text={state === "ok" ? "완료되었습니다." : "입력값이 올바르지 않습니다."} onOk={() => setState("idle")} onCancel={() => setState("idle")} />}
+    </>
+  );
+}
+
+function CarouselSlop() {
+  const [i, setI] = useState(0);
+  const photos = [
+    ["🌊", "바다가 보이는 방", "#4DABF7"],
+    ["🌲", "숲속 작은 집", "#51CF66"],
+    ["🌌", "별이 쏟아지는 밤", "#5C4DFF"],
+  ];
+  return (
+    <Screen title="숙소">
+      <div className="p-4">
+        <div className="grid h-[320px] place-items-center text-white" style={{ background: photos[i][2] }}>
+          <div className="text-center">
+            <div className="text-[64px]">{photos[i][0]}</div>
+            {photos[i][1]}
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-2">
+          <Btn onClick={() => setI((i + photos.length - 1) % photos.length)}>이전</Btn>
+          <span className="text-[14px]">
+            {i + 1}/{photos.length}
+          </span>
+          <Btn onClick={() => setI((i + 1) % photos.length)}>다음</Btn>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
 export const SLOP: Partial<Record<ItemId, Slop>> = {
+  "reorder-list": {
+    Screen: ReorderSlop,
+    issues: [
+      { rule: "R4", text: "한 칸씩 화살표를 눌러야 해서 맨 아래 것을 맨 위로 올리려면 네 번 눌러야 한다" },
+      { rule: "R1", text: "두 줄이 순간 바뀌어 무엇이 움직였는지 알기 어렵다" },
+      NO_HAPTIC,
+    ],
+  },
+  "undo-snackbar": {
+    Screen: UndoSlop,
+    issues: [
+      { rule: "R4", text: "지울 때마다 확인 창이 막아선다. 습관적으로 확인을 눌러 실수는 그대로 일어난다" },
+      { rule: "R1", text: "지운 뒤에는 되돌릴 방법이 없다" },
+      NO_HAPTIC,
+    ],
+  },
+  "expandable-tile": {
+    Screen: ExpandSlop,
+    issues: [
+      { rule: "R1", text: "한 줄짜리 답을 보려고 화면이 통째로 바뀌어 보던 목록을 잃는다" },
+      { rule: "R4", text: "질문을 하나씩 볼 때마다 들어갔다 나와야 한다" },
+      NO_HAPTIC,
+    ],
+  },
+  "shake-field": {
+    Screen: ShakeSlop,
+    issues: [
+      { rule: "R1", text: "'입력값이 올바르지 않습니다'만 뜨고 어디를 어떻게 고칠지 알려 주지 않는다" },
+      { rule: "R4", text: "창을 닫고 잘못된 칸을 직접 찾아야 한다" },
+      NO_HAPTIC,
+    ],
+  },
+  "snap-carousel": {
+    Screen: CarouselSlop,
+    issues: [
+      { rule: "R4", text: "손으로 넘길 수 없고 이전·다음 버튼을 눌러야 한다" },
+      { rule: "R1", text: "사진이 순간 바뀌고, 다음에 무엇이 있는지 보이지 않는다" },
+      NO_HAPTIC,
+    ],
+  },
   "rolling-counter": { Screen: RollingSlop, issues: [{ rule: "R1", text: "금액이 한 프레임에 바뀌어 얼마나 늘고 줄었는지 눈이 따라가지 못한다" }, NO_HAPTIC] },
   "slide-to-act": {
     Screen: SlideSlop,

@@ -30,6 +30,11 @@ import { PinchZoom } from "@/components/motions/pinch-zoom";
 import { ScrollytellingBento } from "@/components/motions/scrollytelling-bento";
 import { ParallaxCard } from "@/components/motions/parallax-card";
 import { StackedCardModal } from "@/components/motions/stacked-card-modal";
+import { ExpandableTile } from "@/components/motions/expandable-tile";
+import { ReorderList, moveItem } from "@/components/motions/reorder-list";
+import { ShakeField, type ShakeFieldHandle } from "@/components/motions/shake-field";
+import { SnapCarousel } from "@/components/motions/snap-carousel";
+import { UndoSnackbar, useUndo } from "@/components/motions/undo-snackbar";
 import { DeliveryKit, SocialKit } from "@/components/kits-social-delivery";
 import { HealthKit, MarketKit } from "@/components/kits-market-health";
 import { AiKit, MediaKit } from "@/components/kits-media-ai";
@@ -1535,6 +1540,192 @@ function SuccessRipple({ onReset }: { onReset: () => void }) {
   );
 }
 
+/* ───────────── Reorder List ───────────── */
+
+const TODOS = ["물 한 잔 마시기", "책 10쪽 읽기", "30분 걷기", "장 보러 가기", "내일 할 일 적기"];
+
+function ReorderDemo() {
+  const [rows, setRows] = useState(TODOS);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-10" style={{ background: BG }}>
+        <h1 className="px-1 pb-1 pt-3 text-[28px] font-bold tracking-tight">오늘 할 일</h1>
+        <p className="px-1 pb-4 text-[14px] text-black/50">먼저 할 일을 위로 옮겨 두세요</p>
+        <XRay label="ReorderList">
+          <ReorderList
+            items={rows}
+            keyOf={(r) => r}
+            labelOf={(r) => r}
+            onReorder={(from, to) => setRows((x) => moveItem(x, from, to))}
+            renderItem={(r, i, handle) => (
+              <div className="flex h-16 items-center gap-3 rounded-[20px] bg-white pl-5 pr-1.5">
+                <span className="w-4 text-[15px] font-bold text-[var(--brand)]">{i + 1}</span>
+                <span className="flex-1 text-[16px] font-semibold">{r}</span>
+                {handle}
+              </div>
+            )}
+          />
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Undo Snackbar ───────────── */
+
+const NOTES = [
+  { id: 1, emoji: "🛒", title: "장보기 목록" },
+  { id: 2, emoji: "🧳", title: "여행 준비물" },
+  { id: 3, emoji: "📚", title: "읽고 싶은 책" },
+  { id: 4, emoji: "🎁", title: "선물 아이디어" },
+];
+
+function UndoDemo() {
+  const spring = useSpring();
+  const undo = useUndo();
+  const [rows, setRows] = useState(NOTES);
+  const remove = (n: (typeof NOTES)[number]) => {
+    const at = rows.indexOf(n);
+    haptic("lightImpact");
+    setRows((x) => x.filter((y) => y !== n));
+    undo.show("메모 하나를 지웠어요", () => setRows((x) => (x.includes(n) ? x : [...x.slice(0, at), n, ...x.slice(at)])));
+  };
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="relative flex-1 overflow-hidden px-4" style={{ background: BG }}>
+        <h1 className="px-1 pb-4 pt-3 text-[28px] font-bold tracking-tight">메모</h1>
+        <div className="space-y-2">
+          {rows.map((n) => (
+            <motion.div key={n.id} layout="position" transition={spring} className="flex h-16 items-center gap-3 rounded-[20px] bg-white pl-5 pr-2">
+              <span className="text-[20px]">{n.emoji}</span>
+              <span className="flex-1 text-[16px] font-semibold">{n.title}</span>
+              <button type="button" aria-label={`${n.title} 지우기`} onClick={() => remove(n)} className="grid size-11 place-items-center rounded-full text-black/35 active:bg-black/5">
+                <Icon d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+              </button>
+            </motion.div>
+          ))}
+          {rows.length === 0 && <p className="py-16 text-center text-[14px] text-black/40">메모를 모두 지웠어요</p>}
+        </div>
+        <XRay label="UndoSnackbar" className="pointer-events-none absolute inset-x-0 bottom-0 h-[100px]">
+          <UndoSnackbar state={undo} bottom={32} />
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Expandable Tile ───────────── */
+
+const FAQ = [
+  ["배송은 얼마나 걸리나요?", "보통 주문한 다음 날부터 이틀 안에 도착해요. 제주와 섬 지역은 하루 더 걸릴 수 있어요."],
+  ["바꾸거나 돌려보낼 수 있나요?", "받은 날부터 7일 안에 신청하면 돼요. 포장을 뜯었다면 쓰지 않은 상태여야 해요."],
+  ["영수증은 어디서 보나요?", "주문 내역에서 주문을 누르면 아래쪽에 있어요."],
+  ["주소를 잘못 적었어요", "상품을 보내기 전이라면 주문 내역에서 바로 바꿀 수 있어요. 이미 보냈다면 고객센터로 알려 주세요."],
+];
+
+function ExpandDemo() {
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-10" style={{ background: BG }}>
+        <h1 className="px-1 pb-4 pt-3 text-[28px] font-bold tracking-tight">자주 묻는 질문</h1>
+        <XRay label="ExpandableTile">
+          <div className="space-y-2">
+            {FAQ.map(([q, a]) => (
+              <ExpandableTile key={q} title={q}>
+                {a}
+              </ExpandableTile>
+            ))}
+          </div>
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Shake Field ───────────── */
+
+function ShakeDemo() {
+  const name = useRef<ShakeFieldHandle>(null);
+  const size = useRef<ShakeFieldHandle>(null);
+  const [made, setMade] = useState(false);
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex-1 px-5 pt-3">
+        <h1 className="text-[28px] font-bold tracking-tight">모임 만들기</h1>
+        <p className="pb-7 pt-1 text-[14px] text-black/50">이름과 인원만 정하면 돼요</p>
+        <XRay label="ShakeField">
+          <div className="space-y-2">
+            <ShakeField ref={name} label="모임 이름" placeholder="예: 토요일 아침 달리기" validator={(v) => (v.trim().length >= 2 ? null : "두 글자 넘게 적어 주세요")} onChange={() => setMade(false)} />
+            <ShakeField ref={size} label="인원" placeholder="2~20명" inputMode="numeric" validator={(v) => (+v >= 2 && +v <= 20 ? null : "2부터 20 사이 숫자로 적어 주세요")} onChange={() => setMade(false)} />
+          </div>
+        </XRay>
+        <div className="mt-5 flex">
+          <Press
+            primary
+            onClick={() => {
+              if (!name.current?.validate() || !size.current?.validate()) return;
+              haptic("heavyImpact");
+              setMade(true);
+            }}
+          >
+            {made ? "만들었어요 ✓" : "만들기"}
+          </Press>
+        </div>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Snap Carousel ───────────── */
+
+const STAYS = [
+  { id: "sea", emoji: "🌊", title: "바다가 보이는 방", line: "창을 열면 바로 해변이에요", from: "#4DABF7", to: "#1864AB" },
+  { id: "wood", emoji: "🌲", title: "숲속 작은 집", line: "새소리에 잠이 깨요", from: "#69DB7C", to: "#2B8A3E" },
+  { id: "night", emoji: "🌌", title: "별이 쏟아지는 밤", line: "지붕이 유리로 되어 있어요", from: "#7C5CFF", to: "#1B1464" },
+  { id: "snow", emoji: "⛄", title: "눈 내리는 산장", line: "벽난로 앞에서 쉬어요", from: "#A5D8FF", to: "#5C7CFA" },
+];
+
+function CarouselDemo() {
+  return (
+    <ScreenRoot>
+      <StatusBar />
+      <div className="flex-1 pt-3">
+        <h1 className="px-5 pb-5 text-[28px] font-bold tracking-tight">이번 주말, 어디로 갈까요?</h1>
+        <XRay label="SnapCarousel">
+          <SnapCarousel
+            items={STAYS}
+            keyOf={(p) => p.id}
+            height={380}
+            label="숙소 사진"
+            renderItem={(p) => (
+              <div className="flex h-full flex-col justify-end p-6 text-white" style={{ background: `linear-gradient(160deg, ${p.from}, ${p.to})` }}>
+                <span className="mb-auto self-end text-[72px] leading-none">{p.emoji}</span>
+                <b className="text-[22px]">{p.title}</b>
+                <span className="mt-1 text-[14px] text-white/85">{p.line}</span>
+              </div>
+            )}
+          />
+        </XRay>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "secure-onboarding": AuthKit,
@@ -1568,4 +1759,9 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "scrollytelling-bento": BentoDemo,
   "parallax-card": ParallaxDemo,
   "stacked-card-modal": ModalDemo,
+  "reorder-list": ReorderDemo,
+  "undo-snackbar": UndoDemo,
+  "expandable-tile": ExpandDemo,
+  "shake-field": ShakeDemo,
+  "snap-carousel": CarouselDemo,
 };

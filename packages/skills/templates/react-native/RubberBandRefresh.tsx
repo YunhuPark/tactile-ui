@@ -41,6 +41,8 @@ export type RubberBandScrollViewProps = Omit<ScrollViewProps, "onScroll" | "boun
   scrollOffset?: SharedValue<number>;
   /** 위에 고정 헤더가 덮여 있으면 그 높이만큼 표시를 내린다 */
   indicatorTop?: number;
+  /** false 면 당기기를 잠시 멈춘다(줄을 잡아 옮기는 동안 등) */
+  enabled?: boolean;
 };
 
 function useScreenReader() {
@@ -63,6 +65,7 @@ export function RubberBandScrollView({
   spring = { stiffness: 320, damping: 30 },
   scrollOffset,
   indicatorTop = 0,
+  enabled = true,
   ...rest
 }: RubberBandScrollViewProps) {
   const reduce = useReducedMotion();
@@ -101,6 +104,7 @@ export function RubberBandScrollView({
 
   const pan = Gesture.Pan()
     .withTestId("tactile-refresh-pan")
+    .enabled(enabled)
     .activeOffsetY(4)
     .failOffsetX([-16, 16])
     .onStart((e) => {

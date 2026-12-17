@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeMotions, dartStr, generateAppShell, generateRNAppShell, jsStr, motionTabs, normalizeSpec, SHELL_MOTION_IDS, toggleItems } from "../dist/scaffold.js";
+import { activeMotions, dartStr, generateAppShell, generateRNAppShell, jsStr, motionTabs, normalizeSpec, SHELL_MOTION_IDS, switchItems, toggleItems } from "../dist/scaffold.js";
 
 test("dartStr 는 $ ' \\ 개행을 이스케이프한다 (코드 주입 방지)", () => {
   assert.equal(dartStr("a$b"), "'a\\$b'");
@@ -118,6 +118,33 @@ test("기법을 하나씩 켜도 그 템플릿만 import 하고, 괄호 짝이 �
     assert.match(dart, new RegExp(`import '${m.replace(/-/g, "_")}\\.dart';`));
     balanced(dart);
     balanced(generateRNAppShell(s));
-    for (const other of SHELL_MOTION_IDS) if (other !== m) assert.doesNotMatch(dart, new RegExp(`import '${other.replace(/-/g, "_")}`));
+    // 되돌리기는 지울 방법이 있어야 해서 밀어서 지우기를 함께 넣는다.
+    for (const other of SHELL_MOTION_IDS) if (!s.motions.includes(other)) assert.doesNotMatch(dart, new RegExp(`import '${other.replace(/-/g, "_")}`));
   }
+});
+
+test("되돌리기를 고르면 지우는 방법이 함께 들어간다", () => {
+  const motions = (m) => normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "feed" }], motions: m }).motions;
+  assert.deepEqual(motions(["undo-snackbar"]).sort(), ["swipe-action-row", "undo-snackbar"]);
+  assert.deepEqual(motions(["undo-snackbar", "context-menu"]).sort(), ["context-menu", "undo-snackbar"]);
+});
+
+test("넘기는 사진은 목록 탭에, 목록 탭이 없으면 홈에 놓는다", () => {
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "feed" }] }), "snap-carousel"), [1]);
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "profile" }] }), "snap-carousel"), [0]);
+});
+
+test("펼치는 줄과 스위치를 함께 켜면, 펼칠 줄이 적어도 하나는 남는다", () => {
+  const { tabs } = normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile", items: ["계정", "알림 설정"] }] });
+  assert.deepEqual(switchItems(tabs[1], true), [1]);
+  const all = normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile", items: ["알림 설정", "자동 로그인"] }] }).tabs[1];
+  assert.ok(switchItems(all, true).length < all.items.length);
+});
+
+test("빈칸 확인은 버튼이 처리하기 전에 한다", () => {
+  const s = normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "action" }], motions: ["shake-field"] });
+  const dart = generateAppShell(s);
+  const rn = generateRNAppShell(s);
+  assert.equal(dart.split("_name.currentState!.validate()").length, 3);
+  assert.equal(rn.split("name.current?.validate()").length, 3);
 });

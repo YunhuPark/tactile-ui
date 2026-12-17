@@ -219,18 +219,22 @@ Future<T?> showTactileSheet<T>(
     transitionDuration: const Duration(milliseconds: 1),
     reverseTransitionDuration: Duration.zero,
     pageBuilder: (ctx, animation, secondaryAnimation) {
-      return SnappingSheet(
-        key: key,
-        detents: detents,
-        initialDetent: initialDetent,
-        spring: spring,
-        animateIn: true,
-        onDismiss: () => Navigator.of(ctx).maybePop(),
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => key.currentState?.dismiss(),
+      // 글자판이 올라오면 그만큼 위에서 시트 높이를 다시 잰다.
+      return Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+        child: SnappingSheet(
+          key: key,
+          detents: detents,
+          initialDetent: initialDetent,
+          spring: spring,
+          animateIn: true,
+          onDismiss: () => Navigator.of(ctx).maybePop(),
+          body: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => key.currentState?.dismiss(),
+          ),
+          sheet: Builder(builder: builder),
         ),
-        sheet: Builder(builder: builder),
       );
     },
   ));

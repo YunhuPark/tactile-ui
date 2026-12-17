@@ -110,3 +110,8 @@ const crisp = SpringDescription(mass: 1, stiffness: 320, damping: 30);
 | 카드 → 상세 | `hero_card.dart` |
 | 데이터 로딩 | `skeleton_shimmer.dart` |
 | 검색창·버튼 → 전체 화면 | `container_transform.dart` |
+| 순서를 바꾸는 목록 | `reorder_list.dart` |
+| 지운 뒤 되돌리기 | `undo_snackbar.dart` |
+| 자주 묻는 질문·설정 펼치기 | `expandable_tile.dart` |
+| 빠뜨린 입력 칸 | `shake_field.dart` |
+| 옆으로 넘기는 사진 | `snap_carousel.dart` |

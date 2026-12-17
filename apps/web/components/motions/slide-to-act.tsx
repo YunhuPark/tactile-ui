@@ -45,7 +45,14 @@ export function SlideToAct({
     setDone(true);
     await animate(x, maxX, { duration: 0.16 * timeScale, ease: "easeOut" });
     haptic("heavyImpact");
-    await onComplete?.();
+    try {
+      await onComplete?.();
+    } catch {
+      // 실패하면 손잡이가 처음 자리로 돌아간다
+      armed.current = false;
+      setDone(false);
+      animate(x, 0, spring);
+    }
   }
 
   return (

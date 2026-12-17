@@ -6,7 +6,7 @@ import { TactileContextMenu } from "../tactile/ContextMenu";
 import { drag, layout, stubWindowRect } from "./gesture";
 import { flush, heavy } from "./util";
 
-// prepare.mjs 가 ../flutter-harness/test/specs/all_motions.json 으로 생성한 App Shell (골라 넣는 기법 10개 모두 켬)
+// prepare.mjs 가 ../flutter-harness/test/specs/all_motions.json 으로 생성한 App Shell (골라 넣는 기법 15개 모두 켬)
 const row = (name: string) => screen.getByRole("button", { name });
 const openTab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
 
@@ -54,8 +54,14 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     expect(screen.getByLabelText(/포인트 일주일 흐름/)).toBeTruthy();
     fireEvent.press(row("적립"));
     await flush(600);
-    const buttons = screen.getAllByRole("button", { name: "적립" });
-    fireEvent.press(buttons[buttons.length - 1]);
+    const confirm = () => fireEvent.press(screen.getAllByRole("button", { name: /^적립/ }).at(-1)!);
+    confirm(); // 이름을 비운 채로는 넘어가지 않는다
+    await flush(300);
+    expect(screen.getByText("이름을 적어 주세요")).toBeTruthy();
+    await flush(3000);
+    expect(screen.getByText("포인트에 반영됩니다")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText(/^이름/), "바다");
+    confirm();
     await flush(1600);
     expect(screen.queryByText("포인트에 반영됩니다")).toBeNull();
     expect(screen.getByRole("text", { name: /1,203P/ })).toBeTruthy(); // 수량 3개만큼
@@ -96,6 +102,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     render(<TactileAppShell />);
     openTab("실행");
     expect(screen.getByRole("adjustable", { name: /수량/ })).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText(/^이름/), "바다");
     fireEvent.press(row("시작"));
     await flush(1200);
     expect(screen.getByRole("button", { name: "시작 완료, 잘 처리됐어요" })).toBeTruthy();
@@ -108,6 +115,39 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     expect(screen.getAllByRole("switch").map((x) => x.props.accessibilityState.checked)).toEqual([true, false]);
     fireEvent.press(screen.getByRole("switch", { name: "자동 로그인" }));
     expect(screen.getByRole("switch", { name: "자동 로그인" }).props.accessibilityState.checked).toBe(true);
-    expect(row("계정")).toBeTruthy();
+    fireEvent.press(row("계정")); // 스위치가 아닌 줄은 펼쳐진다
+    expect(screen.getByText(/'계정'에 대한 설명/)).toBeTruthy();
+  });
+
+  it("지운 줄은 되돌리기로 제자리에 돌아온다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    const names = () => screen.getAllByRole("button", { name: /번째 항목$/ }).map((b) => b.props.accessibilityLabel);
+    fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
+    await flush(100);
+    expect(names()).toEqual(["두 번째 항목"]);
+    fireEvent.press(screen.getByRole("button", { name: "되돌리기" }));
+    await flush(400);
+    expect(names()).toEqual(["첫 번째 항목", "두 번째 항목"]);
+  });
+
+  it("스크린리더는 카드에서 바로 순서를 바꿀 수 있다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "down" } });
+    await flush(100);
+    expect(screen.getAllByRole("button", { name: /번째 항목$/ }).map((b) => b.props.accessibilityLabel)).toEqual(["두 번째 항목", "첫 번째 항목"]);
+  });
+
+  it("피드 맨 위에 넘기는 사진이 있다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    openTab("피드");
+    let box = screen.getByRole("adjustable", { name: /추천/ }).parent;
+    while (box && !box.findAll((n) => typeof n.type === "string" && !!n.props.onLayout).length) box = box.parent;
+    layout(box!.findAll((n) => typeof n.type === "string" && !!n.props.onLayout)[0], 375, 180); // 너비를 알아야 그린다
+    await flush(100);
+    expect(screen.getByText("추천 · 글 하나")).toBeTruthy();
+    expect(screen.getByRole("adjustable", { name: /추천/ })).toBeTruthy();
   });
 });

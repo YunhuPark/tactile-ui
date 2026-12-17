@@ -64,7 +64,7 @@ const KIND_KO: Record<string, string> = {
 };
 
 /** 이 기법이 들어갈 화면이 앱에 없을 때 */
-const missingScreen = (m: ShellMotion) => (m === "spring-toggle" ? "이 앱에는 설정 화면이 없어요" : "이 앱에는 넣을 화면이 없어요");
+const missingScreen = (m: ShellMotion) => (m === "spring-toggle" || m === "expandable-tile" ? "이 앱에는 설정 화면이 없어요" : "이 앱에는 넣을 화면이 없어요");
 
 const MOTIONS_BY_KIND: Record<string, string[]> = {
   dashboard: ["SliverHeader", "RollingNum", "SnapSheet", "SlideToPay", "HeroCard"],
@@ -174,13 +174,18 @@ function Inner({ initial, seed }: { initial: AppSpec; seed: string | null }) {
   /** 기법을 넣고 뺀다. 넣으면 폰을 그 기법이 있는 화면으로 옮기고 무엇을 해 볼지 알려 준다. */
   function toggleMotion(m: ShellMotion) {
     const adding = !spec.motions.includes(m);
-    const next = normalizeSpec({ ...spec, motions: adding ? [...spec.motions, m] : spec.motions.filter((x) => x !== m) });
+    let motions = adding ? [...spec.motions, m] : spec.motions.filter((x) => x !== m);
+    // 지우는 방법을 모두 빼면 되돌릴 것도 없으니 되돌리기도 함께 뺀다.
+    if (!adding && !motions.includes("swipe-action-row") && !motions.includes("context-menu")) motions = motions.filter((x) => x !== "undo-snackbar");
+    const next = normalizeSpec({ ...spec, motions });
     setResult({ ...result, spec: next });
     if (!adding) return setTryIt(null);
     const tabs = motionTabs(next, m);
     const at = tabs.includes(phoneTab) ? phoneTab : tabs[0];
     setPhoneTab(at);
-    setTryIt(TRY_IT[m].replace("{cta}", next.tabs[at].ctaLabel));
+    const swipe = next.motions.includes("swipe-action-row");
+    const together = next.motions.length > motions.length ? " 지울 수 있어야 해서 밀어서 지우기도 함께 넣었어요." : "";
+    setTryIt(TRY_IT[m].replace("{cta}", next.tabs[at].ctaLabel).replace("{delete}", swipe ? "왼쪽으로 쭉 밀어" : "꾹 눌러") + together);
   }
 
   /** 새로 만든 앱. 이미 고른 기법은 그대로 이어 간다. */

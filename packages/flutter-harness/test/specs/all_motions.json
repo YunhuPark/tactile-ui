@@ -65,6 +65,11 @@
     "confetti-burst",
     "floating-pill",
     "haptic-slider",
-    "spring-toggle"
+    "spring-toggle",
+    "reorder-list",
+    "undo-snackbar",
+    "expandable-tile",
+    "shake-field",
+    "snap-carousel"
   ]
 }

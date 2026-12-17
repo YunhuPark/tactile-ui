@@ -1,25 +1,30 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { metricStep, motionTabs, toggleItems, weekPoints, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { FIELD, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tileBody, weekPoints, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
 import { CollapsingScreen, Skeleton } from "@/components/motions/collapsing-header";
 import { Confetti, type ConfettiHandle } from "@/components/motions/confetti";
 import { ContextMenu } from "@/components/motions/context-menu";
+import { ExpandableTile } from "@/components/motions/expandable-tile";
 import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
 import { HapticSlider } from "@/components/motions/haptic-slider";
 import { HeroTxList, type Tx } from "@/components/motions/hero-cards";
 import { MagneticFab } from "@/components/motions/magnetic-fab";
 import { MorphingButton } from "@/components/motions/morphing-button";
+import { ReorderList, moveItem } from "@/components/motions/reorder-list";
 import { RollingCounter } from "@/components/motions/rolling-counter";
 import { ScrubbingChart } from "@/components/motions/scrubbing-chart";
+import { ShakeField, type ShakeFieldHandle } from "@/components/motions/shake-field";
 import { SlideToAct } from "@/components/motions/slide-to-act";
+import { SnapCarousel } from "@/components/motions/snap-carousel";
 import { SnappingSheet, type SnappingSheetHandle } from "@/components/motions/snapping-sheet";
 import { SpringToggle } from "@/components/motions/spring-toggle";
 import { SwipeActionRow } from "@/components/motions/swipe-action-row";
+import { UndoSnackbar, useUndo } from "@/components/motions/undo-snackbar";
 
 const BG = "#F2F4F6";
 
@@ -68,6 +73,7 @@ function ListSkeleton() {
 type ScreenProps = {
   t: TabSpec;
   i: number;
+  brand: string;
   /** 이 탭에 고른 기법이 들어가는지 */
   on: (m: ShellMotion) => boolean;
   celebrate: (title: string, detail: string) => void;
@@ -84,13 +90,20 @@ const TO_TOP = (
   </svg>
 );
 
-/** 목록 상태: 지우기 · 맨 위로 · 새로 만들기 · 새로고침 (생성되는 코드와 같은 동작) */
-function useRows(t: TabSpec, i: number) {
+/** 목록 상태: 지우기 · 되돌리기 · 옮기기 · 새로 만들기 · 새로고침 (생성되는 코드와 같은 동작) */
+function useRows(t: TabSpec, i: number, on: ScreenProps["on"]) {
+  const undo = useUndo();
   const [rows, setRows] = useState(() => toTxs(t, i));
   const added = useRef(0);
   return {
     rows,
-    remove: (id: number) => setRows((r) => r.filter((x) => x.id !== id)),
+    undo,
+    remove: (tx: Tx) => {
+      const at = rows.indexOf(tx);
+      setRows((r) => r.filter((x) => x.id !== tx.id));
+      if (on("undo-snackbar")) undo.show("한 줄을 지웠어요", () => setRows((r) => (r.some((x) => x.id === tx.id) ? r : [...r.slice(0, at), tx, ...r.slice(at)])));
+    },
+    move: (from: number, to: number) => setRows((r) => moveItem(r, from, to)),
     toTop: (tx: Tx) => setRows((r) => [tx, ...r.filter((x) => x.id !== tx.id)]),
     add: () => {
       const n = ++added.current;
@@ -121,7 +134,7 @@ function Rows({ list, on }: { list: ReturnType<typeof useRows>; on: ScreenProps[
           }
           actions={[
             { label: "맨 위로", icon: TO_TOP, onSelect: () => list.toTop(tx) },
-            { label: "삭제", icon: TRASH, destructive: true, onSelect: () => list.remove(tx.id) },
+            { label: "삭제", icon: TRASH, destructive: true, onSelect: () => list.remove(tx) },
           ]}
         >
           {row}
@@ -131,15 +144,61 @@ function Rows({ list, on }: { list: ReturnType<typeof useRows>; on: ScreenProps[
     if (!swipe) return row;
     return (
       <div className="overflow-hidden rounded-[20px]">
-        <SwipeActionRow label={tx.name} actions={[{ label: "삭제", color: "#F04452", icon: TRASH, onAction: () => list.remove(tx.id) }]}>
+        <SwipeActionRow label={tx.name} actions={[{ label: "삭제", color: "#F04452", icon: TRASH, onAction: () => list.remove(tx) }]}>
           {row}
         </SwipeActionRow>
       </div>
     );
   };
   if (!list.rows.length) return <p className="rounded-[20px] bg-white py-10 text-center text-[14px] text-black/40">목록을 모두 비웠어요</p>;
-  return <HeroTxList txs={list.rows} wrapRow={swipe || menu ? wrapRow : undefined} />;
+  const wrapList = (rowOf: (tx: Tx, handle?: ReactNode) => ReactNode) => (
+    <XRay label="ReorderList">
+      <ReorderList items={list.rows} keyOf={(x) => String(x.id)} labelOf={(x) => x.name} onReorder={list.move} renderItem={(x, _i, handle) => rowOf(x, handle)} />
+    </XRay>
+  );
+  return <HeroTxList txs={list.rows} wrapRow={swipe || menu ? wrapRow : undefined} wrapList={on("reorder-list") ? wrapList : undefined} />;
 }
+
+/** 목록 위에 놓는 넘기는 사진. 사진 자리는 브랜드 색에서 뽑은 색으로 채운다. */
+function Photos({ t, brand }: { t: TabSpec; brand: string }) {
+  const photos = t.items.slice(0, PHOTO_COUNT).map((x, j) => ({ id: String(j), title: photoTitle(x), colors: photoColors(brand, j) }));
+  return (
+    <XRay label="SnapCarousel" className="-mx-4 mb-4 mt-2">
+      <SnapCarousel
+        items={photos}
+        keyOf={(p) => p.id}
+        height={180}
+        label="추천"
+        renderItem={(p) => (
+          <div className="flex h-full items-end p-5 text-[18px] font-bold text-white" style={{ background: `linear-gradient(135deg, ${p.colors.join(", ")})` }}>
+            {p.title}
+          </div>
+        )}
+      />
+    </XRay>
+  );
+}
+
+function Undo({ list }: { list: ReturnType<typeof useRows> }) {
+  return (
+    <XRay label="UndoSnackbar" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-20">
+      <UndoSnackbar state={list.undo} />
+    </XRay>
+  );
+}
+
+/** 확정하기 전에 채워야 하는 칸 */
+function NameField({ field }: { field: RefObject<ShakeFieldHandle | null> }) {
+  return (
+    <XRay label="ShakeField" className="mt-5">
+      <ShakeField ref={field} label={FIELD.label} validator={(v) => (v.trim() ? null : FIELD.error)} />
+    </XRay>
+  );
+}
+/** 칸이 비어 있으면 칸이 흔들리고, 던진 오류를 받은 버튼은 처음으로 돌아간다 */
+const check = (field: RefObject<ShakeFieldHandle | null>) => {
+  if (field.current && !field.current.validate()) throw new Error("빈칸");
+};
 
 function AmountSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
@@ -162,13 +221,14 @@ function Fab({ onPress }: { onPress: () => void }) {
   );
 }
 
-function Dashboard({ t, i, on, celebrate }: ScreenProps) {
+function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
   const loading = useLoading();
-  const list = useRows(t, i);
+  const list = useRows(t, i, on);
   const [value, setValue] = useState(t.metricValue);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(3);
   const sheet = useRef<SnappingSheetHandle>(null);
+  const field = useRef<ShakeFieldHandle>(null);
   const done = async () => {
     setValue((v) => v + metricStep(t.metricValue) * (on("haptic-slider") ? amount : 1));
     await sheet.current?.dismiss();
@@ -199,24 +259,29 @@ function Dashboard({ t, i, on, celebrate }: ScreenProps) {
                 </Press>
               </div>
             </div>
+            {on("snap-carousel") && <Photos t={t} brand={brand} />}
             <h2 className="mb-2 mt-6 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
             <XRay label="HeroCard">{loading ? <ListSkeleton /> : <Rows list={list} on={on} />}</XRay>
           </div>
         </CollapsingScreen>
         {on("magnetic-fab") && <Fab onPress={list.add} />}
+        {on("undo-snackbar") && <Undo list={list} />}
       </XRay>
       {open && (
         <XRay label="SnappingSheet" className="absolute inset-0 z-40">
-          <SnappingSheet ref={sheet} modal detents={[0.5, 0.9]} onDismiss={() => setOpen(false)}>
+          <SnappingSheet ref={sheet} modal detents={on("shake-field") ? [on("haptic-slider") ? 0.74 : 0.66, 0.9] : [0.5, 0.9]} onDismiss={() => setOpen(false)}>
             <div className="px-5 pt-1">
               <div className="text-[22px] font-extrabold">{t.ctaLabel}</div>
               <div className="mt-1 text-[14px] text-black/50">{t.metricLabel}에 반영됩니다</div>
+              {on("shake-field") && <NameField field={field} />}
               {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
               {on("morphing-action-button") ? (
                 <XRay label="MorphingActionButton" className="mt-10">
                   <MorphingButton
                     label={t.ctaLabel}
+                    failureLabel={FIELD.fail}
                     onPress={async () => {
+                      check(field);
                       await wait(700);
                       setTimeout(done, 700); // 체크 표시를 잠깐 보여 준 뒤 닫는다
                     }}
@@ -227,6 +292,7 @@ function Dashboard({ t, i, on, celebrate }: ScreenProps) {
                   <SlideToAct
                     label={`밀어서 ${t.ctaLabel}`}
                     onComplete={async () => {
+                      check(field);
                       await wait(400);
                       await done();
                     }}
@@ -241,18 +307,20 @@ function Dashboard({ t, i, on, celebrate }: ScreenProps) {
   );
 }
 
-function Feed({ t, i, on }: ScreenProps) {
+function Feed({ t, i, on, brand }: ScreenProps) {
   const loading = useLoading();
-  const list = useRows(t, i);
+  const list = useRows(t, i, on);
   return (
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
       <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
         <div className="px-4 pb-8">
+          {on("snap-carousel") && <Photos t={t} brand={brand} />}
           <h2 className="mb-2 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
           <XRay label="HeroCard">{loading ? <ListSkeleton /> : <Rows list={list} on={on} />}</XRay>
         </div>
       </CollapsingScreen>
       {on("magnetic-fab") && <Fab onPress={list.add} />}
+      {on("undo-snackbar") && <Undo list={list} />}
     </XRay>
   );
 }
@@ -261,6 +329,7 @@ function Action({ t, on, celebrate }: ScreenProps) {
   const [sel, setSel] = useState(0);
   const [round, setRound] = useState(0);
   const [amount, setAmount] = useState(3);
+  const field = useRef<ShakeFieldHandle>(null);
   const done = () => celebrate(`${t.ctaLabel} 완료`, "잘 처리됐어요");
   return (
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
@@ -288,13 +357,16 @@ function Action({ t, on, celebrate }: ScreenProps) {
                 </motion.button>
               ))}
             </div>
+            {on("shake-field") && <NameField field={field} />}
             {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
             {on("morphing-action-button") ? (
               <XRay label="MorphingActionButton" className="mt-7">
                 <MorphingButton
                   key={round}
                   label={t.ctaLabel}
+                  failureLabel={FIELD.fail}
                   onPress={async () => {
+                    check(field);
                     await wait(900);
                     done();
                     setTimeout(() => setRound((x) => x + 1), 1600);
@@ -307,6 +379,7 @@ function Action({ t, on, celebrate }: ScreenProps) {
                   key={round}
                   label={`밀어서 ${t.ctaLabel}`}
                   onComplete={async () => {
+                    check(field);
                     await wait(900);
                     setRound((x) => x + 1);
                     done();
@@ -322,8 +395,8 @@ function Action({ t, on, celebrate }: ScreenProps) {
 }
 
 function Profile({ t, on }: ScreenProps) {
-  const switches = on("spring-toggle") ? toggleItems(t) : [];
-  const [lit, setLit] = useState<number[]>(() => toggleItems(t).slice(0, 1));
+  const switches = on("spring-toggle") ? switchItems(t, on("expandable-tile")) : [];
+  const [lit, setLit] = useState<number[]>(() => switchItems(t, false).slice(0, 1));
   return (
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
       <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG}>
@@ -334,6 +407,10 @@ function Profile({ t, on }: ScreenProps) {
                 {it}
                 <SpringToggle label={it} value={lit.includes(j)} onChange={(v) => setLit((x) => (v ? [...x, j] : x.filter((y) => y !== j)))} />
               </div>
+            </XRay>
+          ) : on("expandable-tile") ? (
+            <XRay key={it + j} label="ExpandableTile">
+              <ExpandableTile title={it}>{tileBody(it)}</ExpandableTile>
             </XRay>
           ) : (
             <motion.button
@@ -379,7 +456,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
     },
     [hasConfetti, hasPill],
   );
-  const props = { t, i, on, celebrate };
+  const props = { t, i, on, celebrate, brand: spec.brandColor };
   return (
     <ScreenRoot>
       <div className="shrink-0" style={{ background: BG }}>

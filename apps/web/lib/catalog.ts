@@ -32,7 +32,12 @@ export type ItemId =
   | "pinch-zoom"
   | "scrollytelling-bento"
   | "parallax-card"
-  | "stacked-card-modal";
+  | "stacked-card-modal"
+  | "reorder-list"
+  | "undo-snackbar"
+  | "expandable-tile"
+  | "shake-field"
+  | "snap-carousel";
 
 export type CatalogItem = {
   id: ItemId;
@@ -517,6 +522,66 @@ export const ITEMS: CatalogItem[] = [
     ],
     rules: ["R2", "R3", "R4"],
     try: "프로필 편집을 누르고, 손잡이를 끌어 내려 보세요.",
+  },
+  {
+    id: "reorder-list",
+    kind: "motion",
+    name: "Reorder List",
+    short: "ReorderList",
+    desc: "손잡이를 잡으면 줄이 떠오르고, 이웃의 가운데를 넘을 때마다 이웃이 스프링으로 비켜선다. 놓으면 손의 속도를 이어받아 새 자리에 안착. 손잡이만 잡으므로 스크롤·스와이프·롱프레스와 충돌하지 않는다.",
+    file: "reorder_list.dart",
+    widget: "ReorderList",
+    haptics: [{ at: "손잡이 잡음", type: "mediumImpact" }, { at: "자리 바뀜", type: "selectionClick" }, { at: "놓음", type: "lightImpact" }],
+    rules: ["R1", "R3", "R4"],
+    try: "오른쪽 손잡이(=)를 잡고 위아래로 끌어 보세요.",
+  },
+  {
+    id: "undo-snackbar",
+    kind: "motion",
+    name: "Undo Snackbar",
+    short: "UndoSnackbar",
+    desc: "확인 창으로 막지 않고 바로 지운 뒤 4초 동안 되돌릴 수 있게 한다. 아래에서 스프링으로 올라와 남은 시간을 줄로 보여 주고, 아래로 쓸어내리면 닫힌다.",
+    file: "undo_snackbar.dart",
+    widget: "UndoSnackbarHost",
+    haptics: [{ at: "되돌리기", type: "mediumImpact" }],
+    rules: ["R3", "R4"],
+    try: "한 줄을 지운 뒤 아래에 뜬 되돌리기를 눌러 보세요.",
+  },
+  {
+    id: "expandable-tile",
+    kind: "motion",
+    name: "Expandable Tile",
+    short: "ExpandableTile",
+    desc: "누른 자리에서 내용 높이만큼 스프링으로 펼쳐지고 화살표가 뒤집힌다. 접힌 내용은 트리에서 빠져 스크린리더가 읽지 않는다.",
+    file: "expandable_tile.dart",
+    widget: "ExpandableTile",
+    haptics: [{ at: "펼침·접힘", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4"],
+    try: "질문을 눌러 펼치고, 다시 눌러 접어 보세요.",
+  },
+  {
+    id: "shake-field",
+    kind: "motion",
+    name: "Shake Field",
+    short: "ShakeField",
+    desc: "검증에 실패하면 뻣뻣한 스프링(1400/18)에 속도만 줘서 짧게 떨고, 테두리·이유 문장·포커스가 함께 온다. 고치기 시작하면 바로 풀린다.",
+    file: "shake_field.dart",
+    widget: "ShakeField",
+    haptics: [{ at: "입력 오류", type: "mediumImpact" }],
+    rules: ["R1", "R3"],
+    try: "칸을 비운 채로 만들기를 눌러 보세요.",
+  },
+  {
+    id: "snap-carousel",
+    kind: "motion",
+    name: "Snap Carousel",
+    short: "SnapCarousel",
+    desc: "다음 장이 살짝 보이는 88% 너비 카드가 한 장씩 스프링으로 걸린다. 가운데에서 멀수록 작아지고, 점은 손가락을 따라 늘어났다 줄어든다.",
+    file: "snap_carousel.dart",
+    widget: "SnapCarousel",
+    haptics: [{ at: "장 바뀜", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4"],
+    try: "사진을 좌우로 밀거나 빠르게 튕겨 보세요.",
   },
 ];
 

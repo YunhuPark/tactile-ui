@@ -23,6 +23,8 @@ class SlideToAct extends StatefulWidget {
 
   final String label;
   final String completedLabel;
+
+  /// 예외를 던지면 손잡이가 처음 자리로 돌아간다.
   final FutureOr<void> Function() onCompleted;
   final Color? color;
   final double height;
@@ -55,7 +57,11 @@ class SlideToActState extends State<SlideToAct> with SingleTickerProviderStateMi
     setState(() => _done = true);
     await _c.animateTo(1, duration: const Duration(milliseconds: 160), curve: Curves.easeOutCubic);
     HapticFeedback.heavyImpact();
-    await widget.onCompleted();
+    try {
+      await widget.onCompleted();
+    } catch (_) {
+      if (mounted) reset(); // 실패하면 손잡이가 처음 자리로 돌아간다
+    }
   }
 
   void _onUpdate(DragUpdateDetails d) {

@@ -41,6 +41,30 @@ void main() {
     expect(find.text('완료'), findsNothing);
   });
 
+  testWidgets('처리하다 실패하면 손잡이가 돌아와 다시 밀 수 있다', (tester) async {
+    await pumpPhone(
+      tester,
+      screen(Center(
+        child: SlideToAct(
+          label: '밀어서 결제',
+          completedLabel: '완료',
+          onCompleted: () {
+            calls++;
+            if (calls == 1) throw const FormatException('빈칸');
+          },
+        ),
+      )),
+    );
+    await _drag(tester, 1);
+    await frames(tester, 60);
+    expect(find.text('완료'), findsNothing);
+    await _drag(tester, 1);
+    await frames(tester, 30);
+    expect(calls, 2);
+    expect(find.text('완료'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('스크린리더 사용자는 탭으로 실행할 수 있다', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpPhone(tester, app());

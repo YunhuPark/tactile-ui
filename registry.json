@@ -610,6 +610,137 @@
         "react-native": "packages/skills/templates/react-native/StackedCardModal.tsx"
       },
       "dependencies": { "react-native": ["react-native-reanimated", "react-native-gesture-handler"] }
+    },
+    {
+      "motionId": "reorder-list",
+      "name": "Reorder List",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "pickup",
+          "type": "mediumImpact"
+        },
+        {
+          "at": "swap",
+          "type": "selectionClick"
+        },
+        {
+          "at": "drop",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/reorder_list.dart",
+        "react-native": "packages/skills/templates/react-native/ReorderList.tsx"
+      }
+    },
+    {
+      "motionId": "undo-snackbar",
+      "name": "Undo Snackbar",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "undo",
+          "type": "mediumImpact"
+        }
+      ],
+      "rules": [
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/undo_snackbar.dart",
+        "react-native": "packages/skills/templates/react-native/UndoSnackbar.tsx"
+      }
+    },
+    {
+      "motionId": "expandable-tile",
+      "name": "Expandable Tile",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "toggle",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/expandable_tile.dart",
+        "react-native": "packages/skills/templates/react-native/ExpandableTile.tsx"
+      }
+    },
+    {
+      "motionId": "shake-field",
+      "name": "Shake Field",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "stiffness": 1400,
+        "damping": 18
+      },
+      "hapticPattern": [
+        {
+          "at": "error",
+          "type": "mediumImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/shake_field.dart",
+        "react-native": "packages/skills/templates/react-native/ShakeField.tsx"
+      }
+    },
+    {
+      "motionId": "snap-carousel",
+      "name": "Snap Carousel",
+      "category": "scroll",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "page-change",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/snap_carousel.dart",
+        "react-native": "packages/skills/templates/react-native/SnapCarousel.tsx"
+      }
     }
   ],
   "kits": [

@@ -13,53 +13,88 @@ export type Tx = { id: number; name: string; amount?: number; date?: string; emo
 export const signed = (n: number) => `${n > 0 ? "+" : ""}${formatKRW(n)}원`;
 
 /** 카드 → 상세 헤더 공유 요소 전환. 상세에서 오른쪽으로 밀면 닫힌다. */
-export function HeroTxList({ txs, wrapRow }: { txs: Tx[]; /** 줄마다 다른 기법(밀기·길게 누르기)으로 감쌀 때 */ wrapRow?: (tx: Tx, row: ReactNode) => ReactNode }) {
+export function HeroTxList({
+  txs,
+  wrapRow,
+  wrapList,
+}: {
+  txs: Tx[];
+  /** 줄마다 다른 기법(밀기·길게 누르기)으로 감쌀 때 */
+  wrapRow?: (tx: Tx, row: ReactNode) => ReactNode;
+  /** 목록 전체를 다른 기법(순서 바꾸기)이 그릴 때. 손잡이를 주면 화살표 자리에 놓는다. */
+  wrapList?: (rowOf: (tx: Tx, handle?: ReactNode) => ReactNode) => ReactNode;
+}) {
   const [sel, setSel] = useState<Tx | null>(null);
   const spring = useSpring();
 
+  const rowOf = (tx: Tx, handle?: ReactNode) => {
+    let row: ReactNode = (
+      <motion.button
+        key={tx.id}
+        // 감싼 줄은 바깥이 통째로 움직인다(안쪽만 움직이면 밀기 틀에 글자가 잘린다).
+        layout={wrapRow || handle ? undefined : "position"}
+        transition={spring}
+        whileTap={{ scale: 0.97 }}
+        onClick={() => {
+          haptic("lightImpact");
+          setSel(tx);
+        }}
+        className="relative flex w-full items-center gap-3 p-4 text-left"
+      >
+        {sel?.id !== tx.id && (
+          <motion.div
+            layoutId={`tx-${tx.id}-surface`}
+            transition={spring}
+            className="absolute inset-0 bg-white"
+            style={{ borderRadius: 20 }}
+          />
+        )}
+        <Avatar tx={tx} hidden={sel?.id === tx.id} size={40} />
+        <div className="relative flex-1">
+          <div className="text-[15px] font-semibold">{tx.name}</div>
+          {tx.date && <div className="text-[13px] text-black/45">{tx.date}</div>}
+        </div>
+        {tx.amount !== undefined ? (
+          <div className="relative text-[15px] font-bold" style={{ color: tx.amount > 0 ? "var(--brand)" : undefined }}>
+            {signed(tx.amount)}
+          </div>
+        ) : handle ? (
+          <span className="w-8" />
+        ) : (
+          <svg className="relative text-black/25" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        )}
+      </motion.button>
+    );
+    // 손잡이는 카드 버튼 밖에 겹쳐 둔다(버튼 안의 버튼이 되지 않게).
+    if (handle) {
+      row = (
+        <div className="relative">
+          {row}
+          <div className="absolute inset-y-0 right-1.5 flex items-center">{handle}</div>
+        </div>
+      );
+    }
+    if (!wrapRow && !handle) return row;
+    return (
+      <motion.div layout="position" transition={spring}>
+        {wrapRow ? wrapRow(tx, row) : row}
+      </motion.div>
+    );
+  };
+
   return (
     <LayoutGroup>
-      <div className="space-y-2">
-        {txs.map((tx) => {
-          const row = (
-          <motion.button
-            key={tx.id}
-            layout="position"
-            transition={spring}
-            whileTap={{ scale: 0.97 }}
-            onClick={() => {
-              haptic("lightImpact");
-              setSel(tx);
-            }}
-            className="relative flex w-full items-center gap-3 p-4 text-left"
-          >
-            {sel?.id !== tx.id && (
-              <motion.div
-                layoutId={`tx-${tx.id}-surface`}
-                transition={spring}
-                className="absolute inset-0 bg-white"
-                style={{ borderRadius: 20 }}
-              />
-            )}
-            <Avatar tx={tx} hidden={sel?.id === tx.id} size={40} />
-            <div className="relative flex-1">
-              <div className="text-[15px] font-semibold">{tx.name}</div>
-              {tx.date && <div className="text-[13px] text-black/45">{tx.date}</div>}
-            </div>
-            {tx.amount !== undefined ? (
-              <div className="relative text-[15px] font-bold" style={{ color: tx.amount > 0 ? "var(--brand)" : undefined }}>
-                {signed(tx.amount)}
-              </div>
-            ) : (
-              <svg className="relative text-black/25" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            )}
-          </motion.button>
-          );
-          return wrapRow ? <Fragment key={tx.id}>{wrapRow(tx, row)}</Fragment> : row;
-        })}
-      </div>
+      {wrapList ? (
+        wrapList(rowOf)
+      ) : (
+        <div className="space-y-2">
+          {txs.map((tx) => (
+            <Fragment key={tx.id}>{rowOf(tx)}</Fragment>
+          ))}
+        </div>
+      )}
       <AnimatePresence>{sel && <HeroDetail key={sel.id} tx={sel} onClose={() => setSel(null)} />}</AnimatePresence>
     </LayoutGroup>
   );

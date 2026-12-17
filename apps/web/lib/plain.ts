@@ -35,6 +35,11 @@ export const PLAIN: Record<ItemId, { title: string; line: string; color?: string
   "scrollytelling-bento": { title: "스크롤 이야기 격자", line: "내릴수록 크기가 다른 칸이 차례로 나타나며 중요한 것이 먼저 보여요." },
   "parallax-card": { title: "깊이감 있는 카드", line: "스크롤하면 카드 속 그림이 다른 속도로 움직여 깊어 보여요." },
   "stacked-card-modal": { title: "겹쳐 열리는 창", line: "새 창이 올라오면 뒤 화면이 살짝 작아지며 뒤로 물러나요." },
+  "reorder-list": { title: "잡아서 순서 바꾸기", line: "줄 오른쪽 손잡이를 잡고 끌면 다른 줄이 비켜서고, 놓으면 그 자리에 들어가요." },
+  "undo-snackbar": { title: "지운 뒤 되돌리기", line: "실수로 지워도 괜찮아요. 잠깐 뜨는 알림에서 되돌리기를 누르면 제자리로 와요." },
+  "expandable-tile": { title: "펼치고 접기", line: "누르면 그 자리에서 내용이 펼쳐지고, 다시 누르면 접혀요." },
+  "shake-field": { title: "잘못 적으면 알려 주는 칸", line: "빠뜨리거나 잘못 적으면 칸이 흔들리며 무엇을 고칠지 알려 줘요." },
+  "snap-carousel": { title: "옆으로 넘기는 사진", line: "사진을 옆으로 밀면 한 장씩 착착 넘어가고, 다음 장이 살짝 보여요." },
 };
 
 export const plainName = (id: ItemId) => PLAIN[id]?.title || id;
