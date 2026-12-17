@@ -190,19 +190,19 @@ void main() {
   testWidgets('실행: 부채꼴 카드를 펼쳐 다른 항목을 고른다', (tester) async {
     await open(tester, '실행');
     // 카드가 화면 아래쪽이라 스크롤해야 만들어진다.
-    for (var i = 0; i < 5 && find.byType(FanCardStack).evaluate().isEmpty; i++) {
+    for (var i = 0; i < 5 && find.byWidgetPredicate((w) => w is FanCardStack).evaluate().isEmpty; i++) {
       await tester.drag(find.byType(CustomScrollView).hitTestable(), const Offset(0, -400));
       await frames(tester, 30);
     }
-    expect(find.byType(FanCardStack), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is FanCardStack), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
-    await tester.ensureVisible(find.byType(FanCardStack).hitTestable());
+    await tester.ensureVisible(find.byWidgetPredicate((w) => w is FanCardStack).hitTestable());
     await frames(tester, 30);
-    await tester.tap(find.byType(FanCardStack).hitTestable());
+    await tester.tap(find.byWidgetPredicate((w) => w is FanCardStack).hitTestable());
     await frames(tester, 120);
     await tester.tap(find.text('옵션 B').hitTestable());
     await frames(tester, 120);
-    expect(tester.widget<FanCardStack>(find.byType(FanCardStack)).selected, 1);
+    expect(tester.widget<FanCardStack>(find.byWidgetPredicate((w) => w is FanCardStack)).selected, 1);
     expect(tester.takeException(), isNull);
   });
 
