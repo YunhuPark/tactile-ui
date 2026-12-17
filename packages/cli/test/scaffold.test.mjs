@@ -174,3 +174,30 @@ test("빈칸 확인은 버튼이 처리하기 전에 한다", () => {
   assert.equal(dart.split("_name.currentState!.validate()").length, 3);
   assert.equal(rn.split("name.current?.validate()").length, 3);
 });
+
+test("검색창·넘기는 카드·입체 사진은 목록 탭에, 둘러보기는 홈에, 카드형 창은 내 정보에 놓는다", () => {
+  const s = normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "feed" }, { kind: "profile" }] });
+  for (const m of ["container-transform", "swipe-card-deck", "parallax-card"]) assert.deepEqual(motionTabs(s, m), [1], m);
+  assert.deepEqual(motionTabs(s, "scrollytelling-bento"), [0]);
+  assert.deepEqual(motionTabs(s, "stacked-card-modal"), [2]);
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "action" }] }), "stacked-card-modal"), []);
+});
+
+test("상세를 꾸미는 기법은 목록에서 연 상세에만 들어가고, 설정 상세는 그대로다", () => {
+  const tabs = [{ kind: "feed" }, { kind: "profile" }];
+  const both = normalizeSpec({ tabs, motions: ["pinch-zoom", "sticky-tab-sync"] });
+  assert.match(generateAppShell(both), /class _ItemPage[\s\S]*class _DetailPage/);
+  assert.match(generateRNAppShell(both), /<Detail [\s\S]*<ItemDetail /);
+  // 설정 줄이 펼치는 칸이면 기본 상세를 쓰는 곳이 없다 → 남기지 않는다(unused_element 방지)
+  const tiles = normalizeSpec({ tabs, motions: ["pinch-zoom", "expandable-tile"] });
+  assert.doesNotMatch(generateAppShell(tiles), /_DetailPage/);
+  assert.doesNotMatch(generateRNAppShell(tiles), /function Detail\(/);
+});
+
+test("소개 → 잠금 → 안내 차례로 열린다", () => {
+  const s = normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile" }], motions: ["onboarding-intro", "tactile-keypad", "coach-mark"] });
+  assert.match(generateAppShell(s), /visible: _guide && !_intro && !_locked/);
+  assert.match(generateRNAppShell(s), /visible=\{guide && !intro && !locked\}/);
+  const dart = generateAppShell(s);
+  assert.ok(dart.indexOf("if (_locked)") < dart.indexOf("if (_intro)"), "소개가 잠금 위에 그려진다");
+});

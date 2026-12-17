@@ -82,6 +82,15 @@ argument-hint: "[도메인 또는 기획서 파일]"
 | `double-tap-like` | 사진을 두 번 눌러 좋아요 | feed (없으면 dashboard) |
 | `coach-mark` | 탭마다 짚어 주는 첫 안내 말풍선 | 앱 전체 |
 | `onboarding-intro` | 첫 실행 소개 화면 | 앱 전체 |
+| `skeleton-shimmer` | 불러오는 동안 빛이 흐르는 자리 | dashboard · feed |
+| `container-transform` | 검색창이 커지며 검색 화면이 됨 | feed (없으면 dashboard) |
+| `swipe-card-deck` | 좌우로 넘기는 추천 카드 | feed (없으면 dashboard) |
+| `parallax-card` | 스크롤하면 깊이가 생기는 사진 | feed (없으면 dashboard) |
+| `scrollytelling-bento` | 스크롤하며 보는 앱 둘러보기 | dashboard (없으면 feed) |
+| `pinch-zoom` | 벌려서 키우는 상세 사진 | 목록에서 연 상세 |
+| `sticky-tab-sync` | 스크롤과 맞물리는 상세 탭 | 목록에서 연 상세 |
+| `stacked-card-modal` | 뒤 화면이 물러나는 내 정보 수정 창 | profile |
+| `tactile-keypad` | 비밀번호 잠금 화면 | 앱 전체 |
 
 5. 실행한다.
 

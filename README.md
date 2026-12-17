@@ -55,7 +55,7 @@ Flutter 또는 React Native 프로젝트 루트에서 실행합니다. `pubspec.
 - 엔진: 키 없이 쓰는 로컬 규칙(기본) 또는 BYOK Gemini / OpenAI. 키는 브라우저 localStorage에만 두고 각 사 API로 직접 보냅니다.
 - 스크린샷은 붙여넣기·끌어 놓기·파일 선택으로 넣습니다. 브라우저 안에서 줄여 처리하며, 로컬 진단은 화면의 브랜드 색만 읽고 BYOK 비전 모델은 탭·문구·색까지 읽습니다. 이미지는 고른 AI 사업자 API 말고는 어디에도 보내지 않습니다.
 - LLM은 `app-spec.json`만 만들고, Flutter(Dart)·React Native(TSX) 코드는 CLI와 같은 생성기(`packages/cli/src/scaffold.ts`)가 결정적으로 씁니다. 그래서 생성 코드는 항상 `flutter analyze`·`tsc --strict`를 통과합니다(CI 하네스에서 렌더 테스트까지 검사).
-- 밀어서 지우기·당겨서 새로고침·길게 눌러 메뉴 등 기법 20종을 누르면 폰 프리뷰와 생성 코드에 함께 들어갑니다(스펙의 `motions`).
+- 밀어서 지우기·당겨서 새로고침·길게 눌러 메뉴 등 기법 29종을 누르면 폰 프리뷰와 생성 코드에 함께 들어갑니다(스펙의 `motions`).
 - 받은 스펙은 `npx tactile-ui scaffold --spec app-spec.json` 또는 에이전트의 `/tactile-scaffold`로 프로젝트에 넣습니다.
 
 ## 테스트

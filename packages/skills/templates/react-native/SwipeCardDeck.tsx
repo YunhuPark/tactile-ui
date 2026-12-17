@@ -28,6 +28,8 @@ export type SwipeCardDeckProps<T> = {
   threshold?: number;
   likeLabel?: string;
   passLabel?: string;
+  /** 세로로 스크롤되는 화면 안에 둘 때 켠다. 위아래로 밀면 카드 대신 화면이 움직인다. */
+  inScroll?: boolean;
   spring?: { stiffness: number; damping: number; mass?: number };
 };
 
@@ -41,6 +43,7 @@ function Deck<T>(
     threshold = 0.35,
     likeLabel = "좋아요",
     passLabel = "패스",
+    inScroll = false,
     spring = { stiffness: 320, damping: 30, mass: 1 },
   }: SwipeCardDeckProps<T>,
   ref: Ref<SwipeCardDeckHandle>,
@@ -90,7 +93,9 @@ function Deck<T>(
     },
   }));
 
-  const pan = Gesture.Pan()
+  const base = Gesture.Pan();
+  if (inScroll) base.activeOffsetX([-12, 12]).failOffsetY([-12, 12]);
+  const pan = base
     .withTestId("tactile-card-pan")
     .enabled(top !== undefined)
     .onUpdate((e) => {
