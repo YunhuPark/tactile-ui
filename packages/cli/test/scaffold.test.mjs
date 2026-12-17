@@ -174,3 +174,27 @@ test("빈칸 확인은 버튼이 처리하기 전에 한다", () => {
   assert.equal(dart.split("_name.currentState!.validate()").length, 3);
   assert.equal(rn.split("name.current?.validate()").length, 3);
 });
+
+test("끈적한 선택 탭은 탭바를 바꾸고, 안내 말풍선은 바 전체를 가리킨다", () => {
+  const tabs = [
+    { label: "홈", kind: "dashboard" },
+    { label: "피드", kind: "feed" },
+    { label: "나", kind: "profile" },
+  ];
+  const s = normalizeSpec({ tabs, motions: ["gooey-segmented", "coach-mark"] });
+  assert.deepEqual(motionTabs(s, "gooey-segmented"), [0, 1, 2]);
+  const dart = generateAppShell(s);
+  assert.match(dart, /import 'gooey_segmented\.dart';/);
+  assert.match(dart, /GooeySegmentedControl\(\n\s+key: _nav\[0\],\n\s+labels: const \['홈', '피드', '나'\],\n\s+selected: _tab,/);
+  assert.doesNotMatch(dart, /NavigationBar\(/);
+  assert.equal(dart.split("target: _nav[0]").length, 4); // 탭 3개 모두 바 전체를 가리킨다
+  const rn = generateRNAppShell(s);
+  assert.match(rn, /import \{ GooeySegmentedControl \} from "\.\/GooeySegmented";/);
+  assert.match(rn, /<GooeySegmentedControl labels=\{TABS\.map\(\(t\) => t\.label\)\} selected=\{tab\} onChange=\{setTab\} color=\{BRAND\} spring=\{SPRING\} \/>/);
+  assert.doesNotMatch(rn, /styles\.tabItem\}/);
+  assert.equal(rn.split("target: nav[0]").length, 4);
+  // 고르지 않으면 기존 아이콘 탭바 그대로다.
+  const plain = normalizeSpec({ tabs });
+  assert.match(generateAppShell(plain), /NavigationBar\(/);
+  assert.doesNotMatch(generateRNAppShell(plain), /GooeySegmentedControl/);
+});
