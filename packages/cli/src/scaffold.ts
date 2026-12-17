@@ -311,7 +311,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       return (
         common +
         `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _value = ${t.metricValue};\n${on("haptic-slider", i) ? "  double _amount = 3;\n" : ""}${fields}${loading}\n${methods}` +
-        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n      builder: (sheetContext) => Padding(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetSlider}            const Spacer(),\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
+        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n      builder: (sheetContext) => Padding(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetSlider}            const SizedBox(height: 28), // Spacer 를 쓰면 60% 높이에서 버튼이 화면 밖으로 밀린다\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
         build(`${header(t)}\n` +
         `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.all(20),\n              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const Skeleton(width: 180, height: 34)\n                      : RollingCounter(\n                          value: _value,\n                          suffix: ${dartStr(t.metricSuffix)},\n                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n                        ),\n${chart}                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction,\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
         `${listSliver(72)}\n        const SliverToBoxAdapter(child: SizedBox(height: 32)),`)
@@ -513,7 +513,10 @@ class _DetailPage extends StatelessWidget {
             tag: 'item-\${item.id}',
             color: kBrand.withValues(alpha: 0.08),
             radius: 28,
-            child: Padding(
+            // 카드가 커지는 동안엔 자리가 작다. 넘친 만큼 잘라 보여 준다.
+            child: SingleChildScrollView(
+              primary: false,
+              physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.all(28),
               child: Column(
                 children: [
