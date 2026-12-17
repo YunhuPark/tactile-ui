@@ -109,7 +109,7 @@ class _FanCardStackState<T> extends State<FanCardStack<T>> with TickerProviderSt
     HapticFeedback.lightImpact();
     setState(() => _expanded = true);
     _drive(true);
-    SemanticsService.announce('카드 ${widget.items.length}장이 펼쳐졌어요', Directionality.of(context));
+    SemanticsService.sendAnnouncement(View.of(context), '카드 ${widget.items.length}장이 펼쳐졌어요', Directionality.of(context));
   }
 
   void _collapse() {
@@ -128,7 +128,7 @@ class _FanCardStackState<T> extends State<FanCardStack<T>> with TickerProviderSt
     setState(() => _expanded = false);
     _drive(false);
     widget.onSelect(i);
-    SemanticsService.announce('${widget.labelOf(widget.items[i])} 선택됨', Directionality.of(context));
+    SemanticsService.sendAnnouncement(View.of(context), '${widget.labelOf(widget.items[i])} 선택됨', Directionality.of(context));
   }
 
   /// 그리는 순서. 접히면 선택 카드가 맨 앞, 펼치면 가운데 카드가 맨 앞이라
