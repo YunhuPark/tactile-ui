@@ -98,7 +98,7 @@ function List({ items = ROWS }: { items?: string[] }) {
   );
 }
 
-/* ───────────── 화면 34개 ───────────── */
+/* ───────────── 화면 35개 ───────────── */
 
 function RollingSlop() {
   const [v, setV] = useState(1284500);
@@ -947,6 +947,34 @@ function CarouselSlop() {
   );
 }
 
+function GooeySlop() {
+  const periods = ["오늘", "이번 주", "이번 달"];
+  const steps = ["8,240보", "52,310보", "214,900보"];
+  const [tab, setTab] = useState(0);
+  return (
+    <Screen title="걸음 수">
+      <div className="p-4">
+        <div className="flex rounded bg-black/5 p-1">
+          {periods.map((p, i) => (
+            <button
+              key={p}
+              onClick={() => setTab(i)}
+              className="h-9 flex-1 rounded text-[14px]"
+              style={i === tab ? { background: "white", fontWeight: 700 } : { color: "rgba(0,0,0,0.5)" }}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 rounded-xl bg-white p-5">
+          <div className="text-[14px] text-black/50">{periods[tab]} 걸음</div>
+          <div className="mt-1 text-[30px] font-bold">{steps[tab]}</div>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
 export const SLOP: Partial<Record<ItemId, Slop>> = {
   "reorder-list": {
     Screen: ReorderSlop,
@@ -1017,6 +1045,14 @@ export const SLOP: Partial<Record<ItemId, Slop>> = {
     issues: [
       { rule: "R1", text: "긴 글로 한꺼번에 설명해 어디를 말하는지 화면과 이어지지 않는다" },
       { rule: "R4", text: "닫고 나면 방금 읽은 것을 떠올리며 직접 찾아야 한다" },
+      NO_HAPTIC,
+    ],
+  },
+  "gooey-segmented": {
+    Screen: GooeySlop,
+    issues: [
+      { rule: "R1", text: "선택 표시가 순간이동해 어느 탭에서 어느 탭으로 갔는지 눈이 놓친다" },
+      { rule: "R4", text: "손가락 아래에서 아무 반응이 없어 눌렸는지 알 수 없다" },
       NO_HAPTIC,
     ],
   },
