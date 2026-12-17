@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:tactile_harness/tactile/app_shell_motions.dart';
 import 'package:tactile_harness/tactile/double_tap_like.dart';
 import 'package:tactile_harness/tactile/expandable_tile.dart';
