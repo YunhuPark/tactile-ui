@@ -6,7 +6,7 @@
 //
 // <GooeySegmentedControl labels={["오늘", "이번 주", "이번 달"]} selected={tab} onChange={setTab} />
 import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 
 type Spring = { stiffness: number; damping: number; mass?: number };
@@ -23,6 +23,9 @@ export type GooeySegmentedProps = {
   /** 전체 높이. 손가락이 닿는 높이라 44 아래로 내리지 않는다 */
   height?: number;
   spring?: Spring;
+  /** 칸마다 짚을 때 쓰는 칸별 ref(labels 와 같은 순서). 안내 말풍선(CoachStep.target)처럼
+   * 칸 위치를 재야 할 때 단다. 안 주면 칸에 ref 가 붙지 않는다. */
+  segmentRefs?: (RefObject<View | null> | null)[];
 };
 
 const SPRING: Spring = { stiffness: 320, damping: 30, mass: 1 };
@@ -50,6 +53,7 @@ export function GooeySegmentedControl({
   trackColor = "#EFF1F4",
   height = 48,
   spring = SPRING,
+  segmentRefs,
 }: GooeySegmentedProps) {
   const reduce = useReduceMotion();
   const [width, setWidth] = useState(0);
@@ -133,6 +137,8 @@ export function GooeySegmentedControl({
         {labels.map((label, i) => (
           <Pressable
             key={label}
+            ref={segmentRefs?.[i]}
+            collapsable={false}
             accessibilityRole="tab"
             accessibilityLabel={label}
             accessibilityState={{ selected: i === selected }}
