@@ -43,7 +43,8 @@ export type ItemId =
   | "double-tap-like"
   | "coach-mark"
   | "onboarding-intro"
-  | "gooey-segmented";
+  | "gooey-segmented"
+  | "fan-card-stack";
 
 export type CatalogItem = {
   id: ItemId;
@@ -660,6 +661,18 @@ export const ITEMS: CatalogItem[] = [
     haptics: [{ at: "탭 전환", type: "selectionClick" }],
     rules: ["R1", "R3", "R4", "A1"],
     try: "맨 오른쪽 탭을 눌러 선택 표시가 늘어나는 걸 보고, 0.2x 슬로우로 목이 가늘어지는 순간을 보세요.",
+  },
+  {
+    id: "fan-card-stack",
+    kind: "motion",
+    name: "Fan Card Stack",
+    short: "FanCardStack",
+    desc: "겹쳐 쌓인 카드를 탭하면 카드마다 시차를 둔 스프링으로 부채꼴로 벌어진다. 하나를 고르면 선택 카드가 앞으로 오며 다시 접히고, 바깥을 누르면 선택 없이 접힌다.",
+    file: "fan_card_stack.dart",
+    widget: "FanCardStack",
+    haptics: [{ at: "펼침·접힘", type: "lightImpact" }, { at: "선택", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4", "R6", "A1"],
+    try: "카드 더미를 눌러 부채꼴로 펼친 뒤 다른 카드를 골라 보세요. 0.2x 슬로우로 바깥 카드가 늦게 따라오는 시차를 보세요.",
   },
 ];
 
