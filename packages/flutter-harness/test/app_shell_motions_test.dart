@@ -100,8 +100,11 @@ void main() {
     await open(tester, '실행');
     await tester.enterText(find.byType(TextField).hitTestable(), '바다');
     await frames(tester, 20);
-    await tester.ensureVisible(find.text('시작'));
-    await tester.tap(find.text('시작'));
+    // 부채꼴 카드가 길어져 버튼이 화면 아래로 밀리므로 스크롤해서 찾는다.
+    await tester.scrollUntilVisible(find.text('시작'), 200,
+        scrollable: find.byType(Scrollable).hitTestable().first);
+    await frames(tester, 30);
+    await tester.tap(find.text('시작').hitTestable());
     await frames(tester, 100);
     expect(find.text('잘 처리됐어요'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -186,6 +189,9 @@ void main() {
 
   testWidgets('실행: 부채꼴 카드를 펼쳐 다른 항목을 고른다', (tester) async {
     await open(tester, '실행');
+    await tester.scrollUntilVisible(find.byType(FanCardStack), 200,
+        scrollable: find.byType(Scrollable).hitTestable().first);
+    await frames(tester, 30);
     expect(find.byType(FanCardStack), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
     await tester.ensureVisible(find.byType(FanCardStack).hitTestable());
