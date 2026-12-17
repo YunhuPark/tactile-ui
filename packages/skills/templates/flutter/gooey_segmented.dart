@@ -141,11 +141,7 @@ class _GooeySegmentedControlState extends State<GooeySegmentedControl> with Tick
                                       style: TextStyle(
                                         // 인디케이터가 덮은 만큼만 흰 글자로 — 이동 중에도 읽힌다.
                                         // 선택 상태는 굵기로도 구분해 색만으로 알리지 않는다.
-                                        color: Color.lerp(
-                                          const Color(0xFF4E5968),
-                                          Colors.white,
-                                          ((1 - (center - (i + 0.5)).abs()) - 0.35).clamp(0.0, 0.65) / 0.65,
-                                        ),
+                                        color: _gooeyLabelColor(center, i),
                                         fontSize: 14,
                                         fontWeight: i == widget.selected ? FontWeight.w700 : FontWeight.w600,
                                       ),
@@ -166,6 +162,16 @@ class _GooeySegmentedControlState extends State<GooeySegmentedControl> with Tick
       ),
     );
   }
+}
+
+/// 인디케이터 중심이 라벨에 가까울수록 흰 글자로 섞는다.
+/// 스프링은 안착 지점 근처에서 멈출 수 있어, 혼합 비율 0.85 이상(중심 거리
+/// 약 0.1칸 이내)은 순백으로, 0.1 이하는 기본색으로 스냅한다. 구간을 다시
+/// 펴서 맞추므로 이동 중 중간 색은 끊기지 않고 이어진다.
+Color _gooeyLabelColor(double center, int index) {
+  final raw = ((1 - (center - (index + 0.5)).abs()) - 0.35).clamp(0.0, 0.65) / 0.65;
+  final snapped = ((raw - 0.1) / 0.75).clamp(0.0, 1.0);
+  return Color.lerp(const Color(0xFF4E5968), Colors.white, snapped)!;
 }
 
 /// 늘어난 만큼 가운데 목이 오목하게 가늘어지는 인디케이터.
