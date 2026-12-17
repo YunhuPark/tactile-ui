@@ -109,9 +109,12 @@ void main() {
   });
 
   testWidgets('바깥을 누르면 선택 없이 접힌다', (tester) async {
+    final handle = tester.ensureSemantics();
     await pumpPhone(tester, host());
-    await tester.tap(find.byType(FanCardStack<String>));
+    // 접힌 상태의 단일 버튼(스택 전체)을 눌러 펼친다.
+    await tester.tap(find.bySemanticsLabel('카드 5장, 현재 코랄 카드 선택됨. 눌러서 펼치기'));
     await frames(tester, 120);
+    expect(find.bySemanticsLabel('접기'), findsOneWidget);
     expect(maxAngleDeg(tester), closeTo(28, 1));
 
     final rect = tester.getRect(find.byType(FanCardStack<String>));
@@ -120,6 +123,7 @@ void main() {
     expect(selects, isEmpty);
     expect(picked.value, 2);
     expect(maxAngleDeg(tester), lessThan(5));
+    handle.dispose();
   });
 
   testWidgets('감속 설정이면 펼침이 즉시 최종 각도가 된다', (tester) async {
