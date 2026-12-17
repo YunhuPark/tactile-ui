@@ -19,12 +19,15 @@ export function GooeySegmented({
   selected,
   onChange,
   trackColor = "#EFF1F4",
+  segmentRefs,
 }: {
   labels: string[];
   selected: number;
   onChange: (next: number) => void;
   /** 트랙(바탕 줄) 색. 목을 파내는 타원도 이 색이라 실제 바탕과 같아야 한다 */
   trackColor?: string;
+  /** 칸마다 짚을 때 칸 버튼을 담아 주는 자리(labels 와 같은 순서). 안내 말풍선처럼 칸 위치를 잴 때 쓴다 */
+  segmentRefs?: { current: (HTMLButtonElement | null)[] };
 }) {
   const spring = useSpring();
   const box = useRef<HTMLDivElement>(null);
@@ -101,6 +104,9 @@ export function GooeySegmented({
       {labels.map((label, i) => (
         <button
           key={label}
+          ref={(el) => {
+            if (segmentRefs) segmentRefs.current[i] = el;
+          }}
           type="button"
           role="tab"
           aria-selected={i === selected}
