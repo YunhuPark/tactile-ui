@@ -45,9 +45,6 @@ const rnSnack = Object.fromEntries(
     return [id, kit ? [f, ...kit.motions.map((m) => rnFiles[m])] : [f]];
   }),
 );
-const commands = readDir(join(skills, "commands"), ".md");
-const rnCommands = readDir(join(skills, "react-native", "commands"), ".md");
-const antiSlop = readFileSync(join(skills, "MOBILE_ANTI_SLOP.md"), "utf8").replace(/\r\n/g, "\n");
 
 writeFileSync(
   join(out, "sources.ts"),
@@ -56,9 +53,6 @@ writeFileSync(
     `export const RN_TEMPLATES: Record<string, string> = ${JSON.stringify(rnTemplates, null, 2)};\n` +
     `export const RN_FILES: Record<string, string> = ${JSON.stringify(rnFiles, null, 2)};\n` +
     `export const RN_DEPS: Record<string, string[]> = ${JSON.stringify(rnDeps, null, 2)};\n` +
-    `export const RN_SNACK: Record<string, string[]> = ${JSON.stringify(rnSnack, null, 2)};\n` +
-    `export const COMMANDS: Record<string, string> = ${JSON.stringify(commands, null, 2)};\n` +
-    `export const RN_COMMANDS: Record<string, string> = ${JSON.stringify(rnCommands, null, 2)};\n` +
-    `export const ANTI_SLOP = ${JSON.stringify(antiSlop)};\n`,
+    `export const RN_SNACK: Record<string, string[]> = ${JSON.stringify(rnSnack, null, 2)};\n`,
 );
-console.log(`synced ${Object.keys(templates).length} templates (+${Object.keys(rnTemplates).length} RN), ${Object.keys(commands).length} commands`);
+console.log(`synced ${Object.keys(templates).length} templates (+${Object.keys(rnTemplates).length} RN)`);

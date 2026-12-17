@@ -70,3 +70,19 @@ test("RN: 쓰지 않는 템플릿은 import 하지 않고, 사용자 문자열�
   assert.match(evil, /title: "<\/View>"/, "항목은 데이터 배열의 문자열 리터럴로만 들어간다");
   assert.match(evil, /const APP_NAME = "x<\/Text>\{alert\(1\)\}";/);
 });
+
+test("홈 숫자는 크기에 맞게 늘어난다 (예약 3건이 1,003건이 되지 않게)", () => {
+  const spec = (metricValue) =>
+    normalizeSpec({
+      appName: "예약",
+      persona: "crisp",
+      tabs: [
+        { label: "홈", kind: "dashboard", metricLabel: "이번 달", metricValue },
+        { label: "나", kind: "profile" },
+      ],
+    });
+  assert.match(generateAppShell(spec(3)), /_value \+= 1\)/);
+  assert.match(generateRNAppShell(spec(3)), /v \+ 1\)/);
+  assert.match(generateAppShell(spec(1284500)), /_value \+= 1000\)/);
+  assert.match(generateRNAppShell(spec(1284500)), /v \+ 1000\)/);
+});

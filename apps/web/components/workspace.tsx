@@ -41,7 +41,6 @@ function Inner() {
   const [id, setId] = useState<ItemId>("fintech-wallet");
   const [replay, setReplay] = useState(0);
   const { p } = usePhysics();
-  const item = byId(id)!;
   const { copied, copy } = useCopy();
 
   // /explore?id=… 로 들어오면 그 항목부터, /#library 는 모션 모음부터 연다.
@@ -61,51 +60,15 @@ function Inner() {
 
   return (
     <div className="flex h-screen flex-col bg-[#F7F8FA] text-[#191F28]" style={{ ["--brand" as string]: p.brand }}>
-      <TopBar
-        active={item.kind === "kit" ? "kits" : "library"}
-        onKits={() => setId("fintech-wallet")}
-        onLibrary={() => setId("rolling-counter")}
-      />
+      <TopBar active="explore" />
 
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_360px] xl:grid-cols-[248px_minmax(0,1fr)_400px]">
         <LeftNav id={id} setId={setId} />
         <div className="flex min-w-0 flex-col">
-          <Guide />
           <Stage id={id} replay={replay} onReplay={() => setReplay((r) => r + 1)} />
         </div>
         <Inspector id={id} copied={copied} copy={copy} />
       </div>
-    </div>
-  );
-}
-
-const GUIDE_KEY = "tactile-explore-guide-closed";
-
-/** 처음 온 사람에게 이 화면을 쓰는 순서를 알려 준다. 닫으면 다시 뜨지 않는다. */
-function Guide() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setOpen(localStorage.getItem(GUIDE_KEY) !== "1"));
-    return () => clearTimeout(t);
-  }, []);
-  if (!open) return null;
-  return (
-    <div className="mx-4 mt-4 flex items-start gap-3 rounded-2xl bg-[#E8F3FF] px-4 py-3 text-[13px] leading-relaxed text-[#1B64DA]">
-      <ol className="flex flex-1 flex-wrap gap-x-4 gap-y-1">
-        <li><b>①</b> <span className="lg:hidden">위 목록에서</span><span className="hidden lg:inline">왼쪽에서</span> 예시 앱이나 모션을 골라요</li>
-        <li><b>②</b> 폰 화면을 <span className="lg:hidden">손가락으로</span><span className="hidden lg:inline">마우스로</span> 직접 눌러·끌어 봐요</li>
-        <li><b>③</b> 마음에 들면 <span className="lg:hidden">맨 아래</span><span className="hidden lg:inline">오른쪽 아래</span> <b>[AI에게 복사]</b> → AI 코딩 도구에 붙여 넣기</li>
-      </ol>
-      <button
-        onClick={() => {
-          localStorage.setItem(GUIDE_KEY, "1");
-          setOpen(false);
-        }}
-        aria-label="안내 닫기"
-        className="shrink-0 rounded-md px-1.5 text-[15px] leading-none text-[#1B64DA]/60 hover:text-[#1B64DA]"
-      >
-        ✕
-      </button>
     </div>
   );
 }
@@ -199,9 +162,8 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
         <span className="font-semibold">{plainName(item.id)}</span>
         <span className="text-black/20">|</span>
         <label className="flex items-center gap-2 text-black/55">
-          브랜드 컬러
+          색 바꾸기
           <input type="color" value={p.brand} onChange={(e) => set({ brand: e.target.value.toUpperCase() })} className="size-6 cursor-pointer rounded border-0 bg-transparent p-0" />
-          <span className="font-mono text-[12px] text-black/70">{p.brand}</span>
         </label>
       </div>
       {slop && (

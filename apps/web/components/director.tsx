@@ -23,6 +23,7 @@ import { ShellPreview } from "@/components/shell-preview";
 import { TopBar } from "@/components/top-bar";
 import { IDEA_HANDOFF_KEY } from "@/lib/handoff";
 import { COPY_FAILED, copyText } from "@/lib/copy";
+import { readTextFile, TEXT_ACCEPT } from "@/lib/director/textfile";
 
 export default function Director() {
   // 메인에서 적은 아이디어가 있으면 그걸로 시작한다(한 번 읽고 지운다).
@@ -147,6 +148,19 @@ function Inner({ initial, seed }: { initial: AppSpec; seed: string | null }) {
     }
   }
 
+  /** 이미지면 캡처로, 글 파일이면 입력칸으로. 버튼·끌어 놓기가 모두 여기를 거친다. */
+  async function addFile(file: File | undefined | null) {
+    if (!file) return;
+    if (file.type.startsWith("image/")) return addImage(file);
+    setError(null);
+    try {
+      setText(await readTextFile(file));
+      setFileName(file.name);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function diagnose() {
     setError(null);
     const stitch = isHtml ? parseStitchHtml(text) : undefined;
@@ -160,7 +174,7 @@ function Inner({ initial, seed }: { initial: AppSpec; seed: string | null }) {
           ? normalizeSpec({
               ...spec,
               brandColor: fromShot,
-              personaReason: `${spec.personaReason} 색은 화면 캡처에서 가져왔어요(${fromShot}). 탭·글자까지 읽히려면 AI 엔진을 Gemini·OpenAI로 바꾸세요.`,
+              personaReason: `${spec.personaReason} 색은 화면 캡처에서 가져왔어요(${fromShot}). 화면 속 탭·글자까지 읽히려면 AI 엔진을 Gemini·OpenAI로 바꾸세요.`,
             })
           : spec,
         source: "local",
@@ -224,18 +238,18 @@ ${specJson}
           }}
           onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
           onDrop={(e) => {
-            const f = [...e.dataTransfer.files].find(isImageFile);
+            const f = e.dataTransfer.files[0];
             if (!f) return;
-            e.preventDefault();
+            e.preventDefault(); // 막지 않으면 브라우저가 그 파일을 열면서 화면을 떠난다
             setDragging(false);
-            addImage(f);
+            addFile(f);
           }}
           className={`relative flex min-h-0 flex-col gap-4 border-b border-black/[.06] bg-white p-4 text-[13.5px] lg:overflow-y-auto lg:border-b-0 lg:border-r ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-[var(--brand)]" : ""}`}
         >
           <div>
             <h1 className="text-[17px] font-bold">AI로 내 앱 만들기</h1>
             <p className="mt-1 text-[12.5px] leading-relaxed text-black/50">
-              만들고 싶은 앱을 적거나 화면 캡처를 넣고 <b className="text-black/70">[앱 만들기]</b>를 누르세요. 폰에 앱 첫 화면이 바로 나와요. {seed ? "메인에서 적은 아이디어로 먼저 만들어 뒀어요." : "지금 들어 있는 글은 예시예요."}
+              {text === SAMPLE_IDEA ? "지금은 예시가 들어 있어요. 내 아이디어로 바꿔 적고 [앱 만들기]를 누르세요." : "글을 적고 [앱 만들기]를 누르면 폰에 첫 화면이 나와요."}
             </p>
           </div>
 
@@ -257,6 +271,10 @@ ${specJson}
                   addImage(f);
                 }
               }}
+              onFocus={(e) => {
+                if (text === SAMPLE_IDEA) e.currentTarget.select(); // 예시를 지우지 않고 바로 덮어쓰게
+              }}
+              aria-label="만들고 싶은 앱"
               spellCheck={false}
               className="h-40 w-full resize-none rounded-xl border border-black/10 p-3 text-[13.5px] leading-relaxed outline-none focus:border-[var(--brand)]"
               placeholder="어떤 앱을 만들고 싶으세요? 몇 줄로 적거나, 기획서·화면 캡처를 붙여 넣어도 돼요."
@@ -266,13 +284,10 @@ ${specJson}
                 📄 기획서 파일
                 <input
                   type="file"
-                  accept=".md,.markdown,.txt,.html,.htm"
+                  accept={TEXT_ACCEPT}
                   className="hidden"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    setText(await f.text());
-                    setFileName(f.name);
+                  onChange={(e) => {
+                    addFile(e.target.files?.[0]);
                     e.target.value = "";
                   }}
                 />
@@ -313,7 +328,9 @@ ${specJson}
                   {!shot.colors.length && <span className="text-black/40">뚜렷한 브랜드 색 없음</span>}
                 </div>
                 <p className="mt-1.5 leading-snug text-black/50">
-                  {provider === "local" ? "기본 진단은 캡처에서 색만 읽어요. 탭·글자까지 읽히려면 아래 [AI 엔진]에서 Gemini·OpenAI를 고르세요." : "이미지와 위 텍스트를 함께 비전 모델로 보냅니다."}
+                  {provider === "local" ? text.trim()
+                      ? "캡처에서는 색만 가져와요."
+                      : "캡처에서는 색만 가져와요. 어떤 앱인지 위에 한 줄 적어 주세요." : "이미지와 위 텍스트를 함께 비전 모델로 보냅니다."}
                 </p>
               </div>
             </div>
@@ -340,6 +357,8 @@ ${specJson}
               onClick={() => {
                 setText(v);
                 setFileName(null);
+                setShot(null);
+                setError(null);
               }}
               className="rounded-lg bg-black/[.04] px-2.5 py-1.5 text-black/65 hover:bg-black/[.07]"
             >
@@ -436,7 +455,6 @@ ${specJson}
             <span className="text-black/20">|</span>
             <span className="text-black/55">{PERSONA_KO[spec.persona].title}</span>
             <span className="inline-block size-3 rounded-full" style={{ background: spec.brandColor }} />
-            <span className="font-mono text-[12px] text-black/55">{spec.brandColor}</span>
           </div>
           <ScaledPhone>
             <ShellPreview key={run} spec={spec} />

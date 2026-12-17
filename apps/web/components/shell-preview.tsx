@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import type { AppSpec, IconName, TabSpec } from "@/lib/generated/scaffold";
+import { metricStep, type AppSpec, type IconName, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
@@ -97,7 +97,7 @@ function Dashboard({ t, i }: { t: TabSpec; i: number }) {
                   label={`밀어서 ${t.ctaLabel}`}
                   onComplete={async () => {
                     await new Promise((r) => setTimeout(r, 400));
-                    setValue((v) => v + 1000);
+                    setValue((v) => v + metricStep(t.metricValue));
                     await sheet.current?.dismiss();
                   }}
                 />

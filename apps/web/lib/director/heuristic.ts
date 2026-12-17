@@ -26,6 +26,13 @@ const DOMAIN_TABS: Record<Persona, object[]> = {
   ],
 };
 
+// 어떤 앱인지 알 말이 하나도 없을 때(캡처만 넣은 경우 등). 엉뚱하게 송금 앱이 나오지 않게 어느 앱에나 맞는 말만 쓴다.
+const NEUTRAL_TABS: object[] = [
+  { label: "홈", icon: "home", kind: "dashboard", title: "홈", metricLabel: "오늘 할 일", metricValue: 3, metricSuffix: "개", ctaLabel: "시작하기", sectionLabel: "최근 활동", items: ["새로 추가한 항목", "어제 본 항목", "자주 여는 항목", "저장한 항목"] },
+  { label: "목록", icon: "list", kind: "feed", title: "목록", sectionLabel: "전체", items: ["새로 추가한 항목", "자주 여는 항목", "저장한 항목", "지난 항목"] },
+  { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["내 활동", "알림 설정", "고객센터", "설정"] },
+];
+
 const KIND_HINT: [RegExp, ScreenKind][] = [
   [/홈|home|메인/i, "dashboard"],
   [/설정|마이|my|나$|^나|프로필|profile|setting|계정|전체/i, "profile"],
@@ -87,6 +94,13 @@ function nameFromSentence(text: string): string | undefined {
   return m ? tailNoun(m[1]) : undefined;
 }
 
+/** 글에 직접 적은 이름: 구독 앱 "반찬고리" · 앱 이름: 반찬고리 · 앱 이름은 반찬고리 */
+function statedName(text: string): string | undefined {
+  const quoted = text.match(/(?:앱|어플|서비스|플랫폼|이름[은:]?)\s*["“'‘「『]([^"”'’」』\n]{2,14})["”'’」』]/)?.[1];
+  const labeled = text.match(/(?:앱|서비스|제품)\s*(?:이름|명)\s*(?:은|는|:|：)\s*["“'‘]?([가-힣A-Za-z0-9]{2,14}?)["”'’]?(?=\s|$|[.,!]|입니다|이에요|예요|이다)/m)?.[1];
+  return (quoted ?? labeled)?.trim();
+}
+
 /** 불릿이 없을 때 문장에서 기능 구절을 뽑는다: "산책 경로와 시간 기록" → ["산책 경로", "시간 기록"] */
 function phrasesFromSentences(text: string, appName: string): string[] {
   return text
@@ -122,14 +136,17 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
     ? `'${matched.join("', '")}' 같은 말이 있어서 ${feel}으로 만들었어요.`
     : `어떤 분야인지 알 수 있는 말이 적어 기본값인 ${feel}으로 만들었어요. 조금 더 자세히 적으면 더 잘 맞아요.`;
 
-  // 앱 이름: Stitch 제목 → 마크다운 첫 제목 → 첫 줄
-  const heading = text.match(/^#\s+(.+)$/m)?.[1];
+  // 앱 이름: Stitch 제목 → 글에 직접 밝힌 이름 → 마크다운 첫 제목 → 첫 줄
+  const heading = text
+    .match(/^#\s+(.+)$/m)?.[1]
+    .replace(/\s*(PRD|기획서|기획안|제안서|요구사항(?:\s*정의서)?)\s*$/i, "")
+    .replace(/(?<=\S)\s+(앱|어플|서비스|플랫폼)$/, "");
   // 제목이 없으면 첫 줄을 쓰되, 문장(14자 초과)이면 이름이 아니므로 쓰지 않는다.
-  const firstLine = text.split("\n").map((l) => l.trim()).find(Boolean);
+  const firstLine = text.split("\n").map((l) => l.trim()).find((l) => l && !l.startsWith("#"));
   // 짧은 첫 줄도 "미용실 예약 앱"처럼 설명일 수 있어 끝의 앱·서비스를 떼고 명사구만 쓴다.
   const shortFirst =
     firstLine && firstLine.length <= 14 ? tailNoun(firstLine.replace(/\s*(앱|어플|서비스|플랫폼|app)[.!]?$/i, "")) : undefined;
-  let appName = (stitch?.title || heading || shortFirst || nameFromSentence(text) || "새 앱")
+  let appName = (stitch?.title || statedName(text) || heading || shortFirst || nameFromSentence(text) || "새 앱")
     .replace(/\[[^\]]*\]|\([^)]*\)/g, "")
     .split(/[—\-|:·]/)[0]
     .trim();
@@ -175,7 +192,10 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
         me,
       ];
     } else {
-      tabs = domain.map((t, i) => (i < 2 && candidates.length ? { ...t, items: candidates } : t));
+      // crisp 기본 탭은 송금 앱이라, 돈 이야기가 있을 때만 쓴다(할 일 앱에 '총 자산'이 나오지 않게).
+      const fits = matched.length && (persona !== "crisp" || /금융|은행|투자|주식|정산|보험|대출|카드|포인트|finance|bank|invest/i.test(corpus));
+      const base = fits ? domain : (NEUTRAL_TABS as Record<string, unknown>[]);
+      tabs = base.map((t, i) => (i < 2 && candidates.length ? { ...t, items: candidates } : t));
     }
   }
 
@@ -185,7 +205,8 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
     const object = text.split(/[.!?\n]/)[0].match(/([가-힣]{2,6})(?:을|를)\s/)?.[1];
     const word = object ?? hits[persona].map((k) => ({ k, at: corpus.indexOf(k.toLowerCase()) })).sort((a, b) => a.at - b.at)[0]?.k;
     const feature = (tabs as Record<string, unknown>[]).find((t) => t.kind !== "dashboard" && t.kind !== "profile")?.label as string | undefined;
-    const name = [word, feature && feature !== word ? feature : undefined].filter(Boolean).join(" ");
+    // 분야를 짐작할 낱말이 없으면 "내역"·"목록" 같은 탭 이름이 앱 이름이 되지 않게 그대로 둔다.
+    const name = word ? [word, feature && feature !== word ? feature : undefined].filter(Boolean).join(" ") : "";
     if (name) appName = name;
   }
 

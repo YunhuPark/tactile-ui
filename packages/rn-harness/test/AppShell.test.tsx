@@ -29,7 +29,7 @@ describe("TactileAppShell (scaffold 생성물)", () => {
     await flush(2500);
     expect(heavy()).toBe(1);
     expect(screen.queryByText("포인트에 반영됩니다")).toBeNull();
-    expect(screen.getByRole("text", { name: /2,200P/ })).toBeTruthy();
+    expect(screen.getByRole("text", { name: /1,201P/ })).toBeTruthy();
   });
 
   it("목록 카드는 그 자리에서 상세로 펼쳐지고, 뒤로 누르면 돌아온다", async () => {

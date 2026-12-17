@@ -12,9 +12,7 @@ import { SCREENS } from "@/components/screens";
 import { SLOP } from "@/components/slop";
 import { TopBar } from "@/components/top-bar";
 
-
 const GITHUB = "https://github.com/YunhuPark/tactile-ui";
-
 
 export function Landing() {
   const router = useRouter();
@@ -32,7 +30,6 @@ export function Landing() {
         <Hero />
         <BeforeAfter />
         <Steps />
-        <WhereToStart />
         <Kits />
         <Faq />
         <CtaBand />
@@ -62,7 +59,7 @@ function Hero() {
           손에 착 붙는 앱 화면이 나옵니다
         </h1>
         <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-black/60 md:text-[17px]">
-          아이디어 몇 줄이나 화면 캡처 한 장이면 충분해요. 실제 앱처럼 눌러 볼 수 있는 첫 화면과, AI 코딩 도구에 그대로 넘길 수 있는 코드가 함께 만들어집니다.
+          아이디어 몇 줄이면 실제 앱처럼 눌러 볼 수 있는 첫 화면이 나와요. 마음에 들면 AI 코딩 도구에 그대로 넘기세요.
         </p>
 
         <div className="mt-8 max-w-xl rounded-2xl border border-black/[.08] bg-white p-2 shadow-[0_8px_30px_rgba(0,0,0,.06)]">
@@ -84,7 +81,7 @@ function Hero() {
             <button onClick={start} className="rounded-xl bg-[#3182F6] px-5 py-3 text-[15px] font-bold text-white hover:bg-[#1B64DA]">
               {idea.trim() ? "이 아이디어로 앱 만들기 →" : "AI로 내 앱 만들어 보기 →"}
             </button>
-            <span className="text-[13px] text-black/45">Figma·앱 화면 캡처는 다음 화면에서 넣을 수 있어요</span>
+            <span className="text-[13px] text-black/45">기획서 파일도 다음 화면에서 넣을 수 있어요</span>
           </div>
         </div>
 
@@ -119,21 +116,21 @@ function BeforeAfter() {
   const slop = SLOP[id]!;
   const After = SCREENS[id];
   return (
-    <section className="bg-[#F2F4F6] py-20">
+    <section className="bg-[#F2F4F6] py-14 md:py-16">
       <div className="mx-auto max-w-6xl px-5 md:px-8">
         <Head
           label="손맛이 뭔가요?"
           title="같은 버튼인데, 누르는 느낌이 다릅니다"
-          desc="AI에게 그냥 시킨 앱은 화면이 툭툭 끊기고 눌러도 반응이 밋밋해요. Tactile로 만든 앱은 손가락을 따라오고, 살짝 튕기고, 중요한 순간엔 폰이 진동합니다. 두 화면의 버튼을 직접 밀어 보세요."
+          desc="두 화면의 파란 버튼을 직접 눌러 보고, 밀어 보세요."
         />
         <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <Compare tone="before" title="그냥 만든 앱" note={slop.issues.map((x) => x.text)}>
+          <Compare tone="before" title="그냥 만든 앱" note="누르면 확인 창이 한 번 더 떠요. 실수로 누르기 쉽고 반응도 밋밋해요.">
             <slop.Screen />
           </Compare>
           <Compare
             tone="after"
             title="Tactile로 만든 앱"
-            note={["손가락을 그대로 따라오고, 끝까지 밀면 '딱' 걸리는 느낌과 진동", "놓으면 스프링처럼 제자리로 돌아와 실수로 송금되지 않아요"]}
+            note="끝까지 밀어야 결제돼요. 손가락을 따라오고, 다 밀면 폰이 진동해요."
           >
             <After />
           </Compare>
@@ -143,7 +140,7 @@ function BeforeAfter() {
   );
 }
 
-function Compare({ tone, title, note, children }: { tone: "before" | "after"; title: string; note: string[]; children: React.ReactNode }) {
+function Compare({ tone, title, note, children }: { tone: "before" | "after"; title: string; note: string; children: React.ReactNode }) {
   const before = tone === "before";
   return (
     <div className="flex flex-col rounded-3xl bg-white p-5">
@@ -153,17 +150,13 @@ function Compare({ tone, title, note, children }: { tone: "before" | "after"; ti
         </span>
         <span className="text-[16px] font-bold">{title}</span>
       </div>
-      <div className="flex h-[470px] flex-col">
-        <ScaledPhone quiet={before}>{children}</ScaledPhone>
+      {/* 볼 것은 아래쪽 버튼과 가운데 확인 창이라, 비어 있는 폰 윗부분은 잘라 낸다. */}
+      <div className="relative mt-3 h-[330px] overflow-hidden">
+        <div className="absolute inset-x-0 bottom-0 flex h-[560px] flex-col">
+          <ScaledPhone quiet={before}>{children}</ScaledPhone>
+        </div>
       </div>
-      <ul className="space-y-1.5 text-[14px] leading-relaxed text-black/60">
-        {note.map((n) => (
-          <li key={n} className="flex gap-2">
-            <span className={before ? "text-[#F04452]" : "text-[#3182F6]"}>{before ? "✕" : "✓"}</span>
-            {n}
-          </li>
-        ))}
-      </ul>
+      <p className="mt-2 text-[14.5px] leading-relaxed text-black/60">{note}</p>
     </div>
   );
 }
@@ -173,26 +166,26 @@ function Compare({ tone, title, note, children }: { tone: "before" | "after"; ti
 const STEPS = [
   {
     n: "1",
-    title: "아이디어나 화면을 넣어요",
-    body: "만들고 싶은 앱을 몇 줄로 적거나, Figma·다른 앱 화면을 캡처해서 붙여 넣으세요. 기획서 파일을 그대로 올려도 돼요.",
+    title: "아이디어를 적어요",
+    body: "만들고 싶은 앱을 몇 줄로 적거나 기획서 파일을 올려요.",
   },
   {
     n: "2",
     title: "미리보기 폰으로 만져 봐요",
-    body: "몇 초 만에 탭·버튼·목록이 있는 앱 첫 화면이 나와요. 마우스로 눌러 보고, QR 코드를 찍으면 내 휴대폰에서도 열려요.",
+    body: "몇 초 만에 첫 화면이 나와요. 눌러 보고 느낌도 바꿔 보세요.",
   },
   {
     n: "3",
     title: "AI 코딩 도구에 넘겨요",
-    body: "[AI에게 복사]를 한 번 누르고 Cursor·Claude Code 같은 AI 코딩 도구에 붙여 넣으면, 그 화면이 실제 앱 프로젝트가 됩니다.",
+    body: "[AI에게 복사]를 누르고 Cursor·Claude Code에 붙여 넣으면 실제 앱이 돼요.",
   },
 ];
 
 function Steps() {
   return (
-    <section id="how" className="scroll-mt-16 py-20">
+    <section id="how" className="scroll-mt-16 py-14 md:py-16">
       <div className="mx-auto max-w-6xl px-5 md:px-8">
-        <Head label="사용법" title="세 단계면 끝나요" desc="설치할 것도, 가입할 것도 없어요. 브라우저에서 바로 시작합니다." />
+        <Head label="사용법" title="세 단계면 끝나요" />
         <ol className="mt-10 grid gap-4 md:grid-cols-3">
           {STEPS.map((s) => (
             <li key={s.n} className="rounded-3xl border border-black/[.07] p-6">
@@ -202,70 +195,30 @@ function Steps() {
             </li>
           ))}
         </ol>
-        <Link href="/director" className="mt-8 inline-block rounded-xl bg-[#3182F6] px-5 py-3 text-[15px] font-bold text-white hover:bg-[#1B64DA]">
-          지금 해 보기 →
-        </Link>
       </div>
     </section>
   );
 }
 
-/* ───────── ④ 용도표: 나는 어디서 시작하지? ───────── */
-
-const PATHS: { who: string; go: string; href: string; hint: string }[] = [
-  { who: "아직 아이디어만 있어요", go: "AI로 내 앱 만들기", href: "/director", hint: "글이나 캡처로 앱 첫 화면 만들기" },
-  { who: "어떤 느낌인지 먼저 보고 싶어요", go: "예시 앱 8개 둘러보기", href: "/explore", hint: "금융·배달·중고거래 등 완성된 화면" },
-  { who: "버튼 하나, 목록 하나만 바꾸고 싶어요", go: "모션 모음 24개", href: "/explore?id=rolling-counter", hint: "부분만 골라 AI에게 넘기기" },
-  { who: "이미 AI 코딩 도구로 앱을 만들고 있어요", go: "한 줄로 설치하기", href: "/docs", hint: "개발자용 · Flutter / React Native" },
-];
-
-function WhereToStart() {
-  return (
-    <section className="bg-[#F2F4F6] py-20">
-      <div className="mx-auto max-w-6xl px-5 md:px-8">
-        <Head label="시작점 고르기" title="나는 어디서 시작하면 될까요?" desc="지금 상황에 가장 가까운 줄을 누르세요." />
-        <div className="mt-10 overflow-hidden rounded-3xl bg-white">
-          {PATHS.map((p) => (
-            <Link
-              key={p.who}
-              href={p.href}
-              className="group flex flex-col gap-2 border-b border-black/[.06] px-6 py-5 last:border-0 hover:bg-[#F9FAFB] md:flex-row md:items-center md:gap-6"
-            >
-              <span className="text-[16px] font-semibold md:flex-1">{p.who}</span>
-              <span className="text-[13.5px] text-black/45 md:w-64">{p.hint}</span>
-              <span className="flex items-center gap-1 text-[15px] font-bold text-[#3182F6] md:w-56 md:justify-end">
-                {p.go}
-                <span className="transition-transform group-hover:translate-x-1">→</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ───────── ⑤ 예시 앱: 무엇을 만들 수 있나 ───────── */
+/* ───────── ④ 예시 앱: 무엇을 만들 수 있나 ───────── */
 
 function Kits() {
   const kits = ITEMS.filter((i) => i.kind === "kit");
   return (
-    <section className="py-20">
+    <section className="py-14 md:py-16">
       <div className="mx-auto max-w-6xl px-5 md:px-8">
         <Head
           label="예시 앱"
           title="이런 앱을 바로 만져 볼 수 있어요"
-          desc="자주 만드는 앱 여덟 가지를 미리 만들어 뒀어요. 눌러서 직접 써 보고, 마음에 들면 그대로 가져가세요."
         />
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {kits.map((k) => {
             const intro = PLAIN[k.id];
             return (
-              <Link key={k.id} href={`/explore?id=${k.id}`} className="group rounded-3xl border border-black/[.07] p-5 hover:border-black/20">
+              <Link key={k.id} href={`/explore?id=${k.id}`} className="rounded-3xl border border-black/[.07] p-5 hover:border-black/20">
                 <span className="block h-1.5 w-10 rounded-full" style={{ background: intro.color }} />
                 <h3 className="mt-4 text-[17px] font-bold">{intro.title}</h3>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-black/55">{intro.line}</p>
-                <span className="mt-4 inline-block text-[13.5px] font-semibold text-black/45 group-hover:text-[#3182F6]">만져 보기 →</span>
               </Link>
             );
           })}
@@ -275,7 +228,7 @@ function Kits() {
   );
 }
 
-/* ───────── ⑥ FAQ ───────── */
+/* ───────── ⑤ FAQ ───────── */
 
 const FAQ: { q: string; a: string }[] = [
   {
@@ -292,7 +245,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "만든 화면을 내 휴대폰에서 볼 수 있나요?",
-    a: "예시 앱 화면에서 [QR 실기기]를 누르고 휴대폰 카메라로 찍으면 바로 열려요. React Native 예시는 Expo Go 앱으로 열면 진동(햅틱)까지 실제로 느낄 수 있어요.",
+    a: "예시 앱 화면에서 [📱 내 폰에서]를 누르고 휴대폰 카메라로 찍으면 바로 열려요. React Native 예시는 Expo Go 앱으로 열면 진동(햅틱)까지 실제로 느낄 수 있어요.",
   },
   {
     q: "제가 넣은 아이디어나 캡처가 어딘가에 저장되나요?",
@@ -302,7 +255,7 @@ const FAQ: { q: string; a: string }[] = [
 
 function Faq() {
   return (
-    <section className="bg-[#F2F4F6] py-20">
+    <section className="bg-[#F2F4F6] py-14 md:py-16">
       <div className="mx-auto max-w-3xl px-5 md:px-8">
         <Head label="자주 묻는 질문" title="처음이라 궁금한 것들" />
         <div className="mt-8 space-y-2">
@@ -321,7 +274,7 @@ function Faq() {
   );
 }
 
-/* ───────── ⑦ CTA 밴드 + 푸터 ───────── */
+/* ───────── ⑥ CTA 밴드 + 푸터 ───────── */
 
 function CtaBand() {
   return (
@@ -345,7 +298,7 @@ function Footer() {
       <span className="font-bold text-black/70">Tactile</span>
       <Link href="/director" className="hover:text-black/80">AI로 만들기</Link>
       <Link href="/explore" className="hover:text-black/80">예시 앱</Link>
-      <Link href="/docs" className="hover:text-black/80">개발자 문서</Link>
+      <Link href="/docs" className="hover:text-black/80">개발자용</Link>
       <a href={GITHUB} target="_blank" rel="noopener noreferrer" className="hover:text-black/80">GitHub ↗</a>
       <span className="ml-auto">MIT 오픈소스</span>
     </footer>

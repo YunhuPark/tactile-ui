@@ -39,6 +39,9 @@ export const PERSONA_PHYSICS: Record<Persona, { label: string; stiffness: number
   fluid: { label: "Fluid & Editorial", stiffness: 180, damping: 24, color: "#7C5CFF" },
 };
 
+/** 주요 버튼을 끝까지 밀었을 때 홈 숫자가 늘어나는 폭. 금액은 1,000씩, "예약 3건" 같은 개수는 1씩. */
+export const metricStep = (value: number) => (value >= 10_000 ? 1000 : 1);
+
 export const SCREEN_KINDS: Record<ScreenKind, string> = {
   dashboard: "요약 수치(Rolling Counter) + 주요 액션(시트 + Slide to Act) + 목록(Hero)",
   feed: "카드 목록(Hero 전환) 중심 탐색 화면",
@@ -181,7 +184,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       return (
         common +
         `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _value = ${t.metricValue};\n${loading}\n` +
-        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n      builder: (sheetContext) => Padding(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n            const Spacer(),\n            SlideToAct(\n              label: ${dartStr(`밀어서 ${t.ctaLabel}`)},\n              completedLabel: '완료',\n              spring: kSpring,\n              onCompleted: () async {\n                await Future<void>.delayed(const Duration(milliseconds: 400));\n                if (mounted) setState(() => _value += 1000);\n                if (sheetContext.mounted) Navigator.of(sheetContext).pop();\n              },\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n\n` +
+        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n      builder: (sheetContext) => Padding(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n            const Spacer(),\n            SlideToAct(\n              label: ${dartStr(`밀어서 ${t.ctaLabel}`)},\n              completedLabel: '완료',\n              spring: kSpring,\n              onCompleted: () async {\n                await Future<void>.delayed(const Duration(milliseconds: 400));\n                if (mounted) setState(() => _value += ${metricStep(t.metricValue)});\n                if (sheetContext.mounted) Navigator.of(sheetContext).pop();\n              },\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n\n` +
         `  @override\n  Widget build(BuildContext context) {\n    return CustomScrollView(\n      physics: _platformPhysics(context),\n      slivers: [\n${header(t)}\n` +
         `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.all(20),\n              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const Skeleton(width: 180, height: 34)\n                      : RollingCounter(\n                          value: _value,\n                          suffix: ${dartStr(t.metricSuffix)},\n                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n                        ),\n                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction,\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
         `${listSliver(72)}\n        const SliverToBoxAdapter(child: SizedBox(height: 32)),\n      ],\n    );\n  }\n}\n`
@@ -484,7 +487,7 @@ ${list(t, 72)}
               spring={SPRING}
               onComplete={async () => {
                 await new Promise((r) => setTimeout(r, 400)); // 실제 앱: await api.…()
-                setValue((v) => v + 1000);
+                setValue((v) => v + ${metricStep(t.metricValue)});
                 setTimeout(() => setOpen(false), 600); // 완료 표시를 본 뒤 닫는다
               }}
             />
