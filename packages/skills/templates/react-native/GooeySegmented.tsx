@@ -146,9 +146,11 @@ export function GooeySegmentedControl({
                 {
                   // 인디케이터가 덮은 만큼만 흰 글자로 — 이동 중에도 읽힌다.
                   // 선택 상태는 굵기로도 구분해 색만으로 알리지 않는다.
+                  // 스프링이 안착 근처에서 멈춰도 순백이 되도록, 중심 거리
+                  // 0.1칸 이내 구간은 흰색으로 스냅한다(Flutter 판과 같은 기준).
                   color: center.interpolate({
-                    inputRange: [i + 0.15, i + 0.5, i + 0.85],
-                    outputRange: ["#4E5968", "#FFFFFF", "#4E5968"],
+                    inputRange: [i + 0.15, i + 0.4, i + 0.6, i + 0.85],
+                    outputRange: ["#4E5968", "#FFFFFF", "#FFFFFF", "#4E5968"],
                     extrapolate: "clamp",
                   }),
                   fontWeight: i === selected ? "700" : "600",
