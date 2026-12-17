@@ -61,11 +61,14 @@ void main() {
     );
     final gesture = await tester.startGesture(tester.getCenter(find.text('버튼')));
     await frames(tester, 20);
-    final transform = tester.widget<Transform>(find.byType(Transform).last);
-    final m = transform.transform.storage;
-    expect(m[5], closeTo(0.97, 0.01)); // scaleY
-    expect(m[0], closeTo(1 / 0.97, 0.01)); // scaleX
-    expect(m[0] * m[5], closeTo(1, 0.01)); // 면적 보존
+    // 화면 전체에서 Transform 을 찾으면 페이지 전환 등 다른 Transform 을 집을 수 있어
+    // TactilePressable 아래의 눌림 Transform 으로 한정한다.
+    final pressTransform = find.descendant(of: find.byType(TactilePressable), matching: find.byType(Transform));
+    expect(pressTransform, findsOneWidget);
+    final m = tester.widget<Transform>(pressTransform).transform.storage;
+    expect(m[5], closeTo(0.97, 0.001)); // scaleY
+    expect(m[0], closeTo(1 / 0.97, 0.001)); // scaleX
+    expect(m[0] * m[5], closeTo(1, 0.001)); // 면적 보존
     await gesture.up();
   });
 }
