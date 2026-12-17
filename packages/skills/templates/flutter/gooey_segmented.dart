@@ -21,6 +21,7 @@ class GooeySegmentedControl extends StatefulWidget {
     this.trackColor = const Color(0xFFEFF1F4),
     this.height = 48,
     this.spring = const SpringDescription(mass: 1, stiffness: 320, damping: 30),
+    this.segmentKeys,
   }) : assert(labels.length >= 2, 'labels 는 두 개 이상이어야 합니다');
 
   final List<String> labels;
@@ -38,6 +39,10 @@ class GooeySegmentedControl extends StatefulWidget {
   /// 전체 높이. 손가락이 닿는 높이라 44 아래로 내리지 않는다.
   final double height;
   final SpringDescription spring;
+
+  /// 칸마다 짚을 때 쓰는 칸별 키(labels 와 같은 순서). 안내 말풍선(CoachStep.target)처럼
+  /// 칸 위치를 재야 할 때 단다. 안 주면 칸에 키가 붙지 않는다.
+  final List<GlobalKey?>? segmentKeys;
 
   @override
   State<GooeySegmentedControl> createState() => _GooeySegmentedControlState();
@@ -132,6 +137,7 @@ class _GooeySegmentedControlState extends State<GooeySegmentedControl> with Tick
                                 behavior: HitTestBehavior.opaque,
                                 onTap: () => _select(i),
                                 child: SizedBox(
+                                  key: widget.segmentKeys != null && i < widget.segmentKeys!.length ? widget.segmentKeys![i] : null,
                                   height: segH,
                                   child: Center(
                                     child: Text(
