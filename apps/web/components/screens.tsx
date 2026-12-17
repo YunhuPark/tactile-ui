@@ -40,6 +40,7 @@ import { ReorderList, moveItem } from "@/components/motions/reorder-list";
 import { ShakeField, type ShakeFieldHandle } from "@/components/motions/shake-field";
 import { SnapCarousel } from "@/components/motions/snap-carousel";
 import { UndoSnackbar, useUndo } from "@/components/motions/undo-snackbar";
+import { GooeySegmented } from "@/components/motions/gooey-segmented";
 import { DeliveryKit, SocialKit } from "@/components/kits-social-delivery";
 import { HealthKit, MarketKit } from "@/components/kits-market-health";
 import { AiKit, MediaKit } from "@/components/kits-media-ai";
@@ -1924,6 +1925,41 @@ function IntroDemo() {
   );
 }
 
+/* ───────────── Gooey Segmented ───────────── */
+
+const GOOEY_PERIODS = ["오늘", "이번 주", "이번 달"];
+const GOOEY_STEPS = [
+  { value: "8,240보", line: "어제보다 1,120보 더 걸었어요" },
+  { value: "52,310보", line: "하루 평균 7,473보예요" },
+  { value: "214,900보", line: "하루 평균 7,163보예요" },
+];
+
+function GooeyDemo() {
+  const [tab, setTab] = useState(0);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="flex-1 px-5 pt-3" style={{ background: BG }}>
+        <h1 className="pb-5 text-[28px] font-bold tracking-tight">걸음 수</h1>
+        <XRay label="GooeySegmentedControl">
+          <GooeySegmented labels={GOOEY_PERIODS} selected={tab} onChange={setTab} />
+        </XRay>
+        <div className="mt-4 rounded-[24px] bg-white p-6" aria-live="polite">
+          <div className="text-[14px] text-black/50">{GOOEY_PERIODS[tab]} 걸음</div>
+          <div className="mt-1 text-[34px] font-extrabold tracking-[-0.02em]">{GOOEY_STEPS[tab].value}</div>
+          <div className="mt-1 text-[15px] text-black/50">{GOOEY_STEPS[tab].line}</div>
+        </div>
+        <p className="px-1 pt-4 text-[14px] leading-relaxed text-black/45">
+          맨 오른쪽 탭을 눌러 보세요. 선택 표시가 젤리처럼 늘어나고, 가운데가 가늘어졌다가 끊어지듯 안착해요.
+        </p>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "secure-onboarding": AuthKit,
@@ -1967,4 +2003,5 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "double-tap-like": LikeDemo,
   "coach-mark": CoachDemo,
   "onboarding-intro": IntroDemo,
+  "gooey-segmented": GooeyDemo,
 };
