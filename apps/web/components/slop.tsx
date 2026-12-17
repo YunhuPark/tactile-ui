@@ -98,7 +98,7 @@ function List({ items = ROWS }: { items?: string[] }) {
   );
 }
 
-/* ───────────── 화면 35개 ───────────── */
+/* ───────────── 화면 36개 ───────────── */
 
 function RollingSlop() {
   const [v, setV] = useState(1284500);
@@ -975,6 +975,39 @@ function GooeySlop() {
   );
 }
 
+function FanSlop() {
+  const cards = ["파랑 카드", "민트 카드", "코랄 카드", "보라 카드", "노랑 카드"];
+  const [picked, setPicked] = useState(2);
+  const [open, setOpen] = useState(false);
+  return (
+    <Screen title="결제 카드">
+      <div className="p-4">
+        <p className="pb-3 text-[15px] text-black/50">{cards[picked]}로 결제해요</p>
+        <button onClick={() => setOpen(!open)} className="h-12 w-full rounded bg-black/5 text-[15px] font-bold">
+          {cards[picked]} ▾
+        </button>
+        {open && (
+          <div className="mt-2 overflow-hidden rounded bg-white">
+            {cards.map((c, i) => (
+              <button
+                key={c}
+                onClick={() => {
+                  setPicked(i);
+                  setOpen(false);
+                }}
+                className="block h-12 w-full px-4 text-left text-[15px]"
+                style={i === picked ? { fontWeight: 700 } : { color: "rgba(0,0,0,0.6)" }}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Screen>
+  );
+}
+
 export const SLOP: Partial<Record<ItemId, Slop>> = {
   "reorder-list": {
     Screen: ReorderSlop,
@@ -1053,6 +1086,14 @@ export const SLOP: Partial<Record<ItemId, Slop>> = {
     issues: [
       { rule: "R1", text: "선택 표시가 순간이동해 어느 탭에서 어느 탭으로 갔는지 눈이 놓친다" },
       { rule: "R4", text: "손가락 아래에서 아무 반응이 없어 눌렸는지 알 수 없다" },
+      NO_HAPTIC,
+    ],
+  },
+  "fan-card-stack": {
+    Screen: FanSlop,
+    issues: [
+      { rule: "R1", text: "카드가 목록으로 순간 바뀌어 어떤 카드가 어디 있었는지 눈이 놓친다" },
+      { rule: "R6", text: "선택이 글자 굵기 하나로만 표시돼 바뀐 줄 모르고 지나친다" },
       NO_HAPTIC,
     ],
   },
