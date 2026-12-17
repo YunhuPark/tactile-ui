@@ -79,7 +79,7 @@ export function CoachMark({ steps, onDone }: { steps: CoachStep[]; onDone: () =>
             <span className="absolute size-4 rotate-45 rounded-[3px] bg-white" style={{ left: arrow - 8, ...(below ? { top: -6 } : { bottom: -6 }) }} />
             <div aria-live="polite" className="relative">
               <div className="text-[16px] font-bold">{s.title}</div>
-              <div className="mt-1 text-[14px] leading-relaxed text-black/60">{s.text}</div>
+              <div className="text-balance break-keep mt-1 text-[14px] leading-relaxed text-black/60">{s.text}</div>
             </div>
             <div className="relative mt-2 flex items-center">
               <span className="flex-1 text-[13px] text-black/40">

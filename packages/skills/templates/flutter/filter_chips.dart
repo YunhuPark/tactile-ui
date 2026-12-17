@@ -222,7 +222,11 @@ class _FilterFadeState extends State<FilterFade> with SingleTickerProviderStateM
   @override
   void didUpdateWidget(FilterFade oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.trigger == widget.trigger || MediaQuery.disableAnimationsOf(context)) return;
+    if (oldWidget.trigger == widget.trigger) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _in.value = 1;
+      return;
+    }
     _in.value = 0;
     _in.animateWith(SpringSimulation(widget.spring, 0, 1, 0));
   }

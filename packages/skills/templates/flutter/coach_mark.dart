@@ -280,18 +280,19 @@ class _CoachMarkHostState extends State<CoachMarkHost> with TickerProviderStateM
                     ),
                     if (!last)
                       TextButton(
+                        key: const ValueKey('skip'), // 마지막 장에서 사라질 때 옆 버튼과 섞이지 않게
                         onPressed: _skip,
                         style: TextButton.styleFrom(foregroundColor: gray, minimumSize: const Size(48, 48)),
                         child: Text(widget.skipLabel),
                       ),
                     TextButton(
+                      key: const ValueKey('next'),
                       onPressed: _next,
-                      style: TextButton.styleFrom(
-                        foregroundColor: active,
-                        minimumSize: const Size(48, 48),
-                        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                      style: TextButton.styleFrom(foregroundColor: active, minimumSize: const Size(48, 48)),
+                      child: Text(
+                        last ? widget.doneLabel : widget.nextLabel,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                       ),
-                      child: Text(last ? widget.doneLabel : widget.nextLabel),
                     ),
                   ],
                 ),

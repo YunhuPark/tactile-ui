@@ -380,7 +380,7 @@ function Feed({ t, i, on, brand }: ScreenProps) {
         <div className="px-4 pb-8">
           <Photos t={t} brand={brand} on={on} />
           <h2 className="mb-2 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
-          <XRay label="HeroCard">{loading ? <ListSkeleton /> : <Rows list={list} on={on} />}</XRay>
+          <List list={list} on={on} loading={loading} />
         </div>
       </CollapsingScreen>
       {on("magnetic-fab") && <Fab onPress={list.add} />}
@@ -502,7 +502,9 @@ function FirstRun({ spec, on, tabOf }: { spec: AppSpec; on: ScreenProps["on"]; t
     // 방금 넣은 기법을 바로 해 볼 수 있게: 소개·안내를 넣었으면 그것만 다시 열고, 다른 기법을 넣었으면 둘 다 치운다.
     const added = spec.motions.filter((m) => !seen.motions.includes(m));
     const next = (m: ShellMotion, was: boolean) => (added.length ? !added.includes(m) : was);
-    setSeen({ motions: spec.motions, intro: next("onboarding-intro", seen.intro), guide: next("coach-mark", seen.guide) });
+    // 소개를 넣었을 때는 아직 안 본 안내를 그대로 두어, 소개 다음에 이어서 나오게 한다.
+    const guide = added.includes("onboarding-intro") && !added.includes("coach-mark") ? seen.guide : next("coach-mark", seen.guide);
+    setSeen({ motions: spec.motions, intro: next("onboarding-intro", seen.intro), guide });
   }
   const introOpen = on("onboarding-intro") && !seen.intro;
   const guideOpen = on("coach-mark") && !seen.guide;

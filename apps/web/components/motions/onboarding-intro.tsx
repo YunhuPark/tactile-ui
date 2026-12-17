@@ -104,8 +104,8 @@ function Page({ page, i, at, width, hidden }: { page: IntroPage; i: number; at: 
     <div aria-hidden={hidden} className="flex shrink-0 flex-col items-center justify-center px-8 text-center" style={{ width }}>
       <motion.div style={{ x: artX, scale }}>{page.art}</motion.div>
       <motion.div style={{ opacity }}>
-        <h2 className="mt-10 text-[26px] font-bold leading-snug tracking-tight">{page.title}</h2>
-        <p className="mt-3 text-[16px] leading-relaxed text-black/55">{page.text}</p>
+        <h2 className="mt-10 text-balance break-keep text-[26px] font-bold leading-snug tracking-tight">{page.title}</h2>
+        <p className="mt-3 text-balance break-keep text-[16px] leading-relaxed text-black/55">{page.text}</p>
       </motion.div>
     </div>
   );
