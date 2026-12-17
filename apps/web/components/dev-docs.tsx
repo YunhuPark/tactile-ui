@@ -32,6 +32,7 @@ const RULES = [
   ["확정되는 순간 진동한다", "동작과 햅틱의 시점을 맞춘다"],
   ["플랫폼다운 물리를 쓴다", "linear 대신 스프링"],
   ["로딩으로 막지 않는다", "스피너 대신 스켈레톤"],
+  ["상태 변화는 두 신호로 알린다", "모션·햅틱·텍스트 중 최소 두 가지"],
 ] as const;
 
 /** 개발자용: 설치 → 커맨드 → CLI → 규칙. 원문은 GitHub 에 두고 여기서는 한 줄씩만. */
@@ -84,7 +85,7 @@ export function DevDocs() {
         ))}
       </Block>
 
-      <Block title="다섯 가지 규칙" link={{ label: "규칙 전문 ↗", href: `${src}MOBILE_ANTI_SLOP.md` }}>
+      <Block title="여섯 가지 규칙" link={{ label: "규칙 전문 ↗", href: `${src}MOBILE_ANTI_SLOP.md` }}>
         {RULES.map(([rule, how]) => (
           <Row key={rule} left={rule} right={how} plain />
         ))}
