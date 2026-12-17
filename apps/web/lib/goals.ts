@@ -4,7 +4,7 @@ import type { ShellMotion } from "@/lib/generated/scaffold";
 export const GOALS: { want: string; motions: ShellMotion[] }[] = [
   { want: "목록", motions: ["filter-chips", "swipe-action-row", "undo-snackbar", "reorder-list", "context-menu", "magnetic-fab"] },
   { want: "첫 안내", motions: ["onboarding-intro", "coach-mark"] },
-  { want: "고르기 · 입력", motions: ["gooey-segmented", "wheel-picker", "haptic-slider", "shake-field"] },
+  { want: "고르기 · 입력", motions: ["gooey-segmented", "fan-card-stack", "wheel-picker", "haptic-slider", "shake-field"] },
   { want: "사진 · 차트", motions: ["snap-carousel", "double-tap-like", "scrubbing-chart"] },
   { want: "기다림 · 완료", motions: ["rubber-band-refresh", "morphing-action-button", "confetti-burst", "floating-pill"] },
   { want: "설정", motions: ["spring-toggle", "expandable-tile"] },
@@ -31,6 +31,7 @@ export const TRY_IT: Record<ShellMotion, string> = {
   "wheel-picker": "[{cta}]를 하기 전에 날짜와 시간을 위아래로 돌려 보세요.",
   "double-tap-like": "목록 위 그림을 빠르게 두 번 눌러 보세요.",
   "gooey-segmented": "아래 탭을 눌러 보세요. 선택 표시가 젤리처럼 늘어나며 따라와요.",
+  "fan-card-stack": "겹쳐 쌓인 카드를 눌러 부채꼴로 펼친 뒤, 하나를 골라 보세요.",
   "coach-mark": "말풍선의 [다음]을 눌러 보세요. 탭마다 무엇이 있는지 알려 줘요.",
   "onboarding-intro": "소개 화면을 옆으로 넘겨 보세요. 끝까지 보면 앱이 열려요.",
 };
