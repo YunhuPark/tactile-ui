@@ -905,6 +905,38 @@
         "flutter": "packages/skills/templates/flutter/gooey_segmented.dart",
         "react-native": "packages/skills/templates/react-native/GooeySegmented.tsx"
       }
+    },
+    {
+      "motionId": "fan-card-stack",
+      "name": "Fan Card Stack",
+      "category": "gesture",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "maxSpreadDegrees": 56
+      },
+      "hapticPattern": [
+        {
+          "at": "expand",
+          "type": "lightImpact"
+        },
+        {
+          "at": "select",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4",
+        "R6",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/fan_card_stack.dart",
+        "react-native": "packages/skills/templates/react-native/FanCardStack.tsx"
+      }
     }
   ],
   "kits": [
