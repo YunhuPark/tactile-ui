@@ -5,7 +5,7 @@
 > 웹에 Impeccable이 있다면, 모바일 앱에는 Tactile이 있다.
 
 AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한 모바일 UI(Mobile AI Slop)를
-스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. Flutter는 모션 34종·키트 8종 전부, React Native(Expo)도 모션 34종·키트 8종을 모두 지원합니다.
+스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. Flutter는 모션 35종·키트 8종 전부, React Native(Expo)도 모션 35종·키트 8종을 모두 지원합니다.
 
 - **라이브 데모:** https://tactile-ui-gules.vercel.app — 모션 쇼케이스 · [AI App Director](https://tactile-ui-gules.vercel.app/director) · [CLI 문서](https://tactile-ui-gules.vercel.app/docs)
 - **npm:** [`tactile-ui`](https://www.npmjs.com/package/tactile-ui) — `npx tactile-ui init`
@@ -16,14 +16,14 @@ AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한
 | :--- | :--- |
 | `packages/skills/MOBILE_ANTI_SLOP.md` | 에이전트가 항상 지키는 5대 규칙 + SDK 버전 가드레일 |
 | `packages/skills/commands/` | `/tactile-audit`, `/tactile-polish`, `/tactile-flow`, `/tactile-scaffold` 스킬 |
-| `packages/skills/templates/flutter/` | 모션 34종 + 스타터 키트 8종(Fintech & Wallet · Security & Onboarding · Social & Discovery · Delivery & Live Status · Local Commerce & Market · Health & Habit Tracker · Media & Editorial Reader · AI Assistant Workspace) (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
-| `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native(Expo) 템플릿 34종 전부와 RN용 규칙·`/tactile-audit`·`/tactile-polish`·`/tactile-flow`·`/tactile-scaffold`. 21종은 `expo-haptics`만, 스크롤·제스처·화면 전환이 UI 스레드에서 돌아야 하는 템플릿(Collapsing Header · Hero Card · Pinch Zoom 등)은 Expo 기본 포함인 Reanimated·Gesture Handler까지 사용 (Expo SDK 54 버전으로 `tsc --strict`·Jest 검증) |
+| `packages/skills/templates/flutter/` | 모션 35종 + 스타터 키트 8종(Fintech & Wallet · Security & Onboarding · Social & Discovery · Delivery & Live Status · Local Commerce & Market · Health & Habit Tracker · Media & Editorial Reader · AI Assistant Workspace) (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
+| `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native(Expo) 템플릿 35종 전부와 RN용 규칙·`/tactile-audit`·`/tactile-polish`·`/tactile-flow`·`/tactile-scaffold`. 22종은 `expo-haptics`만, 스크롤·제스처·화면 전환이 UI 스레드에서 돌아야 하는 템플릿(Collapsing Header · Hero Card · Pinch Zoom 등)은 Expo 기본 포함인 Reanimated·Gesture Handler까지 사용 (Expo SDK 54 버전으로 `tsc --strict`·Jest 검증) |
 | `registry.json` / `registry.schema.json` | 모션 메타데이터와 기여 규격 (`motionId · category · physics · hapticPattern · codePath`) |
 | `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) |
 
-## 모션 34종
+## 모션 35종
 
-Rolling Counter · Slide to Act · Snapping Bottom Sheet · Collapsing Sliver Header · Hero Card · Swipeable Action Row · Morphing Action Button · Spring Toggle · Rubber-band Pull-to-Refresh · Tactile Keypad · Haptic Slider & Stepper · Scrubbing Chart · Confetti Burst · Physics Card Deck · Long-Press Context Menu · Floating Pill · Magnetic FAB · Skeleton Shimmer · Container Transform · Sticky Tab Sync · Pinch-to-Zoom · Scrollytelling Bento Grid · Parallax Card Stack · Stacked Card Sheet Modal · Reorder List · Undo Snackbar · Expandable Tile · Shake Field · Snap Carousel · Filter Chips · Wheel Picker · Double Tap Like · Coach Mark · Onboarding Intro
+Rolling Counter · Slide to Act · Snapping Bottom Sheet · Collapsing Sliver Header · Hero Card · Swipeable Action Row · Morphing Action Button · Spring Toggle · Rubber-band Pull-to-Refresh · Tactile Keypad · Haptic Slider & Stepper · Scrubbing Chart · Confetti Burst · Physics Card Deck · Long-Press Context Menu · Floating Pill · Magnetic FAB · Skeleton Shimmer · Container Transform · Sticky Tab Sync · Pinch-to-Zoom · Scrollytelling Bento Grid · Parallax Card Stack · Stacked Card Sheet Modal · Reorder List · Undo Snackbar · Expandable Tile · Shake Field · Snap Carousel · Filter Chips · Wheel Picker · Double Tap Like · Coach Mark · Onboarding Intro · Gooey Segmented Control
 
 ## 웹 쇼케이스 실행
 
@@ -76,6 +76,6 @@ Flutter 또는 React Native 프로젝트 루트에서 실행합니다. `pubspec.
 ## 로드맵
 
 - **Phase 2 (완료):** CLI `init/add/scaffold/list`, BYOK AI App Director
-- **Phase 3 (완료):** 모션 34종 · 스타터 키트 8종, `registry.json` 기반 커뮤니티 PR
-- **완료:** React Native(Expo) 템플릿 — 모션 34종 · 키트 8종
+- **Phase 3 (완료):** 모션 35종 · 스타터 키트 8종, `registry.json` 기반 커뮤니티 PR
+- **완료:** React Native(Expo) 템플릿 — 모션 35종 · 키트 8종
 - **다음:** SwiftUI 템플릿

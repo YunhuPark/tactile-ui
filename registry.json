@@ -877,6 +877,34 @@
         "flutter": "packages/skills/templates/flutter/onboarding_intro.dart",
         "react-native": "packages/skills/templates/react-native/OnboardingIntro.tsx"
       }
+    },
+    {
+      "motionId": "gooey-segmented",
+      "name": "Gooey Segmented Control",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "leadingStiffnessRatio": 1.8,
+        "trailingStiffnessRatio": 0.5
+      },
+      "hapticPattern": [
+        {
+          "at": "tab-change",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/gooey_segmented.dart",
+        "react-native": "packages/skills/templates/react-native/GooeySegmented.tsx"
+      }
     }
   ],
   "kits": [
