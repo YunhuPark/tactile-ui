@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tactile_harness/tactile/app_shell_motions.dart';
 import 'package:tactile_harness/tactile/double_tap_like.dart';
 import 'package:tactile_harness/tactile/expandable_tile.dart';
+import 'package:tactile_harness/tactile/gooey_segmented.dart';
 import 'package:tactile_harness/tactile/morphing_action_button.dart';
 import 'package:tactile_harness/tactile/onboarding_intro.dart';
 import 'package:tactile_harness/tactile/spring_toggle.dart';
@@ -10,7 +11,7 @@ import 'package:tactile_harness/tactile/wheel_picker.dart';
 
 import 'helpers.dart';
 
-/// 골라 넣는 기법 20개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
+/// 골라 넣는 기법 21개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
 void main() {
   Future<void> open(WidgetTester tester, [String? tab]) async {
     await pumpPhone(tester, const TactileAppShell());
@@ -23,9 +24,17 @@ void main() {
     }
     expect(find.byType(OnboardingIntro), findsNothing);
     if (tab == null) return;
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+    await tester.tap(find.descendant(of: find.byType(GooeySegmentedControl), matching: find.text(tab)));
     await frames(tester, 40);
   }
+
+  testWidgets('탭바가 끈적한 선택 탭이고, 눌러서 탭이 바뀐다', (tester) async {
+    await open(tester, '피드');
+    expect(find.byType(GooeySegmentedControl), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(tester.widget<GooeySegmentedControl>(find.byType(GooeySegmentedControl)).selected, 1);
+    expect(find.text('글 하나'), findsOneWidget);
+  });
 
   testWidgets('끝까지 밀면 지워지고, 당겨서 새로고침하면 돌아온다', (tester) async {
     await open(tester, '피드');
