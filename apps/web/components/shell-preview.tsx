@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { FIELD, filterGroups, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { FAN_CARD, FAN_COUNT, FIELD, filterGroups, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
@@ -12,6 +12,7 @@ import { Confetti, type ConfettiHandle } from "@/components/motions/confetti";
 import { ContextMenu } from "@/components/motions/context-menu";
 import { DoubleTapLike } from "@/components/motions/double-tap-like";
 import { ExpandableTile } from "@/components/motions/expandable-tile";
+import { FanCardStack } from "@/components/motions/fan-card-stack";
 import { FilterChips, FilterFade } from "@/components/motions/filter-chips";
 import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
 import { GooeySegmented } from "@/components/motions/gooey-segmented";
@@ -244,6 +245,32 @@ const check = (field: RefObject<ShakeFieldHandle | null>) => {
   if (field.current && !field.current.validate()) throw new Error("빈칸");
 };
 
+/** 부채꼴로 펼쳐서 고르기. 선택 칩 자리를 대신하고, 고른 이름은 아래 글자로도 보여 준다(R6). */
+function FanCards({ t, brand, sel, setSel }: { t: TabSpec; brand: string; sel: number; setSel: (n: number) => void }) {
+  const items = t.items.slice(0, FAN_COUNT).map((label, j) => ({ id: String(j), label, colors: photoColors(brand, j) }));
+  return (
+    <XRay label="FanCardStack" className="mt-3 flex flex-col items-center">
+      <FanCardStack
+        items={items}
+        selected={sel}
+        onSelect={setSel}
+        cardWidth={FAN_CARD.width}
+        cardHeight={FAN_CARD.height}
+        renderCard={(item) => (
+          <div
+            className="flex h-full flex-col justify-between rounded-[24px] p-4 text-white"
+            style={{ background: `linear-gradient(135deg, ${item.colors.join(", ")})` }}
+          >
+            <div className="grid size-10 place-items-center rounded-full bg-white/25 font-bold">{Array.from(item.label.trim())[0] ?? "•"}</div>
+            <div className="text-[17px] font-bold leading-snug">{item.label}</div>
+          </div>
+        )}
+      />
+      <div className="text-[15px] font-bold">{items[sel]?.label}</div>
+    </XRay>
+  );
+}
+
 function AmountSlider({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <XRay label="HapticSlider" className="mt-6">
@@ -269,6 +296,7 @@ function WhenWheel({ value, onChange }: { value: number[]; onChange: (v: number[
 
 /** 시트 안에 놓는 것이 많을수록 처음부터 높게 연다 */
 const sheetHeight = (on: ScreenProps["on"]) => {
+  if (on("fan-card-stack")) return [0.92, 0.96];
   const extra = (on("shake-field") ? 0.16 : 0) + (on("haptic-slider") ? 0.08 : 0) + (on("wheel-picker") ? 0.22 : 0);
   if (on("wheel-picker")) return [Math.min(0.5 + extra, 0.92), 0.94];
   return on("shake-field") ? [0.5 + extra, 0.9] : [0.5, 0.9];
@@ -291,6 +319,7 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(3);
   const [when, setWhen] = useState([0, 0]);
+  const [sel, setSel] = useState(0);
   const sheet = useRef<SnappingSheetHandle>(null);
   const field = useRef<ShakeFieldHandle>(null);
   const done = async () => {
@@ -338,6 +367,7 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
               <div className="text-[22px] font-extrabold">{t.ctaLabel}</div>
               <div className="mt-1 text-[14px] text-black/50">{t.metricLabel}에 반영됩니다</div>
               {on("shake-field") && <NameField field={field} />}
+              {on("fan-card-stack") && <FanCards t={t} brand={brand} sel={sel} setSel={setSel} />}
               {on("wheel-picker") && <WhenWheel value={when} onChange={setWhen} />}
               {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
               {on("morphing-action-button") ? (
@@ -390,7 +420,7 @@ function Feed({ t, i, on, brand }: ScreenProps) {
   );
 }
 
-function Action({ t, on, celebrate }: ScreenProps) {
+function Action({ t, on, celebrate, brand }: ScreenProps) {
   const [sel, setSel] = useState(0);
   const [round, setRound] = useState(0);
   const [amount, setAmount] = useState(3);
@@ -403,6 +433,9 @@ function Action({ t, on, celebrate }: ScreenProps) {
         <div className="px-4 pb-8">
           <div className="rounded-[24px] bg-white p-5">
             <div className="text-[17px] font-bold">{t.sectionLabel}</div>
+            {on("fan-card-stack") ? (
+              <FanCards t={t} brand={brand} sel={sel} setSel={setSel} />
+            ) : (
             <div className="mt-3 flex flex-wrap gap-2">
               {t.items.map((it, j) => (
                 <motion.button
@@ -423,6 +456,7 @@ function Action({ t, on, celebrate }: ScreenProps) {
                 </motion.button>
               ))}
             </div>
+            )}
             {on("shake-field") && <NameField field={field} />}
             {on("wheel-picker") && <WhenWheel value={when} onChange={setWhen} />}
               {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}

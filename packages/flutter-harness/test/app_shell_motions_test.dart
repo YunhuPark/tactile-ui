@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:tactile_harness/tactile/app_shell_motions.dart';
 import 'package:tactile_harness/tactile/double_tap_like.dart';
 import 'package:tactile_harness/tactile/expandable_tile.dart';
+import 'package:tactile_harness/tactile/fan_card_stack.dart';
 import 'package:tactile_harness/tactile/gooey_segmented.dart';
 import 'package:tactile_harness/tactile/morphing_action_button.dart';
 import 'package:tactile_harness/tactile/onboarding_intro.dart';
@@ -11,7 +12,7 @@ import 'package:tactile_harness/tactile/wheel_picker.dart';
 
 import 'helpers.dart';
 
-/// 골라 넣는 기법 21개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
+/// 골라 넣는 기법 22개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
 void main() {
   Future<void> open(WidgetTester tester, [String? tab]) async {
     await pumpPhone(tester, const TactileAppShell());
@@ -99,8 +100,11 @@ void main() {
     await open(tester, '실행');
     await tester.enterText(find.byType(TextField).hitTestable(), '바다');
     await frames(tester, 20);
-    await tester.ensureVisible(find.text('시작'));
-    await tester.tap(find.text('시작'));
+    // 부채꼴 카드가 길어져 버튼이 화면 아래로 밀리므로 스크롤해서 찾는다.
+    await tester.scrollUntilVisible(find.text('시작'), 200,
+        scrollable: find.byType(Scrollable).hitTestable().first);
+    await frames(tester, 30);
+    await tester.tap(find.text('시작').hitTestable());
     await frames(tester, 100);
     expect(find.text('잘 처리됐어요'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -180,6 +184,25 @@ void main() {
     await tester.tap(find.text('내일').hitTestable());
     await frames(tester, 90);
     expect(find.text('내일 오전 9시'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('실행: 부채꼴 카드를 펼쳐 다른 항목을 고른다', (tester) async {
+    await open(tester, '실행');
+    // 카드가 화면 아래쪽이라 스크롤해야 만들어진다.
+    for (var i = 0; i < 5 && find.byWidgetPredicate((w) => w is FanCardStack).evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(CustomScrollView).hitTestable(), const Offset(0, -400));
+      await frames(tester, 30);
+    }
+    expect(find.byWidgetPredicate((w) => w is FanCardStack), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNothing);
+    await tester.ensureVisible(find.byWidgetPredicate((w) => w is FanCardStack).hitTestable());
+    await frames(tester, 30);
+    await tester.tap(find.byWidgetPredicate((w) => w is FanCardStack).hitTestable());
+    await frames(tester, 120);
+    await tester.tap(find.text('옵션 B').hitTestable());
+    await frames(tester, 120);
+    expect(tester.widget<FanCardStack>(find.byWidgetPredicate((w) => w is FanCardStack)).selected, 1);
     expect(tester.takeException(), isNull);
   });
 

@@ -210,3 +210,31 @@ test("끈적한 선택 탭은 탭바를 바꾸고, 안내 말풍선은 칸마다
   assert.match(generateAppShell(plain), /NavigationBar\(/);
   assert.doesNotMatch(generateRNAppShell(plain), /GooeySegmentedControl/);
 });
+
+test("부채꼴 카드는 실행 화면 선택 칩을 대신하고, 실행 탭이 없으면 홈 시트에 놓인다", () => {
+  const tabs = [
+    { label: "홈", kind: "dashboard", items: ["가", "나", "다"] },
+    { label: "실행", kind: "action", items: ["옵션 A", "옵션 B", "옵션 C"] },
+  ];
+  const s = normalizeSpec({ tabs, motions: ["fan-card-stack"] });
+  assert.deepEqual(motionTabs(s, "fan-card-stack"), [1]);
+  const dart = generateAppShell(s);
+  assert.match(dart, /import 'fan_card_stack\.dart';/);
+  assert.match(dart, /FanCardStack<_Item>\(/);
+  assert.doesNotMatch(dart, /ChoiceChip\(/);
+  const rn = generateRNAppShell(s);
+  assert.match(rn, /import \{ FanCardStack \} from "\.\/FanCardStack";/);
+  assert.match(rn, /<FanCardStack/);
+  assert.doesNotMatch(rn, /accessibilityRole="radio"/);
+  // 실행 탭이 없으면 홈 시트에서 고른다.
+  const home = normalizeSpec({ tabs: [tabs[0], { label: "피드", kind: "feed" }], motions: ["fan-card-stack"] });
+  assert.deepEqual(motionTabs(home, "fan-card-stack"), [0]);
+  assert.match(generateAppShell(home), /FanCardStack<_Item>\(/);
+  assert.match(generateRNAppShell(home), /<FanCardStack/);
+  // 항목이 한 개뿐이면 펼칠 수 없어 넣지 않는다.
+  const one = normalizeSpec({ tabs: [{ label: "실행", kind: "action", items: ["하나"] }, { label: "나", kind: "profile" }], motions: ["fan-card-stack"] });
+  assert.deepEqual(motionTabs(one, "fan-card-stack"), []);
+  assert.doesNotMatch(generateAppShell(one), /FanCardStack/);
+  // 고르지 않으면 기존 선택 칩 그대로다.
+  assert.match(generateAppShell(normalizeSpec({ tabs })), /ChoiceChip\(/);
+});
