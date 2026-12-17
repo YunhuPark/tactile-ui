@@ -105,7 +105,8 @@ void main() {
     expect(selects, [0]);
     expect(picked.value, 0);
     expect(count('selectionClick'), 1);
-    expect(maxAngleDeg(tester), lessThan(5));
+    // 접힌 더미는 선택 카드 기준 1.4도씩 어긋난다. 가장자리 카드를 고르면 반대쪽이 5.6도다.
+    expect(maxAngleDeg(tester), closeTo(5.6, 0.5));
   });
 
   testWidgets('바깥을 누르면 선택 없이 접힌다', (tester) async {
