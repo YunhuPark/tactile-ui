@@ -189,9 +189,11 @@ void main() {
 
   testWidgets('실행: 부채꼴 카드를 펼쳐 다른 항목을 고른다', (tester) async {
     await open(tester, '실행');
-    await tester.scrollUntilVisible(find.byType(FanCardStack), 200,
-        scrollable: find.byType(Scrollable).hitTestable().first);
-    await frames(tester, 30);
+    // 카드가 화면 아래쪽이라 스크롤해야 만들어진다.
+    for (var i = 0; i < 5 && find.byType(FanCardStack).evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(CustomScrollView).hitTestable(), const Offset(0, -400));
+      await frames(tester, 30);
+    }
     expect(find.byType(FanCardStack), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
     await tester.ensureVisible(find.byType(FanCardStack).hitTestable());
