@@ -96,4 +96,35 @@ void main() {
     expect(find.text('저장하기'), findsNothing);
     semantics.dispose();
   });
+
+  testWidgets('열고 닫아도 뒤 화면의 입력은 그대로다', (tester) async {
+    await pumpPhone(
+      tester,
+      MaterialApp(
+        home: StackedCardScope(
+          child: Scaffold(
+            body: Column(
+              children: [
+                const SizedBox(height: 100),
+                const TextField(),
+                Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => showStackedCardModal<void>(context: context, builder: (_) => const SizedBox()),
+                    child: const Text('편집'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '쓰던 글');
+    await tester.tap(find.text('편집'));
+    await frames(tester, 60);
+    expect(find.text('쓰던 글'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator)).popUntil((r) => r.isFirst);
+    await frames(tester);
+    expect(find.text('쓰던 글'), findsOneWidget);
+  });
 }

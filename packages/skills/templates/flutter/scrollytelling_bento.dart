@@ -92,19 +92,24 @@ class ScrollytellingBentoState extends State<ScrollytellingBento> {
         slivers: [
           if (widget.header != null) SliverToBoxAdapter(child: KeyedSubtree(key: _headerKey, child: widget.header!)),
           // 화면을 채운 채 고정되는 프레임. 뒤따르는 빈 공간을 스크롤하는 동안 진행도가 올라간다.
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _FrameDelegate(
-              height: frameH,
-              child: Semantics(
-                container: true,
-                label: [for (var i = 0; i < n; i++) '${i + 1}단계 ${widget.steps[i].title}. ${widget.steps[i].body}'].join('\n'),
-                excludeSemantics: true,
-                child: _Frame(steps: widget.steps, progress: _progress, step: _step, reduce: reduce),
+          // 한 묶음이라 마지막 단계까지 보고 나면 프레임이 밀려 올라가고 footer 가 보인다.
+          SliverMainAxisGroup(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _FrameDelegate(
+                  height: frameH,
+                  child: Semantics(
+                    container: true,
+                    label: [for (var i = 0; i < n; i++) '${i + 1}단계 ${widget.steps[i].title}. ${widget.steps[i].body}'].join('\n'),
+                    excludeSemantics: true,
+                    child: _Frame(steps: widget.steps, progress: _progress, step: _step, reduce: reduce),
+                  ),
+                ),
               ),
-            ),
+              SliverToBoxAdapter(child: SizedBox(height: widget.stepExtent * (n - 1))),
+            ],
           ),
-          SliverToBoxAdapter(child: SizedBox(height: widget.stepExtent * (n - 1))),
           if (widget.footer != null) widget.footer!,
         ],
       );

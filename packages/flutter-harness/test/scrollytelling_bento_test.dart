@@ -53,6 +53,15 @@ void main() {
     expect(tester.getTopLeft(find.text('타일0')).dy, closeTo(y0, 1));
   });
 
+  testWidgets('마지막 단계를 지나면 프레임이 밀려 올라가고 footer 가 보인다', (tester) async {
+    await pumpPhone(tester, host());
+    expect(find.text('끝').hitTestable(), findsNothing);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+    await frames(tester, 30);
+    expect(find.text('끝').hitTestable(), findsOneWidget);
+    expect(key.currentState!.step, 3);
+  });
+
   testWidgets('되감으면 카드도 다시 사라진다', (tester) async {
     await pumpPhone(tester, host());
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));

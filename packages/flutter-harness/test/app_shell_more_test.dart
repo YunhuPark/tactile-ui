@@ -79,6 +79,8 @@ void main() {
     await tester.tap(find.byIcon(Icons.close_rounded));
     await frames(tester, 60);
     expect(find.text('모두 봤어요'), findsOneWidget);
+    await tester.ensureVisible(find.text('처음부터 다시'));
+    await frames(tester, 10);
     await tester.tap(find.text('처음부터 다시'));
     await frames(tester, 10);
     expect(find.text('추천 · 글 하나'), findsOneWidget);

@@ -15,12 +15,15 @@ export const CardDeck = forwardRef(function CardDeck<T>(
     onSwipe,
     likeLabel = "좋아요",
     passLabel = "패스",
+    inScroll,
   }: {
     items: T[];
     render: (item: T) => ReactNode;
     onSwipe: (item: T, dir: "left" | "right") => void;
     likeLabel?: string;
     passLabel?: string;
+    /** 위아래로 스크롤되는 화면 안에 놓을 때: 옆으로만 끌리고 세로 밀기는 스크롤에 넘긴다 */
+    inScroll?: boolean;
   },
   ref: React.Ref<DeckHandle>,
 ) {
@@ -74,7 +77,7 @@ export const CardDeck = forwardRef(function CardDeck<T>(
           ) : (
             <motion.div
               key={index}
-              drag
+              drag={inScroll ? "x" : true}
               dragMomentum={false}
               onDrag={() => {
                 const over = Math.abs(x.get()) > width() * THRESHOLD;
@@ -92,7 +95,7 @@ export const CardDeck = forwardRef(function CardDeck<T>(
                 }
               }}
               style={{ x, y, rotate, transformOrigin: "50% 160%" }}
-              className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+              className={`absolute inset-0 cursor-grab select-none active:cursor-grabbing ${inScroll ? "touch-pan-y" : "touch-none"}`}
               role="group"
               aria-roledescription="카드"
             >
@@ -114,6 +117,7 @@ export const CardDeck = forwardRef(function CardDeck<T>(
   onSwipe: (item: T, dir: "left" | "right") => void;
   likeLabel?: string;
   passLabel?: string;
+  inScroll?: boolean;
 } & { ref?: React.Ref<DeckHandle> }) => ReactNode;
 
 function BackCard({ depth, lift, children }: { depth: number; lift: ReturnType<typeof useMotionValue<number>>; children: ReactNode }) {

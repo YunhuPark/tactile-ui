@@ -6,8 +6,9 @@ import { FIELD, filterGroups, introPages, metricStep, motionTabs, PHOTO_COUNT, p
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
+import { Deck, DepthPhoto, EditScope, ItemBody, LockScreen, MeRow, SearchBar, Story } from "@/components/shell-extras";
 import { CoachMark } from "@/components/motions/coach-mark";
-import { CollapsingScreen, Skeleton } from "@/components/motions/collapsing-header";
+import { CollapsingScreen } from "@/components/motions/collapsing-header";
 import { Confetti, type ConfettiHandle } from "@/components/motions/confetti";
 import { ContextMenu } from "@/components/motions/context-menu";
 import { DoubleTapLike } from "@/components/motions/double-tap-like";
@@ -23,6 +24,7 @@ import { ReorderList, moveItem } from "@/components/motions/reorder-list";
 import { RollingCounter } from "@/components/motions/rolling-counter";
 import { ScrubbingChart } from "@/components/motions/scrubbing-chart";
 import { ShakeField, type ShakeFieldHandle } from "@/components/motions/shake-field";
+import { SkeletonBox, SkeletonSwitcher } from "@/components/motions/skeleton-shimmer";
 import { SlideToAct } from "@/components/motions/slide-to-act";
 import { SnapCarousel } from "@/components/motions/snap-carousel";
 import { SnappingSheet, type SnappingSheetHandle } from "@/components/motions/snapping-sheet";
@@ -50,25 +52,40 @@ const ICON_PATH: Record<IconName, string> = {
   notifications: "M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",
 };
 
+function TabIcon({ name, size }: { name: IconName; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={size > 40 ? 1.6 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={ICON_PATH[name]} />
+    </svg>
+  );
+}
+
 const toTxs = (t: TabSpec, tabIndex: number): Tx[] =>
   t.items.map((name, j) => ({ id: tabIndex * 100 + j, name, emoji: Array.from(name.trim())[0] ?? "•" }));
 
-function useLoading(ms = 900) {
-  const [loading, setLoading] = useState(true);
+/** 빛 흐르는 로딩을 켜면 좀 더 오래, 켠 순간에도 한 번 다시 보여 준다. */
+function useLoading(shimmer: boolean) {
+  const [seen, setSeen] = useState({ any: false, shimmer: false });
   useEffect(() => {
-    const id = setTimeout(() => setLoading(false), ms);
+    const id = setTimeout(() => setSeen({ any: true, shimmer }), shimmer ? 1800 : 900);
     return () => clearTimeout(id);
-  }, [ms]);
-  return loading;
+  }, [shimmer]);
+  return !seen.any || (shimmer && !seen.shimmer);
 }
 
-function ListSkeleton() {
+/** 내용이 들어올 자리. 빛 흐르는 로딩을 켜지 않으면 천천히 숨 쉬는 회색 칸이다. */
+function Block({ shimmer, className, circle }: { shimmer: boolean; className: string; circle?: boolean }) {
+  if (shimmer) return <SkeletonBox className={className} circle={circle} />;
+  return <div aria-hidden className={`animate-pulse bg-black/[.08] ${circle ? "rounded-full" : "rounded-[10px]"} ${className}`} />;
+}
+
+function ListSkeleton({ shimmer }: { shimmer: boolean }) {
   return (
     <div className="space-y-2">
       {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="flex items-center gap-3 rounded-[20px] bg-white p-4">
-          <Skeleton className="size-10 rounded-full" />
-          <Skeleton className="h-3.5 w-36" />
+          <Block shimmer={shimmer} circle className="size-10" />
+          <Block shimmer={shimmer} className="h-3.5 w-36" />
         </div>
       ))}
     </div>
@@ -76,6 +93,7 @@ function ListSkeleton() {
 }
 
 type ScreenProps = {
+  spec: AppSpec;
   t: TabSpec;
   i: number;
   brand: string;
@@ -106,6 +124,7 @@ function useRows(t: TabSpec, i: number, on: ScreenProps["on"]) {
   const shown = on("filter-chips") && picked.length ? rows.filter((x) => picked.some((f) => groups[f]?.items.includes(x.id - i * 100))) : rows;
   return {
     rows: shown,
+    all: rows,
     filters: { labels: groups.map((g) => g.label), picked, setPicked },
     undo,
     remove: (tx: Tx) => {
@@ -127,7 +146,7 @@ function useRows(t: TabSpec, i: number, on: ScreenProps["on"]) {
   };
 }
 
-function Rows({ list, on }: { list: ReturnType<typeof useRows>; on: ScreenProps["on"] }) {
+function Rows({ list, on, brand }: { list: ReturnType<typeof useRows>; on: ScreenProps["on"]; brand: string }) {
   const swipe = on("swipe-action-row");
   const menu = on("context-menu");
   const wrapRow = (tx: Tx, row: ReactNode) => {
@@ -167,12 +186,34 @@ function Rows({ list, on }: { list: ReturnType<typeof useRows>; on: ScreenProps[
       <ReorderList items={list.rows} keyOf={(x) => String(x.id)} labelOf={(x) => x.name} onReorder={list.move} renderItem={(x, _i, handle) => rowOf(x, handle)} />
     </XRay>
   );
-  return <HeroTxList txs={list.rows} wrapRow={swipe || menu ? wrapRow : undefined} wrapList={on("reorder-list") ? wrapList : undefined} />;
+  const zoom = on("pinch-zoom");
+  const tabs = on("sticky-tab-sync");
+  return (
+    <HeroTxList
+      txs={list.rows}
+      wrapRow={swipe || menu ? wrapRow : undefined}
+      wrapList={on("reorder-list") ? wrapList : undefined}
+      renderBody={zoom || tabs ? (tx, hero) => <ItemBody tx={tx} hero={hero} brand={brand} zoom={zoom} tabs={tabs} /> : undefined}
+    />
+  );
 }
 
 /** 제목 아래 목록. 필터 버튼을 켜면 목록 위에 놓이고, 고를 때마다 목록이 새로 떠오른다. */
-function List({ list, on, loading }: { list: ReturnType<typeof useRows>; on: ScreenProps["on"]; loading: boolean }) {
-  const rows = <XRay label="HeroCard">{loading ? <ListSkeleton /> : <Rows list={list} on={on} />}</XRay>;
+function List({ list, on, loading, brand }: { list: ReturnType<typeof useRows>; on: ScreenProps["on"]; loading: boolean; brand: string }) {
+  const shimmer = on("skeleton-shimmer");
+  const rows = (
+    <XRay label={shimmer && loading ? "SkeletonSwitcher" : "HeroCard"}>
+      {shimmer ? (
+        <SkeletonSwitcher loading={loading} skeleton={<ListSkeleton shimmer />}>
+          <Rows list={list} on={on} brand={brand} />
+        </SkeletonSwitcher>
+      ) : loading ? (
+        <ListSkeleton shimmer={false} />
+      ) : (
+        <Rows list={list} on={on} brand={brand} />
+      )}
+    </XRay>
+  );
   if (!on("filter-chips")) return rows;
   return (
     <>
@@ -219,6 +260,19 @@ function Photos({ t, brand, on }: { t: TabSpec; brand: string; on: ScreenProps["
         renderItem={(p) => card(Number(p.id))}
       />
     </XRay>
+  );
+}
+
+/** 목록 제목 위에 골라 놓는 것들. 생성되는 코드와 같은 차례. */
+function AboveList({ spec, t, brand, on, list, scroller }: Pick<ScreenProps, "spec" | "t" | "brand" | "on"> & { list: ReturnType<typeof useRows>; scroller: RefObject<HTMLDivElement | null> }) {
+  return (
+    <>
+      {on("container-transform") && <SearchBar rows={list.all} background={BG} />}
+      {on("scrollytelling-bento") && <Story spec={spec} background={BG} icon={(x, size) => <TabIcon name={x.icon} size={size} />} />}
+      {on("swipe-card-deck") && <Deck t={t} brand={brand} />}
+      <Photos t={t} brand={brand} on={on} />
+      {on("parallax-card") && <DepthPhoto t={t} brand={brand} scroller={scroller} />}
+    </>
   );
 }
 
@@ -283,8 +337,10 @@ function Fab({ onPress }: { onPress: () => void }) {
   );
 }
 
-function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
-  const loading = useLoading();
+function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
+  const shimmer = on("skeleton-shimmer");
+  const loading = useLoading(shimmer);
+  const scroller = useRef<HTMLDivElement>(null);
   const list = useRows(t, i, on);
   const [value, setValue] = useState(t.metricValue);
   const [open, setOpen] = useState(false);
@@ -300,13 +356,13 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
   return (
     <>
       <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
-        <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
+        <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} scrollerRef={scroller} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
           <div className="px-4 pb-8">
             <div className="rounded-[24px] bg-white p-5">
               <div className="text-[14px] text-black/50">{t.metricLabel}</div>
               <XRay label="RollingCounter" className="mt-1.5 min-h-[40px]">
                 {loading ? (
-                  <Skeleton className="h-9 w-48" />
+                  <Block shimmer={shimmer} className="h-9 w-48" />
                 ) : (
                   <RollingCounter value={value} suffix={t.metricSuffix} className="text-[30px] font-extrabold tracking-[-0.02em]" />
                 )}
@@ -322,9 +378,10 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
                 </Press>
               </div>
             </div>
-            <Photos t={t} brand={brand} on={on} />
-            <h2 className="mb-2 mt-6 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
-            <List list={list} on={on} loading={loading} />
+            <div className="h-6" />
+            <AboveList spec={spec} t={t} brand={brand} on={on} list={list} scroller={scroller} />
+            <h2 className="mb-2 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
+            <List list={list} on={on} loading={loading} brand={brand} />
           </div>
         </CollapsingScreen>
         {on("magnetic-fab") && <Fab onPress={list.add} />}
@@ -371,16 +428,17 @@ function Dashboard({ t, i, on, celebrate, brand }: ScreenProps) {
   );
 }
 
-function Feed({ t, i, on, brand }: ScreenProps) {
-  const loading = useLoading();
+function Feed({ spec, t, i, on, brand }: ScreenProps) {
+  const loading = useLoading(on("skeleton-shimmer"));
+  const scroller = useRef<HTMLDivElement>(null);
   const list = useRows(t, i, on);
   return (
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
-      <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
+      <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} scrollerRef={scroller} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
         <div className="px-4 pb-8">
-          <Photos t={t} brand={brand} on={on} />
+          <AboveList spec={spec} t={t} brand={brand} on={on} list={list} scroller={scroller} />
           <h2 className="mb-2 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
-          <List list={list} on={on} loading={loading} />
+          <List list={list} on={on} loading={loading} brand={brand} />
         </div>
       </CollapsingScreen>
       {on("magnetic-fab") && <Fab onPress={list.add} />}
@@ -467,6 +525,7 @@ function Profile({ t, on }: ScreenProps) {
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
       <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG}>
         <div className="space-y-2 px-4 pb-8">
+          {on("stacked-card-modal") && <MeRow />}
           {t.items.map((it, j) => switches.includes(j) ? (
             <XRay key={it + j} label="SpringToggle">
               <div className="flex h-14 w-full items-center justify-between rounded-2xl bg-white px-4 text-[15px] font-semibold">
@@ -495,25 +554,27 @@ function Profile({ t, on }: ScreenProps) {
   );
 }
 
-/** 앱을 처음 켠 사람이 보는 것: 소개 화면 → 탭마다 안내 말풍선. 실제 앱은 봤는지를 저장해 두고 처음 한 번만 보여 준다. */
+const FIRST_RUN: ShellMotion[] = ["onboarding-intro", "tactile-keypad", "coach-mark"];
+
+/** 앱을 처음 켠 사람이 보는 것: 소개 화면 → 비밀번호 잠금 → 탭마다 안내 말풍선. 실제 앱은 봤는지를 저장해 두고 처음 한 번만 보여 준다. */
 function FirstRun({ spec, on, tabOf }: { spec: AppSpec; on: ScreenProps["on"]; tabOf: (j: number) => Element | null }) {
-  const [seen, setSeen] = useState({ motions: spec.motions, intro: false, guide: false });
-  if (seen.motions !== spec.motions) {
-    // 방금 넣은 기법을 바로 해 볼 수 있게: 소개·안내를 넣었으면 그것만 다시 열고, 다른 기법을 넣었으면 둘 다 치운다.
-    const added = spec.motions.filter((m) => !seen.motions.includes(m));
-    const next = (m: ShellMotion, was: boolean) => (added.length ? !added.includes(m) : was);
-    // 소개를 넣었을 때는 아직 안 본 안내를 그대로 두어, 소개 다음에 이어서 나오게 한다.
-    const guide = added.includes("onboarding-intro") && !added.includes("coach-mark") ? seen.guide : next("coach-mark", seen.guide);
-    setSeen({ motions: spec.motions, intro: next("onboarding-intro", seen.intro), guide });
+  const [motions, setMotions] = useState(spec.motions);
+  const [seen, setSeen] = useState<ShellMotion[]>([]);
+  if (motions !== spec.motions) {
+    setMotions(spec.motions);
+    // 방금 넣은 기법을 바로 해 볼 수 있게: 처음 보는 화면을 넣었으면 그것부터 다시 열고(뒤 차례는 그대로), 다른 기법을 넣었으면 모두 치운다.
+    const added = spec.motions.filter((m) => !motions.includes(m));
+    const from = FIRST_RUN.findIndex((m) => added.includes(m));
+    if (added.length) setSeen(FIRST_RUN.filter((m, j) => !added.includes(m) && (from < 0 || j < from || seen.includes(m))));
   }
-  const introOpen = on("onboarding-intro") && !seen.intro;
-  const guideOpen = on("coach-mark") && !seen.guide;
+  const now = FIRST_RUN.find((m) => on(m) && !seen.includes(m));
+  const done = (m: ShellMotion) => () => setSeen((x) => [...x, m]);
   return (
     <AnimatePresence>
-      {introOpen && (
+      {now === "onboarding-intro" && (
         <OnboardingIntro
           key="intro"
-          onDone={() => setSeen((x) => ({ ...x, intro: true }))}
+          onDone={done("onboarding-intro")}
           pages={introPages(spec).map((p, j) => ({
             art: (
               <div
@@ -521,9 +582,7 @@ function FirstRun({ spec, on, tabOf }: { spec: AppSpec; on: ScreenProps["on"]; t
                 style={{ background: `linear-gradient(135deg, ${photoColors(spec.brandColor, j).join(", ")})` }}
               >
                 {p.icon ? (
-                  <svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <path d={ICON_PATH[p.icon]} />
-                  </svg>
+                  <TabIcon name={p.icon} size={84} />
                 ) : (
                   (Array.from(p.title.trim())[0] ?? "•")
                 )}
@@ -534,8 +593,9 @@ function FirstRun({ spec, on, tabOf }: { spec: AppSpec; on: ScreenProps["on"]; t
           }))}
         />
       )}
-      {guideOpen && !introOpen && (
-        <CoachMark key="guide" onDone={() => setSeen((x) => ({ ...x, guide: true }))} steps={spec.tabs.map((t, j) => ({ target: () => tabOf(j), title: t.label, text: tabLine(t) }))} />
+      {now === "tactile-keypad" && <LockScreen key="lock" onUnlock={done("tactile-keypad")} />}
+      {now === "coach-mark" && (
+        <CoachMark key="guide" onDone={done("coach-mark")} steps={spec.tabs.map((t, j) => ({ target: () => tabOf(j), title: t.label, text: tabLine(t) }))} />
       )}
     </AnimatePresence>
   );
@@ -569,9 +629,9 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
     [hasConfetti, hasPill],
   );
   const nav = useRef<HTMLElement>(null);
-  const props = { t, i, on, celebrate, brand: spec.brandColor };
-  return (
-    <ScreenRoot>
+  const props = { spec, t, i, on, celebrate, brand: spec.brandColor };
+  const page = (
+    <>
       <div className="shrink-0" style={{ background: BG }}>
         <StatusBar />
       </div>
@@ -580,10 +640,6 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
         {t.kind === "feed" && <Feed {...props} />}
         {t.kind === "action" && <Action {...props} />}
         {t.kind === "profile" && <Profile {...props} />}
-      </div>
-      <FloatingPill content={pill} expanded={wide} onToggle={() => setWide((x) => !x)} />
-      <div className="pointer-events-none absolute inset-0 z-50">
-        <Confetti ref={confetti} />
       </div>
       <nav ref={nav} className="relative z-10 flex h-[84px] shrink-0 border-t border-black/5 bg-white/95 pb-6 backdrop-blur">
         {spec.tabs.map((x, j) => (
@@ -596,13 +652,20 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
             className="flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium"
             style={{ color: j === i ? "var(--brand)" : "rgba(0,0,0,.35)" }}
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d={ICON_PATH[x.icon]} />
-            </svg>
+            <TabIcon name={x.icon} size={24} />
             {x.label}
           </button>
         ))}
       </nav>
+    </>
+  );
+  return (
+    <ScreenRoot>
+      {spec.motions.includes("stacked-card-modal") ? <EditScope>{page}</EditScope> : page}
+      <FloatingPill content={pill} expanded={wide} onToggle={() => setWide((x) => !x)} />
+      <div className="pointer-events-none absolute inset-0 z-50">
+        <Confetti ref={confetti} />
+      </div>
       <HomeIndicator />
       <FirstRun spec={spec} on={on} tabOf={(j) => nav.current?.children[j] ?? null} />
     </ScreenRoot>
