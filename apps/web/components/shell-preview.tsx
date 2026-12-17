@@ -570,6 +570,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
     [hasConfetti, hasPill],
   );
   const nav = useRef<HTMLElement>(null);
+  const segments = useRef<(HTMLButtonElement | null)[]>([]);
   const gooey = spec.motions.includes("gooey-segmented");
   const props = { t, i, on, celebrate, brand: spec.brandColor };
   return (
@@ -591,7 +592,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
         {gooey ? (
           <XRay label="GooeySegmentedControl" className="flex flex-1 items-center px-4">
             <div className="w-full">
-              <GooeySegmented labels={spec.tabs.map((x) => x.label)} selected={i} onChange={setTab} />
+              <GooeySegmented labels={spec.tabs.map((x) => x.label)} selected={i} onChange={setTab} segmentRefs={segments} />
             </div>
           </XRay>
         ) : spec.tabs.map((x, j) => (
@@ -612,8 +613,8 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
         ))}
       </nav>
       <HomeIndicator />
-      {/* 끈적한 선택 탭이면 칸마다 짚을 수 없어 안내가 바 전체를 가리킨다(생성 코드와 같음) */}
-      <FirstRun spec={spec} on={on} tabOf={(j) => (gooey ? nav.current : nav.current?.children[j] ?? null)} />
+      {/* 끈적한 선택 탭도 segmentRefs 로 칸마다 짚는다(생성 코드와 같음) */}
+      <FirstRun spec={spec} on={on} tabOf={(j) => (gooey ? segments.current[j] ?? null : nav.current?.children[j] ?? null)} />
     </ScreenRoot>
   );
 }
