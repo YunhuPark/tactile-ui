@@ -23,5 +23,5 @@ const ids = [
 rmSync(join(here, "lib/tactile"), { recursive: true, force: true });
 run("add", ...ids);
 run("scaffold", "--spec", join(here, "test/specs/all_kinds.json"), "-o", "lib/tactile/app_shell.dart");
-// 골라 넣는 기법 20개를 모두 켠 앱 뼈대도 같은 검사를 받는다.
+// 골라 넣는 기법 21개를 모두 켠 앱 뼈대도 같은 검사를 받는다.
 run("scaffold", "--spec", join(here, "test/specs/all_motions.json"), "-o", "lib/tactile/app_shell_motions.dart");

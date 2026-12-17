@@ -55,7 +55,8 @@ export const SHELL_MOTIONS = {
   "filter-chips": ["feed", "dashboard"],
   "wheel-picker": ["action", "dashboard"],
   "double-tap-like": ["feed", "dashboard"],
-  // 아래 둘은 탭 하나가 아니라 앱 전체를 덮는다.
+  // 아래 셋은 탭 하나가 아니라 앱 전체를 덮는다. gooey-segmented 는 탭바 자체를 바꾼다.
+  "gooey-segmented": ["dashboard", "feed", "action", "profile"],
   "coach-mark": ["dashboard", "feed", "action", "profile"],
   "onboarding-intro": ["dashboard", "feed", "action", "profile"],
 } as const satisfies Record<string, readonly ScreenKind[]>;
@@ -621,6 +622,7 @@ class _Photo extends StatelessWidget {
   // 앱 전체를 덮는 기법
   const guide = picked.has("coach-mark");
   const intro = picked.has("onboarding-intro");
+  const gooey = picked.has("gooey-segmented");
   const introArt = intro
     ? `
 /// 소개 화면 그림이 들어갈 자리. 실제 앱에서는 Image.asset(…) 으로 바꾼다.
@@ -649,12 +651,26 @@ class _IntroArt extends StatelessWidget {
     guide || intro
       ? `  // 실제 앱: 봤는지를 기기에 저장해 두고, 처음 켰을 때만 true 로 시작한다.\n${intro ? "  bool _intro = true;\n" : ""}${guide ? `  bool _guide = true;\n  final _nav = List.generate(${s.tabs.length}, (_) => GlobalKey());\n` : ""}`
       : "";
-  let shell = `Scaffold(
-  body: IndexedStack(
-    index: _tab,
-    children: const [${s.tabs.map((_, i) => `_Tab${i}()`).join(", ")}],
-  ),
-  bottomNavigationBar: NavigationBar(
+  // 끈적한 선택 탭을 고르면 아이콘 탭바 대신 탭 이름이 든 세그먼트가 탭바가 된다.
+  // 안내 말풍선은 segmentKeys 로 칸마다 짚는다.
+  const bottomBar = gooey
+    ? `Container(
+    color: Colors.white,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: GooeySegmentedControl(
+          labels: const [${s.tabs.map((t) => dartStr(t.label)).join(", ")}],
+          selected: _tab,
+          color: kBrand,
+          spring: kSpring,
+${guide ? "          segmentKeys: _nav,\n" : ""}          onChanged: (i) => setState(() => _tab = i),
+        ),
+      ),
+    ),
+  )`
+    : `NavigationBar(
     selectedIndex: _tab,
     onDestinationSelected: (i) {
       if (i != _tab) HapticFeedback.selectionClick();
@@ -663,7 +679,13 @@ class _IntroArt extends StatelessWidget {
     destinations: ${guide ? "" : "const "}[
 ${s.tabs.map((t, i) => `      NavigationDestination(${guide ? `key: _nav[${i}], icon: const ` : "icon: "}Icon(Icons.${ICONS[t.icon]}), label: ${dartStr(t.label)}),`).join("\n")}
     ],
+  )`;
+  let shell = `Scaffold(
+  body: IndexedStack(
+    index: _tab,
+    children: const [${s.tabs.map((_, i) => `_Tab${i}()`).join(", ")}],
   ),
+  bottomNavigationBar: ${indent(bottomBar, 2).trimStart()},
 )`;
   if (guide) {
     const steps = s.tabs.map((t, i) => `    CoachStep(target: _nav[${i}], title: ${dartStr(t.label)}, text: ${dartStr(tabLine(t))}),`).join("\n");
@@ -822,6 +844,7 @@ const RN_MOTION_IMPORT: Record<ShellMotion, string> = {
   "filter-chips": `import { FilterChips, FilterFade } from "./FilterChips";`,
   "wheel-picker": `import { WheelPicker } from "./WheelPicker";`,
   "double-tap-like": `import { DoubleTapLike } from "./DoubleTapLike";`,
+  "gooey-segmented": `import { GooeySegmentedControl } from "./GooeySegmented";`,
   "coach-mark": `import { CoachMarkHost } from "./CoachMark";`,
   "onboarding-intro": `import { OnboardingIntro } from "./OnboardingIntro";`,
 };
@@ -844,6 +867,7 @@ export function generateRNAppShell(spec: AppSpec): string {
   const shakeHome = picked.has("shake-field") && kinds.has("dashboard");
   const guide = picked.has("coach-mark");
   const intro = picked.has("onboarding-intro");
+  const gooey = picked.has("gooey-segmented");
   /** 시트에 칸과 바퀴가 함께 있으면 글자판이 올라왔을 때 넘친다 → 시트 안을 스크롤되게 */
   const scrollSheet = s.tabs.some((t, i) => t.kind === "dashboard" && on("wheel-picker", i) && on("shake-field", i));
 
@@ -1275,6 +1299,7 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
     picked.has("snap-carousel") ? `  photos: { marginTop: 16 },\n` : "",
     picked.has("double-tap-like") && !picked.has("snap-carousel") ? `  likeCard: { borderRadius: 24, height: 220, marginHorizontal: 16, marginTop: 16, overflow: "hidden" },\n` : "",
     picked.has("filter-chips") ? `  filters: { paddingBottom: 8 },\n` : "",
+    gooey ? `  gooeyBar: { flex: 1, height: 56, justifyContent: "center", paddingHorizontal: 16 },\n` : "",
     intro ? `  introArt: { alignItems: "center", borderRadius: 64, height: 200, justifyContent: "center", width: 200 },\n  introIcon: { color: "#fff", fontSize: 96, fontWeight: "800" },\n` : "",
     picked.has("expandable-tile") ? `  tileText: { color: "#6B7684", fontSize: 15, lineHeight: 23 },\n` : "",
     reorder ? `  sortRow: { paddingRight: 6 },\n` : "",
@@ -1282,14 +1307,14 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
     picked.has("spring-toggle") ? `  switchRow: { backgroundColor: "#fff", borderRadius: 16 },\n` : "",
   ].join("");
 
-  let rnShell = `      {/* 화면을 언마운트하지 않아 탭을 오가도 스크롤 위치·입력이 유지된다(Flutter IndexedStack 과 같음) */}
-      {TABS.map(({ Screen, label }, i) => (
-        <View key={label} style={[StyleSheet.absoluteFill, { bottom: 56 + bottomInset }, i !== tab && styles.hidden]} pointerEvents={i === tab ? "auto" : "none"} accessibilityElementsHidden={i !== tab} importantForAccessibility={i === tab ? "auto" : "no-hide-descendants"}>
-          <Screen topInset={topInset} />
+  // 끈적한 선택 탭을 고르면 아이콘 탭바 대신 탭 이름이 든 세그먼트가 탭바가 된다.
+  // 안내 말풍선은 segmentRefs 로 칸마다 짚는다.
+  const tabBar = gooey
+    ? `        <View style={styles.gooeyBar}>
+          <GooeySegmentedControl labels={TABS.map((t) => t.label)} selected={tab} onChange={setTab} color={BRAND} spring={SPRING}${guide ? " segmentRefs={nav}" : ""} />
         </View>
-      ))}
-      <View style={[styles.tabBar, { paddingBottom: bottomInset }]} accessibilityRole="tablist">
-        {TABS.map((t, i) => (
+`
+    : `        {TABS.map((t, i) => (
           <Pressable
             key={t.label}
 ${guide ? "            ref={nav[i]}\n" : ""}            accessibilityRole="tab"
@@ -1305,7 +1330,15 @@ ${guide ? "            ref={nav[i]}\n" : ""}            accessibilityRole="tab"
             <Text style={[styles.tabText, i === tab && { color: BRAND, fontWeight: "700" }]}>{t.label}</Text>
           </Pressable>
         ))}
-      </View>
+`;
+  let rnShell = `      {/* 화면을 언마운트하지 않아 탭을 오가도 스크롤 위치·입력이 유지된다(Flutter IndexedStack 과 같음) */}
+      {TABS.map(({ Screen, label }, i) => (
+        <View key={label} style={[StyleSheet.absoluteFill, { bottom: 56 + bottomInset }, i !== tab && styles.hidden]} pointerEvents={i === tab ? "auto" : "none"} accessibilityElementsHidden={i !== tab} importantForAccessibility={i === tab ? "auto" : "no-hide-descendants"}>
+          <Screen topInset={topInset} />
+        </View>
+      ))}
+      <View style={[styles.tabBar, { paddingBottom: bottomInset }]} accessibilityRole="tablist">
+${tabBar}      </View>
 `;
   if (guide) {
     const steps = s.tabs.map((t, i) => `          { target: nav[${i}], title: ${jsStr(t.label)}, text: ${jsStr(tabLine(t))} },`).join("\n");

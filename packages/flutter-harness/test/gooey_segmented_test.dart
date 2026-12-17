@@ -9,7 +9,7 @@ void main() {
   late ValueNotifier<int> tab;
   late List<String> haptics;
 
-  Widget host({bool reduce = false}) => MaterialApp(
+  Widget host({bool reduce = false, List<GlobalKey?>? segmentKeys}) => MaterialApp(
         home: MediaQuery(
           data: MediaQueryData(size: const Size(375, 812), disableAnimations: reduce),
           child: Scaffold(
@@ -21,6 +21,7 @@ void main() {
                   labels: const ['오늘', '이번 주', '이번 달'],
                   selected: value,
                   onChanged: (i) => tab.value = i,
+                  segmentKeys: segmentKeys,
                 ),
               ),
             ),
@@ -90,6 +91,21 @@ void main() {
     expect(tab.value, 1);
     expect(tester.widget<Text>(find.text('이번 주')).style!.color, Colors.white);
     expect(tester.widget<Text>(find.text('오늘')).style!.color, const Color(0xFF4E5968));
+  });
+
+  testWidgets('segmentKeys 로 칸마다 위치를 잴 수 있다', (tester) async {
+    final keys = [GlobalKey(), GlobalKey(), GlobalKey()];
+    await pumpPhone(tester, host(segmentKeys: keys));
+    final rects = [for (final k in keys) tester.getRect(find.byKey(k))];
+    // 화면 375 - 바깥 여백 40 - 트랙 여백 8 = 327, 한 칸 109
+    for (final r in rects) {
+      expect(r.width, closeTo(109, 0.5));
+      expect(r.height, closeTo(40, 0.5));
+    }
+    expect(rects[0].left, lessThan(rects[1].left));
+    expect(rects[1].left, lessThan(rects[2].left));
+    expect(rects[0].right, closeTo(rects[1].left, 0.5));
+    expect(rects[1].right, closeTo(rects[2].left, 0.5));
   });
 
   testWidgets('스크린리더는 선택 여부를 읽고 누를 수 있다', (tester) async {
