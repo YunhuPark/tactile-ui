@@ -14,6 +14,7 @@ import { DoubleTapLike } from "@/components/motions/double-tap-like";
 import { ExpandableTile } from "@/components/motions/expandable-tile";
 import { FilterChips, FilterFade } from "@/components/motions/filter-chips";
 import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
+import { GooeySegmented } from "@/components/motions/gooey-segmented";
 import { HapticSlider } from "@/components/motions/haptic-slider";
 import { HeroTxList, type Tx } from "@/components/motions/hero-cards";
 import { MagneticFab } from "@/components/motions/magnetic-fab";
@@ -569,6 +570,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
     [hasConfetti, hasPill],
   );
   const nav = useRef<HTMLElement>(null);
+  const gooey = spec.motions.includes("gooey-segmented");
   const props = { t, i, on, celebrate, brand: spec.brandColor };
   return (
     <ScreenRoot>
@@ -586,7 +588,13 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
         <Confetti ref={confetti} />
       </div>
       <nav ref={nav} className="relative z-10 flex h-[84px] shrink-0 border-t border-black/5 bg-white/95 pb-6 backdrop-blur">
-        {spec.tabs.map((x, j) => (
+        {gooey ? (
+          <XRay label="GooeySegmentedControl" className="flex flex-1 items-center px-4">
+            <div className="w-full">
+              <GooeySegmented labels={spec.tabs.map((x) => x.label)} selected={i} onChange={setTab} />
+            </div>
+          </XRay>
+        ) : spec.tabs.map((x, j) => (
           <button
             key={x.label + j}
             onClick={() => {
@@ -604,7 +612,8 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
         ))}
       </nav>
       <HomeIndicator />
-      <FirstRun spec={spec} on={on} tabOf={(j) => nav.current?.children[j] ?? null} />
+      {/* 끈적한 선택 탭이면 칸마다 짚을 수 없어 안내가 바 전체를 가리킨다(생성 코드와 같음) */}
+      <FirstRun spec={spec} on={on} tabOf={(j) => (gooey ? nav.current : nav.current?.children[j] ?? null)} />
     </ScreenRoot>
   );
 }
