@@ -15,8 +15,8 @@ export function ContainerTransform({
   closed,
   open,
   radius = 16,
-  closedColor = "white",
-  openColor = "white",
+  closedColor = "#ffffff",
+  openColor = "#ffffff",
   label,
 }: {
   closed: ReactNode;

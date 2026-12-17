@@ -66,9 +66,10 @@ export const PinInput = forwardRef<PinInputHandle, { length?: number; title?: st
           {Array.from({ length }, (_, i) => (
             <motion.span
               key={i}
-              animate={{ scale: i < code.length ? [0.4, 1] : 1, background: i < code.length ? "var(--brand)" : "rgba(0,0,0,.12)" }}
-              transition={{ scale: dot, background: { duration: 0.12 } }}
-              className="block h-3.5 w-3.5 rounded-full"
+              animate={{ scale: i < code.length ? [0.4, 1] : 1 }}
+              transition={{ scale: dot }}
+              style={{ background: i < code.length ? "var(--brand)" : "rgba(0,0,0,.12)" }}
+              className="block h-3.5 w-3.5 rounded-full transition-colors duration-100"
             />
           ))}
         </motion.div>
