@@ -20,12 +20,11 @@ export function TopBar({ active }: { active: Active }) {
         <span className="hidden sm:inline">Tactile</span>
       </Link>
       <nav className="no-scrollbar flex min-w-0 items-center gap-1 overflow-x-auto whitespace-nowrap text-[14px] font-medium md:text-[15px]">
-        {/* 좁은 화면에서는 오른쪽 파란 버튼이 같은 곳으로 데려가므로 메뉴에서는 뺀다 */}
-        <span className={active === "director" ? "" : "hidden md:inline"}>{item("director", "AI로 만들기", "/director")}</span>
-        {item("explore", "예시 보기", "/explore")}
+        {item("explore", "예시", "/explore")}
         {item("docs", "개발자용", "/docs")}
       </nav>
-      {active !== "director" && (
+      {/* 첫 화면과 만드는 화면에는 이미 큰 버튼이 있다 */}
+      {(active === "explore" || active === "docs") && (
         <Link
           href="/director"
           className="ml-auto grid h-10 shrink-0 place-items-center rounded-xl bg-[#1F6FE5] px-3.5 text-[14px] font-bold text-white hover:bg-[#1B5FCB]"

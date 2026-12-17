@@ -10,6 +10,8 @@ import { PHONE_H, PHONE_W, PhoneFrame } from "@/components/phone";
 export function ScaledPhone({ children, quiet }: { children: ReactNode; quiet?: boolean }) {
   const area = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.8);
+  // 크기를 재기 전에 화면을 그리면, 맞춰지는 동안 안의 목록이 미끄러져 보인다.
+  const [ready, setReady] = useState(false);
 
   useLayoutEffect(() => {
     const el = area.current;
@@ -17,6 +19,7 @@ export function ScaledPhone({ children, quiet }: { children: ReactNode; quiet?: 
     const ro = new ResizeObserver(() => {
       const s = Math.min(1, (el.clientHeight - 24) / (PHONE_H + 24), (el.clientWidth - 40) / (PHONE_W + 24));
       setScale(Math.max(0.4, s));
+      setReady(true);
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -29,7 +32,7 @@ export function ScaledPhone({ children, quiet }: { children: ReactNode; quiet?: 
         <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
           {/* 목업이 scale 로 축소돼 있으므로 드래그 좌표를 같은 배율로 보정해 1:1 손맛을 유지 */}
           <MotionConfig transformPagePoint={(pt) => ({ x: pt.x / scale, y: pt.y / scale })}>
-            <PhoneFrame>{children}</PhoneFrame>
+            <PhoneFrame>{ready && children}</PhoneFrame>
           </MotionConfig>
         </div>
       </div>

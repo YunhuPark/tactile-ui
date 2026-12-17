@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   PERSONA_PHYSICS,
@@ -17,7 +16,7 @@ import {
 } from "@/lib/generated/scaffold";
 import { diagnoseLocally } from "@/lib/director/heuristic";
 import { PROVIDERS, generateSpec, keyStore, listModels, type Provider } from "@/lib/director/llm";
-import { SAMPLE_IDEA, SAMPLE_PRD, SAMPLE_STITCH_HTML } from "@/lib/director/samples";
+import { SAMPLE_IDEA } from "@/lib/director/samples";
 import { looksLikeHtml, parseStitchHtml, summaryToPrompt, type StitchSummary } from "@/lib/director/stitch";
 import { IMAGE_ACCEPT, SCREENSHOT_BRIEF, isImageFile, readScreenshot, type ScreenshotInput } from "@/lib/director/image";
 import { PhysicsProvider, usePhysics } from "@/lib/physics";
@@ -27,7 +26,7 @@ import { ShellPreview } from "@/components/shell-preview";
 import { TopBar } from "@/components/top-bar";
 import { DRAFT_KEY, IDEA_HANDOFF_KEY, MOTION_HANDOFF_KEY } from "@/lib/handoff";
 import { COPY_FAILED, copyText } from "@/lib/copy";
-import { BUILT_IN, GOALS, TRY_IT } from "@/lib/goals";
+import { GOALS, TRY_IT } from "@/lib/goals";
 import { PLAIN, plainName } from "@/lib/plain";
 import { readTextFile, TEXT_ACCEPT } from "@/lib/director/textfile";
 
@@ -95,9 +94,6 @@ const KIND_KO: Record<string, string> = {
   profile: "내 정보·설정 메뉴",
 };
 
-/** 이 기법이 들어갈 화면이 앱에 없을 때 */
-const missingScreen = (m: ShellMotion) => (m === "spring-toggle" || m === "expandable-tile" ? "이 앱에는 설정 화면이 없어요" : "이 앱에는 넣을 화면이 없어요");
-
 const MOTIONS_BY_KIND: Record<string, string[]> = {
   dashboard: ["SliverHeader", "RollingNum", "SnapSheet", "SlideToPay", "HeroCard"],
   feed: ["SliverHeader", "HeroCard", "Skeleton"],
@@ -114,9 +110,6 @@ function download(name: string, text: string, type = "application/json") {
 
 const tryText = (spec: AppSpec, m: ShellMotion, at: number) =>
   TRY_IT[m].replace("{cta}", spec.tabs[at].ctaLabel).replace("{delete}", spec.motions.includes("swipe-action-row") ? "왼쪽으로 쭉 밀어" : "꾹 눌러");
-
-/** 처음에 펼쳐 두는 묶음 수. 스무 개를 한꺼번에 늘어놓으면 고르기 어렵다. */
-const OPEN_GOALS = 3;
 
 function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: string | null; draftText?: string; arrived: boolean }) {
   const { p, set } = usePhysics();
@@ -136,7 +129,6 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
   const first = arrived ? initial.motions.at(-1) : undefined;
   const [phoneTab, setPhoneTab] = useState(() => (first ? (motionTabs(initial, first)[0] ?? 0) : 0));
   const [tryIt, setTryIt] = useState<string | null>(() => (first && motionTabs(initial, first).length ? tryText(initial, first, motionTabs(initial, first)[0]) : null));
-  const [allGoals, setAllGoals] = useState(false);
   const stageRef = useRef<HTMLElement>(null);
   // 아이디어나 움직임을 들고 온 사람에게는 결과 폰부터 보여 준다(좁은 화면).
   useEffect(() => {
@@ -249,14 +241,6 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     showPhone();
   }
 
-  function fillExample(v: string) {
-    setText(v);
-    setFileName(null);
-    setShot(null);
-    setError(null);
-    if (provider === "local") create({ spec: diagnoseLocally(looksLikeHtml(v) ? "" : v, looksLikeHtml(v) ? parseStitchHtml(v) : undefined).spec, source: "local", stitch: looksLikeHtml(v) ? parseStitchHtml(v) : undefined });
-  }
-
   async function diagnose() {
     setError(null);
     const stitch = isHtml ? parseStitchHtml(text) : undefined;
@@ -329,7 +313,7 @@ ${specJson}
   const used = activeMotions(spec);
   const codeToggle = (
     <button onClick={() => setShowCode((v) => !v)} className="h-10 text-[14px] font-medium text-black/70 underline underline-offset-2 hover:text-black/80">
-      {showCode ? "움직임 고르기" : "개발자라면: 코드 직접 보기"}
+      {showCode ? "← 돌아가기" : "코드 보기"}
     </button>
   );
 
@@ -356,16 +340,8 @@ ${specJson}
           className={`relative flex min-h-0 flex-col gap-4 border-b border-black/[.06] bg-white p-4 text-[14px] lg:overflow-y-auto lg:border-b-0 lg:border-r ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-[var(--brand)]" : ""}`}
         >
           <div>
-            <StepHead n={1} title="만들고 싶은 앱 적기" as="h1" />
-            <p className="mt-1.5 text-[13px] leading-relaxed text-black/60">
-              {text === SAMPLE_IDEA ? "지금은 예시가 들어 있어요. 내 아이디어로 바꿔 적어 보세요." : "몇 줄이면 충분해요. 다 적었으면 [앱 만들기]를 누르세요."}
-            </p>
-          </div>
-
-          <div>
-            <div className="mb-1.5 empty:hidden [&>span:empty]:hidden">
-              <span className="text-[13px] text-black/60">{isHtml ? "HTML 시안을 읽었어요" : fileName ? `📄 ${fileName}` : ""}</span>
-            </div>
+            <h1 className="mb-3 text-[18px] font-bold">어떤 앱인가요?</h1>
+            {(isHtml || fileName) && <p className="mb-1.5 text-[13px] text-black/60">{isHtml ? "HTML 시안을 읽었어요" : `📄 ${fileName}`}</p>}
             <textarea
               value={text}
               onChange={(e) => {
@@ -384,35 +360,21 @@ ${specJson}
               }}
               aria-label="만들고 싶은 앱"
               spellCheck={false}
-              className="h-40 w-full resize-none rounded-xl border border-black/15 p-3 text-[16px] lg:text-[15px] leading-relaxed outline-none focus:border-[var(--brand)]"
-              placeholder="어떤 앱을 만들고 싶으세요? 몇 줄로 적거나, 기획서·화면 캡처를 붙여 넣어도 돼요."
+              className="h-32 w-full resize-none rounded-xl border border-black/15 p-3 text-[16px] lg:text-[15px] leading-relaxed outline-none focus:border-[var(--brand)]"
+              placeholder="예: 동네 중고거래 앱"
             />
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[13px]">
-              <label className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-black/15 px-3 font-medium hover:bg-black/[.02]">
-                📄 기획서 파일
-                <input
-                  type="file"
-                  accept={TEXT_ACCEPT}
-                  className="hidden"
-                  onChange={(e) => {
-                    addFile(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <label className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-black/15 px-3 font-medium hover:bg-black/[.02]">
-                🖼 화면 캡처
-                <input
-                  type="file"
-                  accept={IMAGE_ACCEPT}
-                  className="hidden"
-                  onChange={(e) => {
-                    addImage(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            </div>
+            <label className="mt-2 inline-flex h-10 cursor-pointer items-center rounded-lg px-2 text-[14px] font-medium text-black/70 hover:bg-black/[.04]">
+              📎 기획서 · 화면 캡처 넣기
+              <input
+                type="file"
+                accept={`${TEXT_ACCEPT},${IMAGE_ACCEPT}`}
+                className="hidden"
+                onChange={(e) => {
+                  addFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </label>
           </div>
 
           {shot && (
@@ -453,31 +415,8 @@ ${specJson}
             {busy === "run" ? "AI가 앱을 만드는 중…" : "앱 만들기 →"}
           </button>
           {error && <p className="rounded-lg bg-[#FFF0F0] p-2.5 text-[13px] text-[#D92D20]">{error}</p>}
-          <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-            <span className="w-full text-black/60">예시로 바로 만들어 보기</span>
-            {[
-            ["중고거래 아이디어", SAMPLE_IDEA],
-            ["독서 앱 기획서", SAMPLE_PRD],
-            ["여행 앱 시안(HTML)", SAMPLE_STITCH_HTML],
-              ].map(([label, v]) => (
-            <button
-              key={label}
-              onClick={() => fillExample(v)}
-              className="h-10 rounded-lg bg-black/[.04] px-3 text-black/70 hover:bg-black/[.07]"
-            >
-              {label}
-            </button>
-              ))}
-          </div>
-
-          <details open={provider !== "local"} className="group rounded-xl border border-black/[.07] px-3 open:pb-3">
-            <summary className="flex h-11 cursor-pointer list-none items-center justify-between text-[13px] [&::-webkit-details-marker]:hidden">
-              <span>
-                <b>AI 엔진</b> <span className="text-black/60">· 지금: {PROVIDERS[provider].label.split(" (")[0]}</span>
-              </span>
-              <span className="text-black/60 group-open:hidden">바꾸기</span>
-            </summary>
-            <p className="mt-2 text-[13px] leading-relaxed text-black/60">처음이면 기본 진단 그대로 두세요. 내 API 키가 있으면 Gemini·OpenAI가 글과 캡처를 더 정확히 읽어요.</p>
+          <details open={provider !== "local"}>
+            <summary className="flex h-10 cursor-pointer list-none items-center px-2 text-[14px] font-medium text-black/60 [&::-webkit-details-marker]:hidden">AI 엔진 바꾸기</summary>
             <div className="mt-1">
             <div className="space-y-1">
               {(Object.keys(PROVIDERS) as Provider[]).map((k) => (
@@ -554,17 +493,11 @@ ${specJson}
         {/* ───── 스테이지 ───── */}
         {/* 앱의 색은 폰 안에만. 바깥 버튼과 글자는 앱 색이 무엇이든 읽혀야 한다. */}
         <main ref={stageRef} className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto" style={{ ["--brand" as string]: p.brand }}>
-          <div className="flex max-w-full items-center gap-2 whitespace-nowrap px-4 pt-4 text-[14px]">
-            <span className="truncate font-semibold">{spec.appName}</span>
-            <span className="text-black/20">|</span>
-            <span className="text-black/60">{PERSONA_KO[spec.persona].title}</span>
-            <span className="inline-block size-3 rounded-full" style={{ background: spec.brandColor }} />
-          </div>
           <ScaledPhone>
             <ShellPreview key={run} spec={spec} tab={phoneTab} onTab={setPhoneTab} />
           </ScaledPhone>
-          <p aria-live="polite" className={`mx-4 mb-4 rounded-full px-4 py-2 text-center text-[14px] ${tryIt ? "bg-[#191F28] font-semibold text-white" : "text-black/60"}`}>
-            {tryIt ? `👆 넣었어요! ${tryIt}` : seed && run === 0 ? "적어 주신 아이디어로 만든 첫 화면이에요. 눌러 보세요." : "진짜 앱처럼 눌러 보세요. 아래 탭과 버튼이 모두 움직여요."}
+          <p aria-live="polite" className={`mx-4 mb-5 rounded-2xl px-4 py-2.5 text-center text-[15px] font-semibold ${tryIt ? "bg-[#191F28] text-white" : "invisible"}`}>
+            {tryIt && `👆 ${tryIt}`}
           </p>
         </main>
 
@@ -572,74 +505,57 @@ ${specJson}
         <aside className="flex min-h-0 flex-col border-t border-black/[.06] bg-white lg:border-l lg:border-t-0">
           <div className="min-h-0 flex-1 lg:overflow-y-auto">
             {!showCode && (
-              <div className="space-y-6 p-5 text-[14px]">
-                <div>
-                  <StepHead n={2} title="넣고 싶은 움직임 고르기" />
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-black/60">누르면 폰 속 내 앱에 바로 들어가요. 다시 누르면 빠져요.</p>
-                </div>
-
-                {GOALS.filter((g, i) => allGoals || i < OPEN_GOALS || g.motions.some((m) => spec.motions.includes(m))).map((g) => (
-                  <section key={g.want}>
-                    <h3 className="mb-2 text-[14px] font-bold">{g.want}</h3>
-                    <div className="space-y-1.5">
-                      {g.motions.map((m) => {
-                        const ok = motionTabs(spec, m).length > 0;
-                        const picked = ok && spec.motions.includes(m);
-                        return (
-                          <button
-                            key={m}
-                            onClick={() => toggleMotion(m)}
-                            disabled={!ok}
-                            aria-pressed={picked}
-                            className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:opacity-45 ${picked ? "border-[var(--brand)] bg-[color-mix(in_srgb,var(--brand)_6%,white)]" : "border-black/[.09] enabled:hover:bg-black/[.02]"}`}
-                          >
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-semibold">{plainName(m)}</span>
-                              <span className="mt-0.5 block text-[13px] leading-snug text-black/60">{ok ? PLAIN[m].line : missingScreen(m)}</span>
-                            </span>
-                            <span
-                              aria-hidden
-                              className={`grid size-6 shrink-0 place-items-center rounded-full text-[14px] font-bold ${picked ? "bg-[var(--brand)] text-white" : "bg-black/[.05] text-black/60"}`}
-                            >
-                              {picked ? "✓" : "+"}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                ))}
-
-                {!allGoals && (
-                  <button onClick={() => setAllGoals(true)} className="h-12 w-full rounded-xl bg-black/[.05] text-[15px] font-semibold hover:bg-black/[.08]">
-                    움직임 {GOALS.flatMap((g) => g.motions).length}개 모두 보기
-                  </button>
-                )}
-
+              <div className="space-y-6 p-5">
+                <h2 className="text-[18px] font-bold">움직임 넣기</h2>
+                {GOALS.map((g) => {
+                  const usable = g.motions.filter((m) => motionTabs(spec, m).length > 0);
+                  if (!usable.length) return null;
+                  return (
+                    <section key={g.want}>
+                      <h3 className="mb-2 text-[14px] font-semibold text-black/60">{g.want}</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {usable.map((m) => {
+                          const picked = spec.motions.includes(m);
+                          return (
+                            <button key={m} onClick={() => toggleMotion(m)} aria-pressed={picked} title={PLAIN[m].line} className={chip(picked)}>
+                              {plainName(m)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
                 <section>
-                  <h3 className="mb-2 text-[14px] font-bold">전체 느낌 바꾸기</h3>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <h3 className="mb-2 text-[14px] font-semibold text-black/60">느낌</h3>
+                  <div className="flex flex-wrap gap-2">
                     {(Object.keys(PERSONA_PHYSICS) as Persona[]).map((x) => (
-                      <button
-                        key={x}
-                        onClick={() => overridePersona(x)}
-                        aria-pressed={spec.persona === x}
-                        className={`rounded-xl border px-2 py-2.5 text-center text-[13px] font-semibold leading-tight ${spec.persona === x ? "border-[var(--brand)] text-[var(--brand)]" : "border-black/[.09] text-black/70 hover:bg-black/[.02]"}`}
-                      >
+                      <button key={x} onClick={() => overridePersona(x)} aria-pressed={spec.persona === x} title={PERSONA_KO[x].feel} className={chip(spec.persona === x)}>
                         {PERSONA_KO[x].short}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-[13px] text-black/60">{PERSONA_KO[spec.persona].feel}</p>
                 </section>
-
-                <p className="rounded-xl bg-black/[.03] p-3 text-[13px] leading-relaxed text-black/60">
-                  <b className="text-black/75">이미 들어 있어요</b> {BUILT_IN.map(plainName).join(" · ")}
-                  <Link href="/explore" className="mt-1 block py-1.5 font-semibold text-[var(--brand)]">
-                    다른 움직임 더 구경하기 →
-                  </Link>
-                </p>
-
+                <div className="lg:hidden">{codeToggle}</div>
+              </div>
+            )}
+            {showCode && (
+              <div className="space-y-2 p-3">
+                <div className="flex gap-2">
+                  <button onClick={() => download("app-spec.json", specJson)} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
+                    app-spec.json 받기
+                  </button>
+                  <button onClick={() => download(shellFile, code, "text/plain")} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
+                    {shellFile} 받기
+                  </button>
+                </div>
+                <button
+                  onClick={() => copy("cli", "npx tactile-ui@latest init\nnpx tactile-ui@latest scaffold --spec app-spec.json")}
+                  className="w-full rounded-xl bg-black/[.04] py-2 text-left font-mono text-[12px] leading-relaxed text-black/70"
+                >
+                  <span className="block px-3">{copied === "cli" ? "복사됨 ✓" : copied === "fail:cli" ? COPY_FAILED : "$ npx tactile-ui@latest init"}</span>
+                  <span className="block px-3">$ npx tactile-ui@latest scaffold --spec app-spec.json</span>
+                </button>
                 <details className="group rounded-xl border border-black/[.07] px-3 open:pb-3">
                   <summary className="flex h-11 cursor-pointer list-none items-center justify-between text-[13px] font-semibold [&::-webkit-details-marker]:hidden">
                     왜 이렇게 만들었나요? <span className="text-black/60 transition-transform group-open:rotate-180">⌄</span>
@@ -680,34 +596,6 @@ ${specJson}
                     </p>
                   </div>
                 </details>
-
-                <div className="space-y-2.5 border-t border-black/[.06] pt-6 lg:hidden">
-                  <StepHead n={3} title="내 앱으로 가져가기" />
-                  <NextSteps taken={false} />
-                  {codeToggle}
-                </div>
-              </div>
-            )}
-            {showCode && (
-              <div className="space-y-2 p-3">
-                <button onClick={() => setShowCode(false)} className="px-1 py-1 text-[13px] font-semibold text-black/60 hover:text-black">
-                  ← 움직임 고르기로 돌아가기
-                </button>
-                <div className="flex gap-2">
-                  <button onClick={() => download("app-spec.json", specJson)} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
-                    app-spec.json 받기
-                  </button>
-                  <button onClick={() => download(shellFile, code, "text/plain")} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
-                    {shellFile} 받기
-                  </button>
-                </div>
-                <button
-                  onClick={() => copy("cli", "npx tactile-ui@latest init\nnpx tactile-ui@latest scaffold --spec app-spec.json")}
-                  className="w-full rounded-xl bg-black/[.04] py-2 text-left font-mono text-[12px] leading-relaxed text-black/70"
-                >
-                  <span className="block px-3">{copied === "cli" ? "복사됨 ✓" : copied === "fail:cli" ? COPY_FAILED : "$ npx tactile-ui@latest init"}</span>
-                  <span className="block px-3">$ npx tactile-ui@latest scaffold --spec app-spec.json</span>
-                </button>
                 <details className="rounded-xl border border-black/[.06] px-3 py-2 text-[13px]">
                   <summary className="cursor-pointer font-semibold">설계도(app-spec.json) · 탭별 모션</summary>
                   <ul className="mt-2 space-y-1">
@@ -752,23 +640,17 @@ ${specJson}
           <div className="sticky bottom-0 shrink-0 space-y-2.5 border-t border-black/[.06] bg-white p-4">
             {tryIt && (
               <button onClick={showPhone} className="flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--brand)]/10 px-3.5 py-2.5 text-left text-[14px] font-semibold lg:hidden">
-                <span>넣었어요! 폰에서 해 보기</span>
+                <span>폰에서 해 보기</span>
                 <span aria-hidden>↑</span>
               </button>
             )}
-            {/* 좁은 화면에서는 버튼만 붙여 두고, 설명은 목록 끝에 둔다 */}
-            <div className="hidden lg:block">
-              <StepHead n={3} title="내 앱으로 가져가기" />
-            </div>
             <button onClick={() => copy("ai", aiPrompt)} className="h-13 w-full rounded-xl bg-[#191F28] text-[16px] font-bold text-white hover:bg-black">
-              {copied === "ai" ? "복사했어요 ✓" : `AI에게 줄 부탁문 복사${used.length ? ` · 움직임 ${used.length}개 포함` : ""}`}
+              {copied === "ai" ? "복사했어요 ✓" : "내 앱으로 가져가기"}
             </button>
             {copied === "fail:ai" ? (
               <p className="text-center text-[13px] font-semibold text-[#D92D20]">{COPY_FAILED}</p>
             ) : (
-              <div className={taken ? "" : "hidden lg:block"}>
-                <NextSteps taken={taken} />
-              </div>
+              taken && <NextSteps />
             )}
             <div className="hidden lg:block">{codeToggle}</div>
           </div>
@@ -778,46 +660,22 @@ ${specJson}
   );
 }
 
-/** 복사한 다음 무엇을 하는지. AI 코딩 도구가 처음인 사람이 여기서 막힌다. */
-function NextSteps({ taken }: { taken: boolean }) {
-  return (
-    <div className="text-[14px] leading-relaxed text-black/70">
-      {taken ? (
-        <ol aria-live="polite" className="space-y-1 rounded-xl bg-[#EAF2FF] p-3 text-[14px]">
-          <li>
-            <b>1.</b> 컴퓨터에서 AI 코딩 도구를 열어요
-          </li>
-          <li>
-            <b>2.</b> 빈 폴더를 하나 만들어 그 안에서 열어요
-          </li>
-          <li>
-            <b>3.</b> 대화창에 붙여 넣고 보내면 앱을 만들기 시작해요
-          </li>
-        </ol>
-      ) : (
-        <p>복사한 글을 AI 코딩 도구에 붙여 넣으면, 지금 보는 앱을 진짜 앱 프로젝트로 만들어 줘요.</p>
-      )}
-      <p className="mt-2">
-        도구가 없다면:{" "}
-        <a href="https://cursor.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--brand)] underline underline-offset-2">
-          Cursor ↗
-        </a>{" "}
-        또는{" "}
-        <a href="https://claude.com/product/claude-code" target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--brand)] underline underline-offset-2">
-          Claude Code ↗
-        </a>
-      </p>
-    </div>
-  );
-}
+const chip = (on: boolean) =>
+  `h-11 rounded-full border px-4 text-[15px] font-semibold transition-colors ${on ? "border-[var(--brand)] bg-[var(--brand)] text-white" : "border-black/15 text-[#191F28] hover:bg-black/[.04]"}`;
 
-function StepHead({ n, title, as: Tag = "h2" }: { n: number; title: string; as?: "h1" | "h2" }) {
+/** 복사한 다음 무엇을 하는지. AI 코딩 도구가 처음인 사람이 여기서 막힌다. */
+function NextSteps() {
+  const link = "font-semibold text-[var(--brand)] underline underline-offset-2";
   return (
-    <Tag className="flex items-center gap-2 text-[16px] font-bold">
-      <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-[14px] text-white">
-        {n}
-      </span>
-      {title}
-    </Tag>
+    <p aria-live="polite" className="rounded-xl bg-[#EAF2FF] p-3 text-[15px] leading-relaxed">
+      <a href="https://cursor.com" target="_blank" rel="noopener noreferrer" className={link}>
+        Cursor
+      </a>
+      나{" "}
+      <a href="https://claude.com/product/claude-code" target="_blank" rel="noopener noreferrer" className={link}>
+        Claude Code
+      </a>
+      에서 빈 폴더를 열고 붙여 넣으세요.
+    </p>
   );
 }
