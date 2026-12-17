@@ -46,6 +46,17 @@ test("사용하지 않는 템플릿은 import 하지 않는다 (unused_import �
   assert.match(full, /import 'snapping_sheet.dart';/);
 });
 
+test("Bouncy 페르소나는 부피 보존 눌림(squash), Crisp는 균일 눌림", () => {
+  const bouncy = generateAppShell(normalizeSpec({ persona: "bouncy", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.match(bouncy, /squash: true/);
+  const crisp = generateAppShell(normalizeSpec({ persona: "crisp", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.doesNotMatch(crisp, /squash: true/);
+  const rnBouncy = generateRNAppShell(normalizeSpec({ persona: "bouncy", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.match(rnBouncy, /scaleY: 0\.97.*scaleX: 1 \/ 0\.97/);
+  const rnCrisp = generateRNAppShell(normalizeSpec({ persona: "crisp", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.doesNotMatch(rnCrisp, /scaleY/);
+});
+
 test("페르소나 스프링과 브랜드 컬러가 코드에 반영된다", () => {
   const code = generateAppShell(normalizeSpec({ persona: "bouncy", brandColor: "#12ab34", tabs: [{}, {}] }));
   assert.match(code, /stiffness: 400, damping: 18/);
