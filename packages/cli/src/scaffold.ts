@@ -652,7 +652,7 @@ class _IntroArt extends StatelessWidget {
       ? `  // 실제 앱: 봤는지를 기기에 저장해 두고, 처음 켰을 때만 true 로 시작한다.\n${intro ? "  bool _intro = true;\n" : ""}${guide ? `  bool _guide = true;\n  final _nav = List.generate(${s.tabs.length}, (_) => GlobalKey());\n` : ""}`
       : "";
   // 끈적한 선택 탭을 고르면 아이콘 탭바 대신 탭 이름이 든 세그먼트가 탭바가 된다.
-  // 안내 말풍선은 칸마다 짚을 수 없어 바 전체를 가리킨다.
+  // 안내 말풍선은 segmentKeys 로 칸마다 짚는다.
   const bottomBar = gooey
     ? `Container(
     color: Colors.white,
@@ -661,11 +661,11 @@ class _IntroArt extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: GooeySegmentedControl(
-${guide ? "          key: _nav[0],\n" : ""}          labels: const [${s.tabs.map((t) => dartStr(t.label)).join(", ")}],
+          labels: const [${s.tabs.map((t) => dartStr(t.label)).join(", ")}],
           selected: _tab,
           color: kBrand,
           spring: kSpring,
-          onChanged: (i) => setState(() => _tab = i),
+${guide ? "          segmentKeys: _nav,\n" : ""}          onChanged: (i) => setState(() => _tab = i),
         ),
       ),
     ),
@@ -688,7 +688,7 @@ ${s.tabs.map((t, i) => `      NavigationDestination(${guide ? `key: _nav[${i}], 
   bottomNavigationBar: ${indent(bottomBar, 2).trimStart()},
 )`;
   if (guide) {
-    const steps = s.tabs.map((t, i) => `    CoachStep(target: _nav[${gooey ? 0 : i}], title: ${dartStr(t.label)}, text: ${dartStr(tabLine(t))}),`).join("\n");
+    const steps = s.tabs.map((t, i) => `    CoachStep(target: _nav[${i}], title: ${dartStr(t.label)}, text: ${dartStr(tabLine(t))}),`).join("\n");
     shell = `CoachMarkHost(\n  visible: _guide${intro ? " && !_intro" : ""},\n  onDone: () => setState(() => _guide = false),\n  color: kBrand,\n  spring: kSpring,\n  steps: [\n${steps}\n  ],\n  child: ${indent(shell, 2).trimStart()},\n)`;
   }
   if (intro) {
@@ -1308,10 +1308,10 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
   ].join("");
 
   // 끈적한 선택 탭을 고르면 아이콘 탭바 대신 탭 이름이 든 세그먼트가 탭바가 된다.
-  // 안내 말풍선은 칸마다 짚을 수 없어 바 전체를 가리킨다.
+  // 안내 말풍선은 segmentRefs 로 칸마다 짚는다.
   const tabBar = gooey
-    ? `        <View${guide ? " ref={nav[0]} collapsable={false}" : ""} style={styles.gooeyBar}>
-          <GooeySegmentedControl labels={TABS.map((t) => t.label)} selected={tab} onChange={setTab} color={BRAND} spring={SPRING} />
+    ? `        <View style={styles.gooeyBar}>
+          <GooeySegmentedControl labels={TABS.map((t) => t.label)} selected={tab} onChange={setTab} color={BRAND} spring={SPRING}${guide ? " segmentRefs={nav}" : ""} />
         </View>
 `
     : `        {TABS.map((t, i) => (
@@ -1341,7 +1341,7 @@ ${guide ? "            ref={nav[i]}\n" : ""}            accessibilityRole="tab"
 ${tabBar}      </View>
 `;
   if (guide) {
-    const steps = s.tabs.map((t, i) => `          { target: nav[${gooey ? 0 : i}], title: ${jsStr(t.label)}, text: ${jsStr(tabLine(t))} },`).join("\n");
+    const steps = s.tabs.map((t, i) => `          { target: nav[${i}], title: ${jsStr(t.label)}, text: ${jsStr(tabLine(t))} },`).join("\n");
     rnShell = `      <CoachMarkHost
         visible={guide${intro ? " && !intro" : ""}}
         onDone={() => setGuide(false)}
