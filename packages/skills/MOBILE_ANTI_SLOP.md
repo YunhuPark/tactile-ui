@@ -34,7 +34,7 @@ description: Mobile UX constitution for Flutter apps. Always apply when writing 
 | `Theme.of(context).accentColor` | `ColorScheme.secondary` |
 | 패키지 `flutter_slidable`, `lottie`, `shimmer`, `animations` 등 | 이 하네스의 `templates/flutter/*.dart` 단일 파일 |
 
-## 1. 다섯 가지 절대 규칙
+## 1. 여섯 가지 절대 규칙
 
 ### 규칙 1 — No Instant State Jump
 금액·잔액·카운트·퍼센트가 바뀔 때 `Text('$value')`를 즉시 교체하지 않는다.
@@ -80,6 +80,13 @@ const crisp = SpringDescription(mass: 1, stiffness: 320, damping: 30);
 - 데이터 로딩 중 빈 화면, `CircularProgressIndicator` 단독 배치 금지.
 - 실제 콘텐츠 레이아웃을 닮은 **Skeleton Shimmer** 를 그린다(같은 높이·라운드·간격).
 - 버튼 내부 로딩은 **Morphing Action Button**(폭이 줄며 스피너 → 체크) 으로 처리.
+
+### 규칙 6 — No Silent State Change (Change Blindness)
+상태가 바뀌었는데 신호가 하나뿐이면 사용자는 변화를 놓친다(change blindness). 중요한 상태 변화(선택·토글·완료·실패·값 변경)는 **모션·햅틱·텍스트 중 최소 두 가지**로 알아챌 수 있어야 한다.
+- 모션: 위치·크기·색이 스프링으로 이동해 "어디가 바뀌었는지"를 보여 준다.
+- 햅틱: 규칙 3의 매핑대로 결정적 순간에 한 번 울린다.
+- 텍스트: 라벨·상태 문구·숫자가 함께 바뀌어 무엇이 됐는지 읽힌다. 스크린리더에는 `Semantics` 라벨로 최종 상태를 전한다.
+- 색만 바뀌는 선택 표시, 아이콘만 바뀌는 토글처럼 신호가 하나뿐인 상태 변화 금지. 감속 설정(`disableAnimationsOf`)에서는 모션이 빠지므로 햅틱+텍스트 두 신호가 반드시 남아야 한다.
 
 ## 2. 추가 금지 목록 (Slop Smells)
 

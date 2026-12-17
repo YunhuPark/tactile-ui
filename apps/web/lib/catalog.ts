@@ -672,6 +672,7 @@ export const RULES: Record<string, string> = {
   R3: "Mandatory Haptic Sync",
   R4: "Platform-Native Physics",
   R5: "Zero Dead-End Loading",
+  R6: "No Silent State Change",
   T1: "Hero 공유 요소 전환",
   T2: "Collapsing 헤더",
   A1: "스크린리더 대체 수단",
