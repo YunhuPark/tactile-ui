@@ -158,7 +158,8 @@ Animated.spring(x, { toValue: 1, ...crisp, useNativeDriver: true }).start();
 | 처음 온 사람 안내 | `CoachMark.tsx` (`CoachMarkHost`) |
 | 첫 실행 소개 | `OnboardingIntro.tsx` |
 | 기간·보기 전환 탭 | `GooeySegmented.tsx` |
+| 카드 펼쳐서 고르기 | `FanCardStack.tsx` |
 
-35개 모션 모두 RN 템플릿이 있다. 스타터 키트 8종도 모두 RN 화면으로 받을 수 있다(`add <kitId>` 가 구성 템플릿까지 함께 복사): `fintech-wallet` · `secure-onboarding` · `social-discovery` · `delivery-status` · `local-market` · `health-habit` · `media-reader` · `ai-assistant`.
+36개 모션 모두 RN 템플릿이 있다. 스타터 키트 8종도 모두 RN 화면으로 받을 수 있다(`add <kitId>` 가 구성 템플릿까지 함께 복사): `fintech-wallet` · `secure-onboarding` · `social-discovery` · `delivery-status` · `local-market` · `health-habit` · `media-reader` · `ai-assistant`.
 
 RN 키트 화면 규칙: 내비게이션·안전 영역 라이브러리 없이 로컬 상태로 화면을 바꾸고(상세는 `HeroCard`·`ContainerTransform`, 시트는 `SnappingSheet`·`StackedCardModal`), 노치 높이는 `topInset` prop 으로 받는다. 키트 파일은 구성 모션 템플릿만 import 한다(검사가 확인). 직접 쓸 때도 위 규칙 1–6 을 지킨다.
