@@ -63,10 +63,21 @@ void main() {
     // CustomPaint 의 페인터는 비공개 타입이라, 늘어남은 그림이 차지하는 폭 대신
     // 선택 글자 색이 중간값으로 섞이는지로 확인한다(덮인 만큼 흰색으로).
     await tester.tap(find.text('이번 달'));
-    await frames(tester, 6);
-    final mid = tester.widget<Text>(find.text('이번 주')).style!.color!;
-    expect(mid, isNot(const Color(0xFF4E5968)));
-    expect(mid, isNot(Colors.white));
+    // 한 시점만 찍으면 타이밍에 민감하다. 안착 스냅 때문에 중간 라벨은
+    // 중심이 지나는 약 80ms 부근에서 잠깐 순백이 되므로, 이동 구간을
+    // 프레임마다 훑어 중간색(기본색도 순백도 아님)이 나타나는지 본다.
+    // 중간색 구간은 합쳐서 약 40ms라 16ms 간격 샘플에 반드시 걸린다.
+    var sawIntermediate = false;
+    for (var i = 0; i < 12 && !sawIntermediate; i++) {
+      await frames(tester, 1);
+      final mid = tester.widget<Text>(find.text('이번 주')).style!.color!;
+      if (mid != const Color(0xFF4E5968) && mid != Colors.white) {
+        sawIntermediate = true;
+        // 아직 목적지에 닿지 않았는데 중간이 덮였다 = 한 칸보다 넓게 늘어남
+        expect(tester.widget<Text>(find.text('이번 달')).style!.color, isNot(Colors.white));
+      }
+    }
+    expect(sawIntermediate, isTrue, reason: '이동 중 중간 라벨 색이 중간값으로 섞여야 한다');
     await frames(tester, 120);
     expect(tester.widget<Text>(find.text('이번 달')).style!.color, Colors.white);
     expect(tester.widget<Text>(find.text('오늘')).style!.color, const Color(0xFF4E5968));
