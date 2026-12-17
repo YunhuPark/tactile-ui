@@ -301,11 +301,16 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
   const reorder = picked.has("reorder-list");
   const rowExtras = swipe || menu;
 
+  // 햅틱을 직접 부르는 자리가 없으면 services import 가 불필요해 analyze 에 걸린다.
+  // (gooey 가 탭바를, fan 이 선택 칩을 바꾸면 둘 다 사라진다)
+  const usesHaptic =
+    !picked.has("gooey-segmented") ||
+    s.tabs.some((t, i) => t.kind === "action" && !on("fan-card-stack", i));
   const imports = [
     opts.materialImport === "flutter"
       ? "import 'package:flutter/material.dart';"
       : "import 'package:material_ui/material_ui.dart';",
-    "import 'package:flutter/services.dart';",
+    ...(usesHaptic ? ["import 'package:flutter/services.dart';"] : []),
     "",
     ...[
       "collapsing_sliver_header",
