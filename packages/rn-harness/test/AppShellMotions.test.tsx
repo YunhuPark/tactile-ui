@@ -7,7 +7,7 @@ import { TactileContextMenu } from "../tactile/ContextMenu";
 import { drag, layout, stubWindowRect } from "./gesture";
 import { flush, heavy } from "./util";
 
-// prepare.mjs 가 ../flutter-harness/test/specs/all_motions.json 으로 생성한 App Shell (골라 넣는 기법 21개 모두 켬)
+// prepare.mjs 가 ../flutter-harness/test/specs/all_motions.json 으로 생성한 App Shell (골라 넣는 기법 22개 모두 켬)
 const row = (name: string) => screen.getByRole("button", { name });
 const openTab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
 /** 앱을 열고 첫 소개 화면을 건너뛴다. (안내 말풍선은 탭의 자리를 잴 수 있을 때만 뜬다) */
@@ -196,6 +196,16 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     fireEvent.scroll(day.findByType(ScrollView), { nativeEvent: { contentOffset: { x: 0, y: 44 } } });
     await flush(50);
     expect(screen.getByText("내일 오전 9시")).toBeTruthy();
+  });
+
+  it("실행 탭: 부채꼴 카드를 펼쳐 다른 항목을 고른다", async () => {
+    await open();
+    openTab("실행");
+    fireEvent.press(screen.getByRole("button", { name: "카드 2장, 현재 옵션 A 선택됨. 눌러서 펼치기" }));
+    await flush(600);
+    fireEvent.press(screen.getByRole("button", { name: "옵션 B" }));
+    await flush(600);
+    expect(screen.getByRole("button", { name: "카드 2장, 현재 옵션 B 선택됨. 눌러서 펼치기" })).toBeTruthy();
   });
 
   it("첫 소개가 끝나면 탭마다 안내 말풍선이 차례로 뜬다", async () => {
