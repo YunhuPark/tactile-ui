@@ -53,4 +53,19 @@ void main() {
     await frames(tester, 10);
     expect(taps, 1);
   });
+
+  testWidgets('TactilePressable squash 는 세로로 눌린 만큼 가로로 퍼진다 (부피 보존)', (tester) async {
+    await pumpPhone(
+      tester,
+      screen(Center(child: TactilePressable(squash: true, onTap: () {}, child: const SizedBox(width: 100, height: 50, child: Text('버튼'))))),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(find.text('버튼')));
+    await frames(tester, 20);
+    final transform = tester.widget<Transform>(find.byType(Transform).last);
+    final m = transform.transform.storage;
+    expect(m[5], closeTo(0.97, 0.01)); // scaleY
+    expect(m[0], closeTo(1 / 0.97, 0.01)); // scaleX
+    expect(m[0] * m[5], closeTo(1, 0.01)); // 면적 보존
+    await gesture.up();
+  });
 }
