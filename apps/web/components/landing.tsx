@@ -166,18 +166,18 @@ function Compare({ tone, title, note, children }: { tone: "before" | "after"; ti
 const STEPS = [
   {
     n: "1",
-    title: "아이디어를 적어요",
-    body: "만들고 싶은 앱을 몇 줄로 적거나 기획서 파일을 올려요.",
+    title: "만들고 싶은 앱을 적어요",
+    body: "몇 줄이면 충분해요. 기획서 파일을 올려도 돼요.",
   },
   {
     n: "2",
-    title: "미리보기 폰으로 만져 봐요",
-    body: "몇 초 만에 첫 화면이 나와요. 눌러 보고 느낌도 바꿔 보세요.",
+    title: "넣고 싶은 움직임을 골라요",
+    body: "밀어서 지우기, 당겨서 새로고침처럼 누르는 대로 폰 속 내 앱에 바로 들어가요.",
   },
   {
     n: "3",
-    title: "AI 코딩 도구에 넘겨요",
-    body: "[AI에게 복사]를 누르고 Cursor·Claude Code에 붙여 넣으면 실제 앱이 돼요.",
+    title: "내 앱으로 가져가요",
+    body: "[AI에게 줄 부탁문 복사]를 누르고 Cursor·Claude Code에 붙여 넣으면 실제 앱이 돼요.",
   },
 ];
 

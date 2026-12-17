@@ -1,0 +1,91 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tactile_harness/tactile/app_shell_motions.dart';
+import 'package:tactile_harness/tactile/morphing_action_button.dart';
+import 'package:tactile_harness/tactile/spring_toggle.dart';
+
+import 'helpers.dart';
+
+/// 골라 넣는 기법 10개를 모두 켠 앱 뼈대(test/specs/all_motions.json) 검사.
+void main() {
+  Future<void> open(WidgetTester tester, [String? tab]) async {
+    await pumpPhone(tester, const TactileAppShell());
+    await tester.pump(const Duration(seconds: 1));
+    await frames(tester, 60);
+    if (tab == null) return;
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+    await frames(tester, 40);
+  }
+
+  testWidgets('끝까지 밀면 지워지고, 당겨서 새로고침하면 돌아온다', (tester) async {
+    await open(tester, '피드');
+    await tester.timedDrag(find.text('글 하나'), const Offset(-330, 0), const Duration(milliseconds: 300));
+    await frames(tester, 40);
+    expect(find.text('글 하나'), findsNothing);
+
+    await tester.timedDragFrom(const Offset(187, 400), const Offset(0, 320), const Duration(milliseconds: 500));
+    await frames(tester, 120);
+    expect(find.text('글 하나'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('길게 누르면 메뉴, 맨 위로 옮기기', (tester) async {
+    await open(tester, '피드');
+    await tester.longPress(find.text('글 둘'));
+    await frames(tester, 40);
+    expect(find.text('상세 정보'), findsNothing);
+    await tester.tap(find.text('맨 위로'));
+    await frames(tester, 40);
+    expect(tester.getTopLeft(find.text('글 둘')).dy, lessThan(tester.getTopLeft(find.text('글 하나')).dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('카드를 누르면 여전히 상세가 열린다', (tester) async {
+    await open(tester, '피드');
+    await tester.tap(find.text('글 하나'));
+    await frames(tester, 60);
+    expect(find.text('상세 정보'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('떠 있는 버튼을 누르면 새 줄이 생긴다', (tester) async {
+    await open(tester, '피드');
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await frames(tester, 10);
+    expect(find.text('새 항목 1'), findsOneWidget);
+  });
+
+  testWidgets('홈: 버튼 → 시트가 닫히고 완료 알약', (tester) async {
+    await open(tester);
+    await tester.ensureVisible(find.text('적립'));
+    await tester.tap(find.text('적립'));
+    await frames(tester, 60);
+    expect(find.text('수량 3개'), findsOneWidget);
+    await tester.tap(find.byType(MorphingActionButton).hitTestable());
+    await frames(tester, 180);
+    expect(find.text('포인트에 반영됩니다'), findsNothing);
+    expect(find.text('포인트에 반영됐어요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 4)); // 알약 자동 숨김 타이머
+    await frames(tester, 60);
+  });
+
+  testWidgets('실행: 모양이 바뀌는 버튼 → 완료 알약', (tester) async {
+    await open(tester, '실행');
+    await tester.tap(find.text('시작'));
+    await frames(tester, 100);
+    expect(find.text('잘 처리됐어요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 4));
+    await frames(tester, 60);
+  });
+
+  testWidgets('내 정보: 알림·자동 항목만 스위치가 된다', (tester) async {
+    await open(tester, '나');
+    expect(find.byType(SpringToggle), findsNWidgets(2));
+    expect(tester.widgetList<SpringToggle>(find.byType(SpringToggle)).map((t) => t.value), [true, false]);
+    await tester.tap(find.byType(SpringToggle).last);
+    await frames(tester, 40);
+    expect(tester.widgetList<SpringToggle>(find.byType(SpringToggle)).map((t) => t.value), [true, true]);
+  });
+}

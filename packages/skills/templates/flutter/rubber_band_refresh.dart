@@ -18,6 +18,7 @@ class RubberBandRefresh extends StatefulWidget {
     required this.child,
     this.triggerDistance = 72,
     this.maxDistance = 140,
+    this.topInset = 0,
     this.color,
     this.semanticLabel = '새로고침',
     this.spring = const SpringDescription(mass: 1, stiffness: 320, damping: 30),
@@ -33,6 +34,9 @@ class RubberBandRefresh extends StatefulWidget {
 
   /// 아무리 당겨도 이 거리에 점점 가까워질 뿐 넘지 않는다(고무줄).
   final double maxDistance;
+
+  /// 화면 맨 위까지 쓰는 목록이면 상태 표시줄 높이(MediaQuery.paddingOf(context).top)를 넘겨 표시가 노치에 가리지 않게 한다.
+  final double topInset;
   final Color? color;
 
   /// 스크린리더의 사용자 지정 동작 이름.
@@ -179,7 +183,7 @@ class RubberBandRefreshState extends State<RubberBandRefresh> with TickerProvide
               children: [
                 Transform.translate(offset: Offset(0, shift), child: child),
                 Positioned(
-                  top: 0,
+                  top: widget.topInset,
                   left: 0,
                   right: 0,
                   height: d,

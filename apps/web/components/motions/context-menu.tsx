@@ -11,9 +11,11 @@ export type MenuAction = { label: string; icon: ReactNode; onSelect: () => void;
 const LONG_PRESS = 480;
 const ROW = 48;
 
-export function ContextMenu({ children, actions, label }: { children: ReactNode; actions: MenuAction[]; label: string }) {
+/** ghost: 떠오르는 복제본. 안에 공유 요소 전환(layoutId) 카드가 있으면 같은 id 가 둘이 되므로 따로 준다. */
+export function ContextMenu({ children, actions, label, ghost }: { children: ReactNode; actions: MenuAction[]; label: string; ghost?: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const held = useRef(false);
   const [pressing, setPressing] = useState(false);
   const [open, setOpen] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const { node: screen } = useScreen();
@@ -22,6 +24,7 @@ export function ContextMenu({ children, actions, label }: { children: ReactNode;
   const show = () => {
     const node = el.current;
     if (!node || !screen) return;
+    held.current = true;
     haptic("mediumImpact");
     setPressing(false);
     const r = node.getBoundingClientRect();
@@ -50,6 +53,7 @@ export function ContextMenu({ children, actions, label }: { children: ReactNode;
         animate={{ scale: pressing ? 0.95 : 1 }}
         transition={{ duration: (pressing ? 0.45 : 0.16) * timeScale, ease: "easeOut" }}
         onPointerDown={() => {
+          held.current = false;
           setPressing(true);
           timer.current = setTimeout(show, LONG_PRESS * timeScale);
         }}
@@ -61,12 +65,28 @@ export function ContextMenu({ children, actions, label }: { children: ReactNode;
           clearTimeout(timer.current);
           setPressing(false);
         }}
+        // 스크롤·밀기가 시작되면 길게 누름이 아니다
+        onPointerMove={(e) => {
+          if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) {
+            clearTimeout(timer.current);
+            setPressing(false);
+          }
+        }}
+        onPointerCancel={() => {
+          clearTimeout(timer.current);
+          setPressing(false);
+        }}
+        // 메뉴를 연 손가락을 뗄 때 생기는 클릭이 안쪽 카드를 누르지 않게 한다
+        onClickCapture={(e) => {
+          if (held.current) e.stopPropagation();
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           clearTimeout(timer.current);
           show();
         }}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget && e.key !== "ContextMenu") return; // 안쪽 카드의 Enter 는 카드가 처리
           if (e.key === "Enter" || e.key === " " || e.key === "ContextMenu") {
             e.preventDefault();
             show();
@@ -83,7 +103,7 @@ export function ContextMenu({ children, actions, label }: { children: ReactNode;
       {screen &&
         createPortal(
           <AnimatePresence>
-            {open && <Overlay key="menu" rect={open} actions={actions} onClose={close} screen={screen}>{children}</Overlay>}
+            {open && <Overlay key="menu" rect={open} actions={actions} onClose={close} screen={screen}>{ghost ?? children}</Overlay>}
           </AnimatePresence>,
           screen,
         )}

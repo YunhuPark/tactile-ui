@@ -8,7 +8,7 @@
 // </CollapsingHeaderScrollView>
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View, type ScrollViewProps, type ViewStyle } from "react-native";
-import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue } from "react-native-reanimated";
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, type SharedValue } from "react-native-reanimated";
 
 export type CollapsingHeaderScrollViewProps = Omit<ScrollViewProps, "onScroll" | "children"> & {
   title: string;
@@ -25,6 +25,11 @@ export type CollapsingHeaderScrollViewProps = Omit<ScrollViewProps, "onScroll" |
   backgroundColor?: string;
   color?: string;
   contentStyle?: ViewStyle;
+  /**
+   * 스크롤 뷰를 바꿔 끼울 때(예: RubberBandScrollView). scrollY 에 스크롤 위치를 적어 줘야 헤더가 접힌다.
+   * headerHeight 는 위를 덮는 상단 바 높이(topInset 포함).
+   */
+  renderScroll?: (p: { scrollY: SharedValue<number>; headerHeight: number; contentContainerStyle: ScrollViewProps["contentContainerStyle"]; children: ReactNode }) => ReactNode;
 };
 
 export function CollapsingHeaderScrollView({
@@ -38,6 +43,7 @@ export function CollapsingHeaderScrollView({
   backgroundColor = "#fff",
   color = "#191F28",
   contentStyle,
+  renderScroll,
   ...scrollProps
 }: CollapsingHeaderScrollViewProps) {
   const reduce = useReducedMotion();
@@ -65,22 +71,29 @@ export function CollapsingHeaderScrollView({
     };
   });
 
+  const headerHeight = topInset + collapsedHeight;
+  const contentContainerStyle = [{ paddingTop: headerHeight }, contentStyle];
+  const content = (
+    <>
+      <Animated.View style={[styles.large, { height: range }, large]}>
+        <Text accessibilityRole="header" numberOfLines={1} style={[styles.largeTitle, { color }]}>
+          {title}
+        </Text>
+        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      </Animated.View>
+      {children}
+    </>
+  );
+
   return (
     <View style={[styles.fill, { backgroundColor }]}>
-      <Animated.ScrollView
-        {...scrollProps}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={[{ paddingTop: topInset + collapsedHeight }, contentStyle]}
-      >
-        <Animated.View style={[styles.large, { height: range }, large]}>
-          <Text accessibilityRole="header" numberOfLines={1} style={[styles.largeTitle, { color }]}>
-            {title}
-          </Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-        </Animated.View>
-        {children}
-      </Animated.ScrollView>
+      {renderScroll ? (
+        renderScroll({ scrollY: y, headerHeight, contentContainerStyle, children: content })
+      ) : (
+        <Animated.ScrollView {...scrollProps} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={contentContainerStyle}>
+          {content}
+        </Animated.ScrollView>
+      )}
 
       <View pointerEvents="box-none" style={[styles.bar, { paddingTop: topInset, height: topInset + collapsedHeight, backgroundColor }]}>
         {/* 큰 타이틀이 헤더 역할을 하므로 작은 타이틀은 스크린리더에서 숨긴다(두 번 읽힘 방지). */}

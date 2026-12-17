@@ -50,12 +50,28 @@ argument-hint: "[도메인 또는 기획서 파일]"
     },
     { "label": "채팅", "icon": "chat", "kind": "feed", "title": "채팅", "sectionLabel": "최근 대화", "items": ["김이웃", "박당근"] },
     { "label": "나의 장터", "icon": "person", "kind": "profile", "title": "나의 장터", "items": ["판매 내역", "구매 내역", "관심 목록"] }
-  ]
+  ],
+  "motions": ["swipe-action-row", "rubber-band-refresh"]
 }
 ```
 
 - `icon`: `home search favorite person chat shopping wallet chart settings explore play calendar list notifications` 중 하나(RN 탭바에서는 이모지로 그린다 — 아이콘 폰트 의존성 0)
 - 문자열은 짧게(라벨 8자, 제목 16자, 항목 28자 이내). 넘치면 생성기가 자른다.
+
+- `motions`(선택): 더 넣을 기법. 앱에 실제로 필요한 것만 2–4개 고른다. 맞는 화면이 없는 기법은 생성기가 뺀다.
+
+| id | 무엇 | 들어가는 화면 |
+| :-- | :-- | :-- |
+| `swipe-action-row` | 밀어서 지우기 | dashboard · feed 목록 |
+| `context-menu` | 길게 눌러 메뉴 | dashboard · feed 목록 |
+| `rubber-band-refresh` | 당겨서 새로고침 | dashboard · feed |
+| `magnetic-fab` | 옮길 수 있는 둥근 추가 버튼 | feed (없으면 dashboard) |
+| `scrubbing-chart` | 훑어보는 차트 | dashboard |
+| `haptic-slider` | 눈금 있는 수량 슬라이더 | dashboard 시트 · action |
+| `morphing-action-button` | 로딩·완료로 모양이 바뀌는 버튼 | dashboard · action |
+| `confetti-burst` | 완료 축하 색종이 | dashboard · action |
+| `floating-pill` | 완료를 알리는 떠 있는 알약 | dashboard · action |
+| `spring-toggle` | 튕기는 스위치 | profile |
 
 5. 실행한다.
 
@@ -63,7 +79,7 @@ argument-hint: "[도메인 또는 기획서 파일]"
 npx tactile-ui scaffold --spec .tactile/app-spec.json
 ```
 
-`components/tactile/AppShell.tsx` 와 구성 모션 템플릿 5개(CollapsingHeader · RollingCounter · HeroCard · SnappingSheet · SlideToAct)가 생성된다.
+`components/tactile/AppShell.tsx` 와 구성 모션 템플릿 5개(CollapsingHeader · RollingCounter · HeroCard · SnappingSheet · SlideToAct), `motions` 로 고른 기법의 템플릿이 생성된다.
 CLI 가 없는 패키지를 알려 주면 그대로 설치한다: `npx expo install expo-haptics react-native-reanimated react-native-gesture-handler`.
 
 6. 진입 파일에 연결한다(기존 초기화 코드는 보존).

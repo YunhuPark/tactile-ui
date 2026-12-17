@@ -29,6 +29,7 @@ export function SwipeActionRow({
   const [width, setWidth] = useState(343);
   const [full, setFull] = useState(false);
   const armed = useRef(false);
+  const dragged = useRef(false);
   const x = useMotionValue(0);
   const open = -ACTION_W * actions.length;
   const reveal = useTransform(x, (v) => Math.min(width, Math.max(0, -v)));
@@ -81,6 +82,14 @@ export function SwipeActionRow({
         dragConstraints={{ left: fullSwipe ? -width : open, right: 0 }}
         dragElastic={{ left: fullSwipe ? 0 : 0.25, right: 0.2 }}
         dragMomentum={false}
+        onPointerDownCapture={() => (dragged.current = false)}
+        onDragStart={() => (dragged.current = true)}
+        // 민 직후나 열린 채로 누른 클릭이 안쪽 카드까지 눌러 버리지 않게 막는다.
+        onClickCapture={(e) => {
+          if (!dragged.current && x.get() === 0) return;
+          e.stopPropagation();
+          if (!dragged.current) close();
+        }}
         onDrag={() => {
           if (!fullSwipe) return;
           const over = -x.get() >= width * FULL;
@@ -101,7 +110,6 @@ export function SwipeActionRow({
           const shouldOpen = v < -400 || (v <= 400 && x.get() < open / 2);
           animate(x, shouldOpen ? open : 0, { ...spring, velocity: clampV(v) });
         }}
-        onClick={() => x.get() !== 0 && close()}
         style={{ x }}
         className="relative touch-pan-y bg-white"
       >

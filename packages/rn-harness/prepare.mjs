@@ -22,6 +22,8 @@ execFileSync(process.execPath, [cli, "add", ...ids, "--dir", "tactile", "--cwd",
 
 // /tactile-scaffold 가 만드는 App Shell 도 같은 템플릿 옆에 생성해 타입 검사·렌더 검사한다(Flutter 하네스와 같은 스펙).
 execFileSync(process.execPath, [cli, "scaffold", "--spec", join(here, "../flutter-harness/test/specs/all_kinds.json"), "-o", "tactile/AppShell.tsx", "--no-templates", "--cwd", here], { stdio: "inherit" });
+// 골라 넣는 기법 10개를 모두 켠 앱 뼈대
+execFileSync(process.execPath, [cli, "scaffold", "--spec", join(here, "../flutter-harness/test/specs/all_motions.json"), "-o", "tactile/AppShellMotions.tsx", "--no-templates", "--cwd", here], { stdio: "inherit" });
 
 // 웹 쇼케이스의 'Expo Go로 열기'가 쓰는 Snack 데모(App.tsx)도 같은 템플릿으로 타입 검사·렌더 검사한다.
 // Snack 안에서는 데모가 App.tsx, 템플릿이 tactile/ 에 놓이므로 여기서도 같은 배치로 둔다.

@@ -1,0 +1,70 @@
+{
+  "appName": "기법 앱",
+  "persona": "fluid",
+  "personaReason": "CI 검사용",
+  "brandColor": "#7C5CFF",
+  "tabs": [
+    {
+      "label": "홈",
+      "icon": "home",
+      "kind": "dashboard",
+      "title": "대시보드",
+      "subtitle": "오늘",
+      "metricLabel": "포인트",
+      "metricValue": 1200,
+      "metricSuffix": "P",
+      "ctaLabel": "적립",
+      "sectionLabel": "최근",
+      "items": [
+        "첫 번째 항목",
+        "두 번째 항목"
+      ]
+    },
+    {
+      "label": "피드",
+      "icon": "explore",
+      "kind": "feed",
+      "title": "피드",
+      "sectionLabel": "새 글",
+      "items": [
+        "글 하나",
+        "글 둘"
+      ]
+    },
+    {
+      "label": "실행",
+      "icon": "play",
+      "kind": "action",
+      "title": "실행",
+      "sectionLabel": "옵션",
+      "ctaLabel": "시작",
+      "items": [
+        "옵션 A",
+        "옵션 B"
+      ]
+    },
+    {
+      "label": "나",
+      "icon": "person",
+      "kind": "profile",
+      "title": "프로필",
+      "items": [
+        "계정",
+        "알림 설정",
+        "자동 로그인"
+      ]
+    }
+  ],
+  "motions": [
+    "swipe-action-row",
+    "context-menu",
+    "rubber-band-refresh",
+    "magnetic-fab",
+    "scrubbing-chart",
+    "morphing-action-button",
+    "confetti-burst",
+    "floating-pill",
+    "haptic-slider",
+    "spring-toggle"
+  ]
+}

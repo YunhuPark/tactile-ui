@@ -7,7 +7,7 @@ import prompts from "prompts";
 import { FRAMEWORK_LABEL, FRAMEWORKS, loadRegistry, type Framework } from "./assets.js";
 import { AGENT_LABEL, ALL_AGENTS, detectProject, type Agent, type Project } from "./detect.js";
 import { applyOps, DEFAULT_DIR, planAdd, planInit, type FileOp, type OpResult } from "./install.js";
-import { PERSONA_PHYSICS, RN_SHELL_DEPENDENCIES, generateAppShell, generateRNAppShell, normalizeSpec } from "./scaffold.js";
+import { activeMotions, PERSONA_PHYSICS, RN_SHELL_DEPENDENCIES, generateAppShell, generateRNAppShell, normalizeSpec } from "./scaffold.js";
 
 const pkg = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"));
 
@@ -203,10 +203,10 @@ program
     const code = rn ? generateRNAppShell(spec) : generateAppShell(spec, { materialImport: project.materialImport });
     const ops: FileOp[] = [{ path: out, content: code }];
     if (o.templates) {
-      // 앱 뼈대는 fintech-wallet 키트의 구성 모션 5종(킬러 모션)으로 조립된다. 키트 파일 자체는 필요 없다.
+      // 앱 뼈대는 fintech-wallet 키트의 구성 모션 5종(킬러 모션) + 스펙에서 고른 기법으로 조립된다. 키트 파일 자체는 필요 없다.
       const dir = out.replace(/[\\/][^\\/]+$/, "") || ".";
       const kitFile = rn ? "FintechWalletKit.tsx" : "fintech_wallet_kit.dart";
-      ops.push(...planAdd({ ids: ["fintech-wallet"], dir, materialImport: project.materialImport, framework: fw }).ops.filter((x) => !x.path.endsWith(kitFile)));
+      ops.push(...planAdd({ ids: ["fintech-wallet", ...activeMotions(spec)], dir, materialImport: project.materialImport, framework: fw }).ops.filter((x) => !x.path.endsWith(kitFile)));
     }
     const ph = PERSONA_PHYSICS[spec.persona];
     console.log(`\n  ${c.bold(spec.appName)} · ${FRAMEWORK_LABEL[fw]} · ${ph.label} (stiffness ${ph.stiffness} / damping ${ph.damping}) · ${spec.brandColor}`);

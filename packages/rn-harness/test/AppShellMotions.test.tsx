@@ -1,0 +1,113 @@
+import { fireEvent, render, screen } from "@testing-library/react-native";
+import { State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
+import { TactileAppShell } from "../tactile/AppShellMotions";
+import { TactileContextMenu } from "../tactile/ContextMenu";
+import { drag, layout, stubWindowRect } from "./gesture";
+import { flush, heavy } from "./util";
+
+// prepare.mjs 가 ../flutter-harness/test/specs/all_motions.json 으로 생성한 App Shell (골라 넣는 기법 10개 모두 켬)
+const row = (name: string) => screen.getByRole("button", { name });
+const openTab = (name: string) => fireEvent.press(screen.getByRole("tab", { name }));
+
+describe("TactileAppShell + 골라 넣은 기법", () => {
+  it("목록 한 줄을 끝까지 밀면 지워진다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    let clip = row("첫 번째 항목").parent;
+    while (clip && !clip.props.onLayout) clip = clip.parent;
+    layout(clip!, 343, 72);
+    drag(screen.UNSAFE_getAllByType(TactileContextMenu)[0], -300, 0); // 카드 바깥의 미는 줄을 잡는다
+    await flush(100);
+    expect(screen.queryByRole("button", { name: "첫 번째 항목" })).toBeNull();
+    expect(heavy()).toBe(1);
+  });
+
+  it("길게 누르면 메뉴가 뜨고 상세는 열리지 않는다. '맨 위로'를 고르면 순서가 바뀐다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    const second = row("두 번째 항목");
+    stubWindowRect(second, 16, 480, 343, 72);
+    fireEvent(second, "longPress");
+    await flush(400);
+    expect(screen.queryByText("상세 정보")).toBeNull();
+    fireEvent.press(screen.getByRole("menuitem", { name: "맨 위로" }));
+    await flush(400);
+    expect(screen.getAllByRole("button", { name: /번째 항목/ }).map((b) => b.props.accessibilityLabel)).toEqual(["두 번째 항목", "첫 번째 항목"]);
+  });
+
+  it("스크린리더는 카드에서 바로 지우거나 열 수 있다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
+    await flush(100);
+    expect(screen.queryByRole("button", { name: "첫 번째 항목" })).toBeNull();
+    stubWindowRect(row("두 번째 항목"), 16, 400, 343, 72);
+    fireEvent(row("두 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+    await flush(600);
+    expect(screen.getByText("상세 정보")).toBeTruthy();
+  });
+
+  it("홈 버튼은 모양이 바뀌는 버튼 → 숫자가 오르고 시트가 닫힌 뒤 알약이 뜬다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    expect(screen.getByLabelText(/포인트 일주일 흐름/)).toBeTruthy();
+    fireEvent.press(row("적립"));
+    await flush(600);
+    const buttons = screen.getAllByRole("button", { name: "적립" });
+    fireEvent.press(buttons[buttons.length - 1]);
+    await flush(1600);
+    expect(screen.queryByText("포인트에 반영됩니다")).toBeNull();
+    expect(screen.getByRole("text", { name: /1,203P/ })).toBeTruthy(); // 수량 3개만큼
+    expect(screen.getByRole("button", { name: "적립 완료, 포인트에 반영됐어요" })).toBeTruthy();
+  });
+
+  it("떠 있는 버튼을 누르면 맨 위에 새 줄이 생긴다", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    openTab("피드");
+    const area = screen.UNSAFE_getByProps({ accessibilityLabel: "새로 만들기" });
+    layout(area.findAll((n) => typeof n.props.onLayout === "function")[0] ?? area, 375, 700);
+    await flush(50);
+    fireEvent(screen.getByRole("button", { name: "새로 만들기" }), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+    await flush(100);
+    expect(screen.getAllByRole("button", { name: /글 |새 항목/ }).map((b) => b.props.accessibilityLabel)).toEqual(["새 항목 1", "글 하나", "글 둘"]);
+  });
+
+  it("당겨서 새로고침하면 지운 줄이 돌아온다 (접히는 제목과 함께)", async () => {
+    render(<TactileAppShell />);
+    await flush(1000);
+    fireEvent(row("첫 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
+    await flush(100);
+    openTab("피드");
+    fireEvent(row("글 하나"), "accessibilityAction", { nativeEvent: { actionName: "remove" } });
+    await flush(100);
+    // 제스처 테스트 id 는 탭마다 겹쳐 어느 탭이 잡힐지 모르므로, 두 탭 모두 한 줄씩 지우고 한쪽이 돌아오는지 본다.
+    const gone = () => ["첫 번째 항목", "글 하나"].filter((x) => !screen.queryAllByText(x, { includeHiddenElements: true }).length).length;
+    expect(gone()).toBe(2);
+    const ys = [40, 120, 250, 300];
+    const pan = getByGestureTestId("tactile-refresh-pan");
+    fireGestureHandler(pan, [{ state: State.BEGAN, translationY: 0 }, { state: State.ACTIVE, translationY: 0 }, ...ys.map((translationY) => ({ translationY })), { state: State.END, translationY: 300 }]);
+    await flush(1200);
+    expect(gone()).toBe(1);
+  });
+
+  it("실행 탭: 수량 슬라이더 + 모양이 바뀌는 버튼", async () => {
+    render(<TactileAppShell />);
+    openTab("실행");
+    expect(screen.getByRole("adjustable", { name: /수량/ })).toBeTruthy();
+    fireEvent.press(row("시작"));
+    await flush(1200);
+    expect(screen.getByRole("button", { name: "시작 완료, 잘 처리됐어요" })).toBeTruthy();
+  });
+
+  it("내 정보: 알림·자동 항목만 스위치가 된다", () => {
+    render(<TactileAppShell />);
+    openTab("나");
+    expect(screen.getAllByRole("switch").map((x) => x.props.accessibilityLabel)).toEqual(["알림 설정", "자동 로그인"]);
+    expect(screen.getAllByRole("switch").map((x) => x.props.accessibilityState.checked)).toEqual([true, false]);
+    fireEvent.press(screen.getByRole("switch", { name: "자동 로그인" }));
+    expect(screen.getByRole("switch", { name: "자동 로그인" }).props.accessibilityState.checked).toBe(true);
+    expect(row("계정")).toBeTruthy();
+  });
+});

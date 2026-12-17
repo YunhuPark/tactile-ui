@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { haptic } from "@/lib/haptics";
 import { useSpring } from "@/lib/physics";
@@ -13,14 +13,15 @@ export type Tx = { id: number; name: string; amount?: number; date?: string; emo
 export const signed = (n: number) => `${n > 0 ? "+" : ""}${formatKRW(n)}원`;
 
 /** 카드 → 상세 헤더 공유 요소 전환. 상세에서 오른쪽으로 밀면 닫힌다. */
-export function HeroTxList({ txs }: { txs: Tx[] }) {
+export function HeroTxList({ txs, wrapRow }: { txs: Tx[]; /** 줄마다 다른 기법(밀기·길게 누르기)으로 감쌀 때 */ wrapRow?: (tx: Tx, row: ReactNode) => ReactNode }) {
   const [sel, setSel] = useState<Tx | null>(null);
   const spring = useSpring();
 
   return (
     <LayoutGroup>
       <div className="space-y-2">
-        {txs.map((tx) => (
+        {txs.map((tx) => {
+          const row = (
           <motion.button
             key={tx.id}
             layout="position"
@@ -55,7 +56,9 @@ export function HeroTxList({ txs }: { txs: Tx[] }) {
               </svg>
             )}
           </motion.button>
-        ))}
+          );
+          return wrapRow ? <Fragment key={tx.id}>{wrapRow(tx, row)}</Fragment> : row;
+        })}
       </div>
       <AnimatePresence>{sel && <HeroDetail key={sel.id} tx={sel} onClose={() => setSel(null)} />}</AnimatePresence>
     </LayoutGroup>

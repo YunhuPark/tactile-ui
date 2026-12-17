@@ -27,6 +27,10 @@ export type HeroCardProps = {
   style?: ViewStyle;
   onOpen?: () => void;
   onClose?: () => void;
+  /** 길게 누름(메뉴 열기 등). 상세는 열리지 않는다. */
+  onLongPress?: () => void;
+  /** 스크린리더용 추가 동작 (예: 삭제) */
+  accessibilityActions?: { name: string; label: string; onPress: () => void }[];
 };
 
 // Material 3 emphasized decelerate — 출발은 빠르고 도착은 부드럽게
@@ -43,6 +47,8 @@ export function HeroCard({
   style,
   onOpen,
   onClose,
+  onLongPress,
+  accessibilityActions,
 }: HeroCardProps) {
   const reduce = useReducedMotion();
   const screen = useWindowDimensions();
@@ -123,6 +129,17 @@ export function HeroCard({
         accessibilityHint="열면 자세히 보여요"
         onPressIn={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
         onPress={open}
+        onLongPress={onLongPress}
+        accessibilityActions={accessibilityActions ? [{ name: "activate" }, ...accessibilityActions.map(({ name, label }) => ({ name, label }))] : undefined}
+        onAccessibilityAction={
+          accessibilityActions
+            ? (e) => {
+                const name = e.nativeEvent.actionName;
+                if (name === "activate") open();
+                else accessibilityActions.find((a) => a.name === name)?.onPress();
+              }
+            : undefined
+        }
         style={({ pressed }) => [
           { borderRadius: radius, backgroundColor, overflow: "hidden", opacity: rect ? 0 : 1, transform: [{ scale: pressed && !reduce ? 0.97 : 1 }] },
           style,

@@ -24,6 +24,7 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 
 export type RubberBandScrollViewProps = Omit<ScrollViewProps, "onScroll" | "bounces" | "overScrollMode"> & {
@@ -36,6 +37,10 @@ export type RubberBandScrollViewProps = Omit<ScrollViewProps, "onScroll" | "boun
   color?: string;
   accessibilityLabel?: string;
   spring?: { stiffness: number; damping: number };
+  /** 스크롤 위치를 밖에서도 쓸 때(접히는 헤더 등) 여기에 함께 적어 준다 */
+  scrollOffset?: SharedValue<number>;
+  /** 위에 고정 헤더가 덮여 있으면 그 높이만큼 표시를 내린다 */
+  indicatorTop?: number;
 };
 
 function useScreenReader() {
@@ -56,6 +61,8 @@ export function RubberBandScrollView({
   color = "#3182F6",
   accessibilityLabel = "새로고침",
   spring = { stiffness: 320, damping: 30 },
+  scrollOffset,
+  indicatorTop = 0,
   ...rest
 }: RubberBandScrollViewProps) {
   const reduce = useReducedMotion();
@@ -89,6 +96,7 @@ export function RubberBandScrollView({
 
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
+    if (scrollOffset) scrollOffset.value = e.contentOffset.y;
   });
 
   const pan = Gesture.Pan()
@@ -137,7 +145,7 @@ export function RubberBandScrollView({
 
   return (
     <View style={styles.fill}>
-      <Animated.View pointerEvents="none" style={[styles.indicator, indicator]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Animated.View pointerEvents="none" style={[styles.indicator, { top: indicatorTop }, indicator]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {refreshing ? <ActivityIndicator color={color} /> : <Animated.View style={[styles.ring, ring]} />}
       </Animated.View>
       <GestureDetector gesture={Gesture.Simultaneous(pan, Gesture.Native())}>

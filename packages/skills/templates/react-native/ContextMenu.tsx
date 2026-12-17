@@ -14,7 +14,7 @@
 //   <MessageBubble msg={msg} />
 // </TactileContextMenu>
 import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -30,6 +30,8 @@ import {
 
 export type TactileMenuAction = { label: string; onPress: () => void; icon?: ReactNode; destructive?: boolean };
 
+export type TactileContextMenuHandle = { open: () => void };
+
 export type TactileContextMenuProps = {
   children: ReactNode;
   actions: TactileMenuAction[];
@@ -39,6 +41,11 @@ export type TactileContextMenuProps = {
   menuWidth?: number;
   backdropColor?: string;
   onOpen?: () => void;
+  /**
+   * "manual" 이면 길게 누름을 직접 받지 않고 ref.open() 으로만 연다.
+   * 안에 이미 누르는 카드·버튼이 있으면 안쪽이 터치를 가져가므로, 안쪽 onLongPress 에서 open() 을 부른다.
+   */
+  trigger?: "longPress" | "manual";
 };
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -55,15 +62,10 @@ function useReduceMotion() {
 
 const ITEM_H = 48;
 
-export function TactileContextMenu({
-  children,
-  actions,
-  delayMs = 450,
-  borderRadius = 16,
-  menuWidth = 220,
-  backdropColor = "rgba(0,0,0,0.35)",
-  onOpen,
-}: TactileContextMenuProps) {
+export const TactileContextMenu = forwardRef<TactileContextMenuHandle, TactileContextMenuProps>(function TactileContextMenu(
+  { children, actions, delayMs = 450, borderRadius = 16, menuWidth = 220, backdropColor = "rgba(0,0,0,0.35)", onOpen, trigger = "longPress" },
+  ref,
+) {
   const reduce = useReduceMotion();
   const screen = useWindowDimensions();
   const box = useRef<View>(null);
@@ -94,6 +96,8 @@ export function TactileContextMenu({
     else go({ x: 16, y: screen.height / 3, width: screen.width - 32, height: 64 });
   };
 
+  useImperativeHandle(ref, () => ({ open: show }));
+
   const close = (then?: () => void) => {
     Animated.timing(open, { toValue: 0, duration: reduce ? 0 : 200, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
       setRect(null);
@@ -118,19 +122,25 @@ export function TactileContextMenu({
 
   return (
     <>
-      <Pressable
-        ref={box}
-        collapsable={false}
-        delayLongPress={delayMs}
-        onPressIn={pressIn}
-        onPressOut={pressOut}
-        onLongPress={show}
-        accessibilityActions={actions.map((a) => ({ name: a.label, label: a.label }))}
-        onAccessibilityAction={onAccessibilityAction}
-        accessibilityHint="길게 눌러 메뉴 열기"
-      >
-        <Animated.View style={{ transform: [{ scale: press }], opacity: rect ? 0 : 1 }}>{children}</Animated.View>
-      </Pressable>
+      {trigger === "manual" ? (
+        <View ref={box} collapsable={false} style={{ opacity: rect ? 0 : 1 }}>
+          {children}
+        </View>
+      ) : (
+        <Pressable
+          ref={box}
+          collapsable={false}
+          delayLongPress={delayMs}
+          onPressIn={pressIn}
+          onPressOut={pressOut}
+          onLongPress={show}
+          accessibilityActions={actions.map((a) => ({ name: a.label, label: a.label }))}
+          onAccessibilityAction={onAccessibilityAction}
+          accessibilityHint="길게 눌러 메뉴 열기"
+        >
+          <Animated.View style={{ transform: [{ scale: press }], opacity: rect ? 0 : 1 }}>{children}</Animated.View>
+        </Pressable>
+      )}
       <Modal visible={!!rect} transparent animationType="none" statusBarTranslucent onRequestClose={() => close()}>
         <Pressable accessibilityRole="button" accessibilityLabel="메뉴 닫기" style={StyleSheet.absoluteFill} onPress={() => close()}>
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: backdropColor, opacity: open }]} />
@@ -190,7 +200,7 @@ export function TactileContextMenu({
       </Modal>
     </>
   );
-}
+});
 
 const styles = StyleSheet.create({
   destructive: { color: "#F04452" },

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dartStr, generateAppShell, generateRNAppShell, jsStr, normalizeSpec } from "../dist/scaffold.js";
+import { activeMotions, dartStr, generateAppShell, generateRNAppShell, jsStr, motionTabs, normalizeSpec, SHELL_MOTION_IDS, toggleItems } from "../dist/scaffold.js";
 
 test("dartStr 는 $ ' \\ 개행을 이스케이프한다 (코드 주입 방지)", () => {
   assert.equal(dartStr("a$b"), "'a\\$b'");
@@ -85,4 +85,39 @@ test("홈 숫자는 크기에 맞게 늘어난다 (예약 3건이 1,003건이 �
   assert.match(generateRNAppShell(spec(3)), /v \+ 1\)/);
   assert.match(generateAppShell(spec(1284500)), /_value \+= 1000\)/);
   assert.match(generateRNAppShell(spec(1284500)), /v \+ 1000\)/);
+});
+
+test("고른 기법: 아는 것만 남기고, 놓을 화면이 없으면 코드에 넣지 않는다", () => {
+  const tabs = [{ kind: "feed" }, { kind: "profile", items: ["계정", "알림 설정"] }];
+  assert.deepEqual(normalizeSpec({ tabs }).motions, []);
+  assert.deepEqual(normalizeSpec({ tabs, motions: "swipe-action-row" }).motions, []);
+  const s = normalizeSpec({ tabs, motions: ["<script>", "confetti-burst", "swipe-action-row", "swipe-action-row"] });
+  assert.deepEqual(s.motions, ["swipe-action-row", "confetti-burst"]);
+  assert.deepEqual(activeMotions(s), ["swipe-action-row"]);
+  for (const code of [generateAppShell(s), generateRNAppShell(s)]) {
+    assert.match(code, /SwipeActionRow/);
+    assert.doesNotMatch(code, /[Cc]onfetti/);
+  }
+  assert.deepEqual(toggleItems(s.tabs[1]), [1]);
+});
+
+test("떠 있는 버튼은 목록 탭에, 목록 탭이 없으면 홈에 놓는다", () => {
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "feed" }] }), "magnetic-fab"), [1]);
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "profile" }] }), "magnetic-fab"), [0]);
+});
+
+test("기법을 하나씩 켜도 그 템플릿만 import 하고, 괄호 짝이 맞는다", () => {
+  const tabs = [{ kind: "dashboard", metricSuffix: "원" }, { kind: "feed" }, { kind: "action" }, { kind: "profile" }];
+  const balanced = (code) => {
+    const bare = code.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/r?'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g, "");
+    for (const [a, b] of ["()", "[]", "{}"]) assert.equal(bare.split(a).length, bare.split(b).length, `${a}${b}`);
+  };
+  for (const m of SHELL_MOTION_IDS) {
+    const s = normalizeSpec({ tabs, motions: [m] });
+    const dart = generateAppShell(s);
+    assert.match(dart, new RegExp(`import '${m.replace(/-/g, "_")}\\.dart';`));
+    balanced(dart);
+    balanced(generateRNAppShell(s));
+    for (const other of SHELL_MOTION_IDS) if (other !== m) assert.doesNotMatch(dart, new RegExp(`import '${other.replace(/-/g, "_")}`));
+  }
 });
