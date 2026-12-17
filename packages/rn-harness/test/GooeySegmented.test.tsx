@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { useState } from "react";
-import { AccessibilityInfo, Text } from "react-native";
+import { createRef, useState } from "react";
+import { AccessibilityInfo, Text, type View } from "react-native";
 import { GooeySegmentedControl } from "../tactile/GooeySegmented";
 import { layout } from "./gesture";
 import { flush, H } from "./util";
@@ -56,6 +56,13 @@ describe("GooeySegmentedControl", () => {
     expect(indicatorWidth()).toBeGreaterThan(SEG * 1.15);
     await flush(1500);
     expect(indicatorWidth()).toBeCloseTo(SEG, 0);
+  });
+
+  it("segmentRefs 로 칸마다 ref 가 붙는다", () => {
+    const refs = [createRef<View>(), createRef<View>(), createRef<View>()];
+    render(<GooeySegmentedControl labels={["오늘", "이번 주", "이번 달"]} selected={0} onChange={() => {}} segmentRefs={refs} />);
+    for (const r of refs) expect(r.current).not.toBeNull();
+    expect(new Set(refs.map((r) => r.current)).size).toBe(3);
   });
 
   it("동작 줄이기면 늘어나지 않고 바로 최종 위치다", async () => {
