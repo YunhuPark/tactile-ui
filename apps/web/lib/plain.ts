@@ -45,6 +45,7 @@ export const PLAIN: Record<ItemId, { title: string; line: string; color?: string
   "double-tap-like": { title: "두 번 눌러 좋아요", line: "사진을 톡톡 두 번 누르면 누른 자리에서 하트가 튀어 올라요." },
   "coach-mark": { title: "안내 말풍선", line: "처음 켠 사람에게 어디를 누르면 되는지 한 곳씩 비추며 알려 줘요." },
   "onboarding-intro": { title: "소개 화면", line: "앱을 처음 켜면 무엇을 하는 앱인지 몇 장으로 보여 주고 시작해요." },
+  "gooey-segmented": { title: "끈적한 선택 탭", line: "탭을 바꾸면 선택 표시가 젤리처럼 늘어나며 따라와요." },
 };
 
 export const plainName = (id: ItemId) => PLAIN[id]?.title || id;

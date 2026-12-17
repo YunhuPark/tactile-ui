@@ -42,7 +42,8 @@ export type ItemId =
   | "wheel-picker"
   | "double-tap-like"
   | "coach-mark"
-  | "onboarding-intro";
+  | "onboarding-intro"
+  | "gooey-segmented";
 
 export type CatalogItem = {
   id: ItemId;
@@ -647,6 +648,18 @@ export const ITEMS: CatalogItem[] = [
     haptics: [{ at: "장 바뀜", type: "selectionClick" }, { at: "시작하기", type: "mediumImpact" }],
     rules: ["R1", "R3", "R4"],
     try: "옆으로 밀거나 다음을 눌러 끝까지 넘겨 보세요.",
+  },
+  {
+    id: "gooey-segmented",
+    kind: "motion",
+    name: "Gooey Segmented Control",
+    short: "GooeySegmented",
+    desc: "선택 표시의 앞쪽 가장자리는 빠르게, 뒤쪽은 늦게 따라와 탭 사이에서 끈적하게 늘어나고 가운데 목이 가늘어졌다가 끊어지듯 안착한다. 같은 탭을 다시 누르면 아무 일도 없다.",
+    file: "gooey_segmented.dart",
+    widget: "GooeySegmentedControl",
+    haptics: [{ at: "탭 전환", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4", "A1"],
+    try: "맨 오른쪽 탭을 눌러 선택 표시가 늘어나는 걸 보고, 0.2x 슬로우로 목이 가늘어지는 순간을 보세요.",
   },
 ];
 
