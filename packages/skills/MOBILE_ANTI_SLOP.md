@@ -72,6 +72,8 @@ description: Mobile UX constitution for Flutter apps. Always apply when writing 
 | `Bouncy & Playful` | 400 | 18 | 소셜·커머스 (눈에 띄는 튕김) |
 | `Fluid & Editorial` | 180 | 24 | 콘텐츠·라이프 (느리고 부드러움) |
 
+눌림도 페르소나를 따른다. Crisp·Fluid는 균일 스케일 `0.97`이지만, **Bouncy는 부피 보존(squash and stretch)** 으로 누른다: 세로 `scaleY 0.97`이면 가로 `scaleX 1/0.97 ≈ 1.031`로 퍼져 면적이 유지되고 젤리처럼 눌린다. 공식은 `scaleX = 1 / scaleY`. 감속 설정에서는 스쿼시도 끈다. 템플릿에서는 `TactilePressable(squash: true)` 로 켠다.
+
 ```dart
 const crisp = SpringDescription(mass: 1, stiffness: 320, damping: 30);
 ```
