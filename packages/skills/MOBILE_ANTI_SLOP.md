@@ -130,3 +130,4 @@ const crisp = SpringDescription(mass: 1, stiffness: 320, damping: 30);
 | 처음 온 사람 안내 | `coach_mark.dart` |
 | 첫 실행 소개 | `onboarding_intro.dart` |
 | 기간·보기 전환 탭 | `gooey_segmented.dart` |
+| 카드 펼쳐서 고르기 | `fan_card_stack.dart` |
