@@ -21,6 +21,8 @@ export type FilterChipsProps = {
   color?: string;
   /** 줄 양끝 여백 */
   inset?: number;
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.95, scaleX 1/0.95. 감속 설정에서는 끈다. */
+  squash?: boolean;
   spring?: Spring;
 };
 
@@ -40,19 +42,19 @@ function useReduceMotion() {
   return reduce;
 }
 
-export function FilterChips({ labels, selected, onChange, allLabel = "전체", color = "#3182F6", inset = 16, spring = SPRING }: FilterChipsProps) {
+export function FilterChips({ labels, selected, onChange, allLabel = "전체", color = "#3182F6", inset = 16, squash = false, spring = SPRING }: FilterChipsProps) {
   const toggle = (i: number) => onChange(selected.includes(i) ? selected.filter((x) => x !== i) : [...selected, i].sort((a, b) => a - b));
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bar} contentContainerStyle={{ paddingHorizontal: inset - 4 }}>
-      <Chip label={allLabel} on={selected.length === 0} check={false} color={color} spring={spring} onPress={() => selected.length > 0 && onChange([])} />
+      <Chip label={allLabel} on={selected.length === 0} check={false} color={color} squash={squash} spring={spring} onPress={() => selected.length > 0 && onChange([])} />
       {labels.map((l, i) => (
-        <Chip key={l} label={l} on={selected.includes(i)} check color={color} spring={spring} onPress={() => toggle(i)} />
+        <Chip key={l} label={l} on={selected.includes(i)} check color={color} squash={squash} spring={spring} onPress={() => toggle(i)} />
       ))}
     </ScrollView>
   );
 }
 
-function Chip({ label, on, check, color, spring, onPress }: { label: string; on: boolean; check: boolean; color: string; spring: Spring; onPress: () => void }) {
+function Chip({ label, on, check, color, squash, spring, onPress }: { label: string; on: boolean; check: boolean; color: string; squash: boolean; spring: Spring; onPress: () => void }) {
   const reduce = useReduceMotion();
   const open = useRef(new Animated.Value(on ? 1 : 0)).current; // 0 = 체크가 접힘, 1 = 펼쳐짐
   const { stiffness, damping, mass = 1 } = spring;
@@ -74,7 +76,7 @@ function Chip({ label, on, check, color, spring, onPress }: { label: string; on:
       style={styles.touch}
     >
       {({ pressed }) => (
-        <View style={[styles.chip, { backgroundColor: on ? color : "#fff", transform: [{ scale: pressed && !reduce ? 0.95 : 1 }] }]}>
+        <View style={[styles.chip, { backgroundColor: on ? color : "#fff", transform: pressed && !reduce ? (squash ? [{ scaleY: 0.95 }, { scaleX: 1 / 0.95 }] : [{ scale: 0.95 }]) : [{ scale: 1 }] }]}>
           {check && (
             <Animated.View style={[styles.check, { opacity: open, transform: [{ scale: open }], width: open.interpolate({ inputRange: [0, 1], outputRange: [0, 20], extrapolateLeft: "clamp" }) }]}>
               <Text style={[styles.tick, { color: ink }]}>✓</Text>

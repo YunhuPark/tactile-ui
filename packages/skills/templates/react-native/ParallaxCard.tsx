@@ -62,9 +62,11 @@ export type ParallaxCardProps = {
   accessibilityLabel?: string;
   /** ParallaxScrollView 밖에서 쓸 때: 바깥 스크롤 뷰의 스크롤 위치 */
   scrollY?: SharedValue<number>;
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.98, scaleX 1/0.98. 감속 설정에서는 끈다. */
+  squash?: boolean;
 };
 
-export function ParallaxCard({ background, children, height = 220, depth = 0.25, radius = 24, style, onPress, accessibilityLabel, scrollY }: ParallaxCardProps) {
+export function ParallaxCard({ background, children, height = 220, depth = 0.25, radius = 24, style, onPress, accessibilityLabel, scrollY, squash = false }: ParallaxCardProps) {
   const scroll = useContext(ScrollCtx);
   const reduce = useReducedMotion();
   const top = useSharedValue(0);
@@ -105,7 +107,9 @@ export function ParallaxCard({ background, children, height = 220, depth = 0.25,
 
   return onPress ? (
     <Pressable onLayout={onLayout} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
-      {({ pressed }) => <View style={{ transform: [{ scale: pressed ? 0.98 : 1 }] }}>{body}</View>}
+      {({ pressed }) => (
+        <View style={{ transform: pressed && !(squash && reduce) ? (squash ? [{ scaleY: 0.98 }, { scaleX: 1 / 0.98 }] : [{ scale: 0.98 }]) : [{ scale: 1 }] }}>{body}</View>
+      )}
     </Pressable>
   ) : (
     <View onLayout={onLayout} accessibilityLabel={accessibilityLabel}>

@@ -19,6 +19,8 @@ export type MorphingActionButtonProps = {
   /** 완료 표시 후 원래 버튼으로 돌아가기까지(ms). 0 이면 완료 상태로 남는다. */
   resetAfter?: number;
   disabled?: boolean;
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.97, scaleX 1/0.97. 감속 설정에서는 끈다. */
+  squash?: boolean;
   spring?: { stiffness: number; damping: number; mass?: number };
 };
 
@@ -47,6 +49,7 @@ export function MorphingActionButton({
   height = 56,
   resetAfter = 1600,
   disabled = false,
+  squash = false,
   spring = { stiffness: 320, damping: 30, mass: 1 },
 }: MorphingActionButtonProps) {
   const reduce = useReduceMotion();
@@ -137,7 +140,7 @@ export function MorphingActionButton({
               borderRadius: height / 2,
               backgroundColor: bg,
               opacity: disabled ? 0.4 : 1,
-              transform: [{ translateX: shake }, { scale: press }],
+              transform: squash ? [{ translateX: shake }, { scaleY: press }, { scaleX: Animated.divide(1, press) }] : [{ translateX: shake }, { scale: press }],
             },
           ]}
         >

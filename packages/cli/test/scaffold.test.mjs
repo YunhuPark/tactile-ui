@@ -55,6 +55,19 @@ test("Bouncy 페르소나는 부피 보존 눌림(squash), Crisp는 균일 눌�
   assert.match(rnBouncy, /scaleY: 0\.97.*scaleX: 1 \/ 0\.97/);
   const rnCrisp = generateRNAppShell(normalizeSpec({ persona: "crisp", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
   assert.doesNotMatch(rnCrisp, /scaleY/);
+  // 단순 눌림 템플릿(FilterChips·MorphingActionButton·OnboardingIntro)도 Bouncy에서만 squash가 켜진다.
+  const tabs = [{ kind: "dashboard" }, { kind: "feed" }, { kind: "action" }];
+  const motions = ["filter-chips", "morphing-action-button", "onboarding-intro"];
+  const bouncyFull = generateAppShell(normalizeSpec({ persona: "bouncy", tabs, motions }));
+  assert.match(bouncyFull, /FilterChips\([\s\S]*?squash: true/);
+  const crispFull = generateAppShell(normalizeSpec({ persona: "crisp", tabs, motions }));
+  assert.doesNotMatch(crispFull, /squash: true/);
+  const rnBouncyFull = generateRNAppShell(normalizeSpec({ persona: "bouncy", tabs, motions }));
+  assert.match(rnBouncyFull, /<FilterChips[^\n]*\bsquash\b/);
+  assert.match(rnBouncyFull, /<MorphingActionButton[\s\S]*?\bsquash\b/);
+  assert.match(rnBouncyFull, /<OnboardingIntro[\s\S]*?\bsquash\b/);
+  const rnCrispFull = generateRNAppShell(normalizeSpec({ persona: "crisp", tabs, motions }));
+  assert.doesNotMatch(rnCrispFull, /\bsquash\b/);
 });
 
 test("페르소나 스프링과 브랜드 컬러가 코드에 반영된다", () => {
