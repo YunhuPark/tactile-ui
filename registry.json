@@ -937,6 +937,116 @@
         "flutter": "packages/skills/templates/flutter/fan_card_stack.dart",
         "react-native": "packages/skills/templates/react-native/FanCardStack.tsx"
       }
+    },
+    {
+      "motionId": "progress-ring",
+      "name": "Progress Ring",
+      "category": "data",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "strokeRatio": 0.1
+      },
+      "hapticPattern": [
+        {
+          "at": "goal",
+          "type": "heavyImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R6",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/progress_ring.dart",
+        "react-native": "packages/skills/templates/react-native/ProgressRing.tsx"
+      }
+    },
+    {
+      "motionId": "live-tracker",
+      "name": "Live Progress Tracker",
+      "category": "data",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "pulseMs": 1400
+      },
+      "hapticPattern": [
+        {
+          "at": "step",
+          "type": "selectionClick"
+        },
+        {
+          "at": "done",
+          "type": "heavyImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R6",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/live_tracker.dart",
+        "react-native": "packages/skills/templates/react-native/LiveTracker.tsx"
+      }
+    },
+    {
+      "motionId": "step-wizard",
+      "name": "Step Wizard",
+      "category": "navigation",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30
+      },
+      "hapticPattern": [
+        {
+          "at": "step",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R4",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/step_wizard.dart",
+        "react-native": "packages/skills/templates/react-native/StepWizard.tsx"
+      }
+    },
+    {
+      "motionId": "flip-card",
+      "name": "3D Flip Card",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "stiffness": 320,
+        "damping": 30,
+        "perspective": 900
+      },
+      "hapticPattern": [
+        {
+          "at": "flip",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/flip_card.dart",
+        "react-native": "packages/skills/templates/react-native/FlipCard.tsx"
+      }
     }
   ],
   "kits": [

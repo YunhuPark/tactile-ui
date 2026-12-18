@@ -47,6 +47,10 @@ export const PLAIN: Record<ItemId, { title: string; line: string; color?: string
   "onboarding-intro": { title: "소개 화면", line: "앱을 처음 켜면 무엇을 하는 앱인지 몇 장으로 보여 주고 시작해요." },
   "gooey-segmented": { title: "끈적한 선택 탭", line: "탭을 바꾸면 선택 표시가 젤리처럼 늘어나며 따라와요." },
   "fan-card-stack": { title: "부채꼴 카드 고르기", line: "겹쳐 쌓인 카드를 누르면 부채꼴로 펼쳐져 하나를 골라요." },
+  "progress-ring": { title: "링 게이지", line: "목표까지 얼마나 왔는지 링이 차올라요. 다 채우면 묵직하게 알려 줘요." },
+  "live-tracker": { title: "진행 단계 표시", line: "지금 어느 단계인지와 남은 시간을 보여 줘요. 단계가 넘어가면 막대가 차올라요." },
+  "step-wizard": { title: "한 화면 한 질문", line: "긴 입력을 한 번에 하나씩 물어요. 위 막대로 얼마나 남았는지 보여 줘요." },
+  "flip-card": { title: "카드 뒤집기", line: "카드를 누르면 입체적으로 뒤집혀 뒷면의 내용이 나와요." },
 };
 
 export const plainName = (id: ItemId) => PLAIN[id]?.title || id;

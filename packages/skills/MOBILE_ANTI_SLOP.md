@@ -131,3 +131,7 @@ const crisp = SpringDescription(mass: 1, stiffness: 320, damping: 30);
 | 첫 실행 소개 | `onboarding_intro.dart` |
 | 기간·보기 전환 탭 | `gooey_segmented.dart` |
 | 카드 펼쳐서 고르기 | `fan_card_stack.dart` |
+| 목표 달성 링 | `progress_ring.dart` |
+| 진행 상태 | `live_tracker.dart` |
+| 질문형 단계 | `step_wizard.dart` |
+| 뒤집는 카드 | `flip_card.dart` |

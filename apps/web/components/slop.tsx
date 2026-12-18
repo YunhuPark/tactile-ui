@@ -98,7 +98,7 @@ function List({ items = ROWS }: { items?: string[] }) {
   );
 }
 
-/* ───────────── 화면 36개 ───────────── */
+/* ───────────── 화면 40개 ───────────── */
 
 function RollingSlop() {
   const [v, setV] = useState(1284500);

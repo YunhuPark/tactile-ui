@@ -300,3 +300,32 @@ test("모양(look): 큰 사진은 사진 카드와 줄 앞 사진, 진한 색은
   assert.match(plain, /decoration: BoxDecoration\(color: Colors\.white, borderRadius: BorderRadius\.circular\(24\)\),\n\s+child: Column/);
   assert.doesNotMatch(generateRNAppShell(normalizeSpec({ tabs })), /heroCard/);
 });
+
+test("링 게이지·진행 단계·뒤집는 카드는 홈에, 한 질문씩은 실행 화면에 놓인다", () => {
+  const tabs = [
+    { label: "홈", kind: "dashboard", metricLabel: "오늘 걸음", metricValue: 7200, ctaLabel: "기록하기", sectionLabel: "오늘의 운", items: ["작은 행운", "새 인연"] },
+    { label: "예약", kind: "action", sectionLabel: "무엇을 받을까요", items: ["커트", "염색"] },
+  ];
+  const s = normalizeSpec({ tabs, motions: ["progress-ring", "live-tracker", "flip-card", "step-wizard", "wheel-picker"] });
+  assert.deepEqual(motionTabs(s, "progress-ring"), [0]);
+  assert.deepEqual(motionTabs(s, "step-wizard"), [1]);
+  const dart = generateAppShell(s);
+  for (const f of ["progress_ring", "live_tracker", "flip_card", "step_wizard"]) assert.match(dart, new RegExp(`import '${f}\\.dart';`));
+  assert.match(dart, /import 'dart:async';/);
+  assert.match(dart, /ProgressRing\(\n\s+progress: _value \/ _goal,/);
+  assert.match(dart, /if \(mounted\) _track\(\);/);
+  assert.match(dart, /front: const _FlipFront\(title: '오늘의 운'\)/); // '오늘의 오늘의' 로 겹치지 않는다
+  assert.match(dart, /class _FlipFront /);
+  assert.match(dart, /StepWizard\(\n\s+key: _wizard,/);
+  assert.match(dart, /WizardStep\(\n\s+title: '자세히 정해 주세요',/);
+  const rn = generateRNAppShell(s);
+  for (const c of ["ProgressRing", "LiveTracker", "FlipCard", "StepWizard"]) assert.match(rn, new RegExp(`import \\{ ${c} \\} from "\\./${c}";`));
+  assert.match(rn, /const Tab0_GOAL = 10000;/);
+  assert.match(rn, /setStage\(0\);/);
+  assert.match(rn, /function FlipFront\(/);
+  assert.match(rn, /<StepWizard\n/);
+  assert.doesNotMatch(rn, /accessibilityRole="header">\n\s+\{"무엇을 받을까요"\}/); // 한 질문씩이면 제목은 질문 안에만
+  // 고르지 않으면 그대로다.
+  const plain = generateAppShell(normalizeSpec({ tabs }));
+  assert.doesNotMatch(plain, /ProgressRing|StepWizard|FlipCard|LiveTracker|dart:async/);
+});

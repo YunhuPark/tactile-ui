@@ -80,7 +80,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "식단", look: "photo", re: /식단|다이어트|칼로리|영양(?!제)|단백질|\bdiet\b|\bmeals?\b/i, persona: "fluid", color: "#2BB673",
-    motions: ["scrubbing-chart", "confetti-burst", "haptic-slider"],
+    motions: ["progress-ring", "scrubbing-chart", "haptic-slider"],
     tabs: [
       home("오늘 먹은 칼로리", 1240, "kcal", "식사 기록", "오늘 먹은 것", ["아침 · 그릭 요거트", "점심 · 닭가슴살 샐러드", "간식 · 바나나", "저녁 기록하기"]),
       list("레시피", "explore", "오늘의 추천", ["두부 덮밥", "연어 포케", "현미 김밥", "단호박 수프"]),
@@ -179,7 +179,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "주문", re: /배달|식당|카페|커피|메뉴|음식|반찬|도시락|\bfood\b|\bcafe\b|coffee/i, persona: "bouncy", color: "#00A661",
-    motions: ["haptic-slider", "floating-pill", "confetti-burst"],
+    motions: ["live-tracker", "haptic-slider", "floating-pill"],
     tabs: [
       home("이번 달 주문", 4, "번", "주문하기", "오늘의 추천", ["오늘의 추천 메뉴", "자주 시킨 메뉴", "새로 나온 메뉴", "지난 주문 다시 하기"]),
       list("메뉴", "shopping", "많이 찾는 메뉴", ["대표 메뉴", "세트 메뉴", "사이드", "음료"]),
@@ -267,7 +267,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "건강", re: /건강|혈압|혈당|걸음|병원 기록|\bhealth/i, persona: "fluid", color: "#14B8A6",
-    motions: ["scrubbing-chart", "skeleton-shimmer", "spring-toggle"],
+    motions: ["progress-ring", "scrubbing-chart", "spring-toggle"],
     tabs: [
       home("오늘 걸음", 6420, "보", "기록하기", "오늘의 건강", ["수면 7시간 10분", "물 5잔", "아침 약 먹기", "저녁 혈압 재기"]),
       list("기록", "chart", "이번 주", ["평균 수면 6.8시간", "걸음 목표 4일 달성", "혈압 기록", "체중 변화"]),
@@ -296,7 +296,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "맛집", look: "photo", re: /맛집|별점|미식|노포|핫플|\brestaurants?\b/i, persona: "bouncy", color: "#F03E3E",
-    motions: ["wheel-picker", "floating-pill", "filter-chips"],
+    motions: ["live-tracker", "wheel-picker", "filter-chips"],
     tabs: [
       home("가 본 맛집", 37, "곳", "후기 쓰기", "요즘 뜨는 곳", ["골목 국숫집 · 4.8", "바다 앞 횟집 · 4.6", "새로 연 빵집 · 4.7", "오래된 중국집 · 4.5"]),
       list("지도", "explore", "내 주변", ["걸어서 5분 · 칼국수", "걸어서 8분 · 돈가스", "걸어서 12분 · 카페"]),
@@ -346,7 +346,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "집안일", re: /청소|세탁|빨래|수리|집안일|가사 도우미|방역|\bcleaning\b|\blaundry\b/i, persona: "crisp", color: "#1C7ED6",
-    motions: ["wheel-picker", "filter-chips", "floating-pill"],
+    motions: ["live-tracker", "wheel-picker", "filter-chips"],
     tabs: [
       home("다가오는 방문", 1, "건", "예약하기", "자주 찾는 서비스", ["집 청소 · 3시간", "에어컨 청소", "이불 빨래", "수전 수리"]),
       act("예약", "calendar", "예약하기", "어떤 서비스인가요?", ["청소", "세탁", "수리", "정리 수납"]),
@@ -386,7 +386,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "대중교통", look: "bold", re: /버스|지하철|대중교통|환승|도착 정보|\btransit\b|\bsubway\b|\bbus\b/i, persona: "crisp", color: "#3B5BDB",
-    motions: ["gooey-segmented", "rubber-band-refresh", "floating-pill"],
+    motions: ["gooey-segmented", "live-tracker", "rubber-band-refresh"],
     tabs: [
       home("다음 버스", 3, "분", "길찾기", "즐겨 찾는 정류장", ["시청 앞 · 3분 · 7분", "역 1번 출구 · 5분", "학교 정문 · 12분", "집 앞 · 곧 도착"]),
       list("노선", "list", "자주 타는 노선", ["간선 101", "지선 7012", "2호선 강변 방면", "광역 9401"]),
@@ -436,7 +436,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "운세", look: "photo", re: /운세|타로|사주|별자리|점성술|해몽|꿈.{0,3}해석|궁합|horoscope|tarot/i, persona: "fluid", color: "#7048E8",
-    motions: ["fan-card-stack", "onboarding-intro", "confetti-burst"],
+    motions: ["fan-card-stack", "flip-card", "onboarding-intro"],
     tabs: [
       home("오늘의 운", 87, "점", "카드 뽑기", "오늘의 한 줄", ["작은 행운이 찾아와요", "연락 오는 사람이 있어요", "지출은 조금 아껴요", "저녁엔 쉬어요"]),
       act("타로", "favorite", "카드 뽑기", "무엇이 궁금한가요?", ["오늘", "연애", "일", "돈"]),
@@ -456,7 +456,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "취업", re: /취업|채용|구인|구직|이력서|면접|알바|아르바이트|\bjobs?\b|\bresume\b|\bhiring\b/i, persona: "crisp", color: "#1971C2",
-    motions: ["filter-chips", "morphing-action-button", "swipe-action-row"],
+    motions: ["live-tracker", "filter-chips", "morphing-action-button"],
     tabs: [
       home("지원한 곳", 6, "곳", "공고 찾기", "마감 임박", ["디자이너 · D-2", "주말 카페 알바 · D-1", "사무 보조 · D-5", "물류 단기 · 오늘"]),
       list("공고", "search", "추천 공고", ["신입 개발자", "카페 바리스타", "편의점 야간", "학원 보조 강사"]),
@@ -506,7 +506,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "보험", re: /보험|보장|보험금|청구|\binsurance\b/i, persona: "crisp", color: "#1864AB",
-    motions: ["onboarding-intro", "expandable-tile", "morphing-action-button", "skeleton-shimmer"],
+    motions: ["step-wizard", "expandable-tile", "skeleton-shimmer"],
     tabs: [
       home("가입한 보험", 3, "개", "보험금 청구", "내 보험", ["실손 보험 · 매달 1일", "자동차 보험 · 3월 갱신", "여행자 보험 · 끝남"]),
       act("청구", "wallet", "청구하기", "어떤 일이 있었나요?", ["병원 진료", "약 처방", "사고", "기타"]),
@@ -516,7 +516,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "포인트", look: "bold", re: /포인트|적립|쿠폰|멤버십|스탬프|리워드|\bcoupons?\b|\brewards?\b|membership/i, persona: "bouncy", color: "#F76707",
-    motions: ["confetti-burst", "morphing-action-button", "scrubbing-chart"],
+    motions: ["progress-ring", "confetti-burst", "morphing-action-button"],
     tabs: [
       home("내 포인트", 12450, "P", "적립하기", "받을 수 있는 혜택", ["출석 체크 10P", "친구 초대 500P", "후기 쓰기 100P", "생일 쿠폰"]),
       list("쿠폰", "wallet", "쓸 수 있는 쿠폰", ["음료 1잔", "3,000원 할인", "무료 배송"]),
@@ -526,7 +526,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "기부", look: "photo", re: /기부|후원|봉사|자원봉사|모금|\bdonat|volunteer|charity/i, persona: "fluid", color: "#E03131",
-    motions: ["haptic-slider", "confetti-burst", "parallax-card"],
+    motions: ["progress-ring", "haptic-slider", "confetti-burst"],
     tabs: [
       home("올해 나눈 마음", 120000, "원", "후원하기", "함께하는 이야기", ["유기 동물 보호소", "어린이 도서관 짓기", "숲 가꾸기", "동네 무료 급식"]),
       list("봉사", "calendar", "봉사 모집", ["토 · 공원 정리", "일 · 무료 급식", "다음 주 · 도서 정리"]),
@@ -556,7 +556,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "선물", look: "photo", re: /선물|꽃 배달|꽃다발|기프티콘|기념일|\bgifts?\b|\bflowers?\b/i, persona: "bouncy", color: "#F06595",
-    motions: ["fan-card-stack", "morphing-action-button", "confetti-burst"],
+    motions: ["step-wizard", "fan-card-stack", "confetti-burst"],
     tabs: [
       home("다가오는 기념일", 3, "개", "선물 고르기", "곧 다가와요", ["엄마 생신 · D-6", "결혼기념일 · D-20", "친구 집들이 · D-3"]),
       act("고르기", "favorite", "보내기", "누구에게 보낼까요?", ["가족", "친구", "연인", "동료"]),
@@ -586,7 +586,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "돌봄", re: /어르신|부모님 안부|돌봄|간병|요양|시니어|\bseniors?\b|caregiv/i, persona: "fluid", color: "#0C8599",
-    motions: ["expandable-tile", "floating-pill", "spring-toggle"],
+    motions: ["live-tracker", "expandable-tile", "spring-toggle"],
     tabs: [
       home("이번 주 안부", 5, "번", "안부 묻기", "오늘", ["아침 약 드심", "산책 20분", "점심 식사 완료", "저녁 전화 약속"]),
       list("기록", "list", "돌봄 기록", ["월 · 병원 다녀옴", "화 · 산책", "수 · 가족 방문"]),
@@ -596,7 +596,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "설문·투표", re: /설문|투표|여론|\bsurveys?\b|\bpolls?\b|\bvote\b/i, persona: "bouncy", color: "#4C6EF5",
-    motions: ["fan-card-stack", "scrubbing-chart", "confetti-burst"],
+    motions: ["step-wizard", "scrubbing-chart", "confetti-burst"],
     tabs: [
       home("참여한 투표", 18, "번", "투표하기", "진행 중", ["점심 메뉴 정하기", "다음 모임 장소", "동아리 이름", "여행지 고르기"]),
       act("투표", "chart", "투표하기", "어디로 갈까요?", ["바다", "산", "도시", "집"]),
@@ -616,7 +616,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     broad: true, name: "예약", re: /예약|미용|헤어|네일|진료|병원|클래스|레슨|상담|salon|booking|reservation/i, persona: "crisp", color: "#6D5DFC",
-    motions: ["filter-chips", "wheel-picker", "morphing-action-button"],
+    motions: ["step-wizard", "wheel-picker", "filter-chips"],
     tabs: [
       home("다가오는 예약", 1, "건", "예약하기", "다가오는 예약", ["12월 20일 오후 3시", "지난 예약 다시 하기", "단골 매장", "이번 달 혜택"]),
       act("예약", "calendar", "예약하기", "무엇을 할까요?", ["커트", "펌", "염색", "두피 관리"]),

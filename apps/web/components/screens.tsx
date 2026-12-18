@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import type { ItemId } from "@/lib/catalog";
 import { haptic } from "@/lib/haptics";
 import { useSpring, useTimeScale } from "@/lib/physics";
@@ -42,6 +42,10 @@ import { SnapCarousel } from "@/components/motions/snap-carousel";
 import { UndoSnackbar, useUndo } from "@/components/motions/undo-snackbar";
 import { GooeySegmented } from "@/components/motions/gooey-segmented";
 import { FanCardStack } from "@/components/motions/fan-card-stack";
+import { ProgressRing } from "@/components/motions/progress-ring";
+import { LiveTracker } from "@/components/motions/live-tracker";
+import { StepWizard } from "@/components/motions/step-wizard";
+import { FlipCard } from "@/components/motions/flip-card";
 import { DeliveryKit, SocialKit } from "@/components/kits-social-delivery";
 import { HealthKit, MarketKit } from "@/components/kits-market-health";
 import { AiKit, MediaKit } from "@/components/kits-media-ai";
@@ -2015,6 +2019,175 @@ function FanDemo() {
   );
 }
 
+/* ───────────── Progress Ring ───────────── */
+
+/** 시연 화면용 눌림 버튼 */
+function Tap({ children, onClick, className, style }: { children: ReactNode; onClick: () => void; className: string; style?: CSSProperties }) {
+  return (
+    <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={onClick} className={className} style={style}>
+      {children}
+    </motion.button>
+  );
+}
+
+function DemoPage({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="flex-1 px-5 pt-3" style={{ background: BG }}>
+        <h1 className="pb-4 text-[28px] font-bold tracking-tight">{title}</h1>
+        {children}
+        <p className="px-1 pt-4 text-[14px] leading-relaxed text-black/45">{hint}</p>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+function RingDemo() {
+  const GOAL = 10000;
+  const [steps, setSteps] = useState(7200);
+  return (
+    <DemoPage title="오늘 걸음" hint="[+1,000걸음]을 눌러 링을 채워 보세요. 100%를 넘는 순간 진동이 묵직하게 와요.">
+      <div className="flex flex-col items-center rounded-[24px] bg-white p-6">
+        <XRay label="ProgressRing">
+          <ProgressRing progress={steps / GOAL} size={168} label="걸음 목표">
+            <div className="text-[30px] font-extrabold tracking-tight tabular-nums">{steps.toLocaleString()}</div>
+            <div className="text-[13px] text-black/45">목표 {GOAL.toLocaleString()}</div>
+          </ProgressRing>
+        </XRay>
+        <div className="mt-5 flex w-full gap-2">
+          <Tap onClick={() => setSteps((v) => v + 1000)} className="h-12 flex-1 rounded-[14px] text-[15px] font-bold text-white" style={{ background: "var(--brand)" }}>
+            +1,000걸음
+          </Tap>
+          <Tap onClick={() => setSteps(4200)} className="h-12 rounded-[14px] bg-black/[.05] px-4 text-[15px] font-semibold">
+            처음부터
+          </Tap>
+        </div>
+      </div>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Live Tracker ───────────── */
+
+const TRACK_STEPS = ["주문 접수", "준비 중", "가는 중", "도착"];
+const TRACK_ETA = ["약 25분 남음", "약 18분 남음", "약 6분 남음", ""];
+
+function TrackerDemo() {
+  const [at, setAt] = useState(0);
+  return (
+    <DemoPage title="주문 현황" hint="[다음 단계]를 눌러 보세요. 사이 막대가 차오르고, 마지막 단계에서 진동이 묵직해져요.">
+      <div className="rounded-[24px] bg-white p-5">
+        <XRay label="LiveTracker">
+          <LiveTracker steps={TRACK_STEPS} current={at} eta={TRACK_ETA[at]} />
+        </XRay>
+      </div>
+      <div className="mt-4 flex gap-2">
+        <Tap
+          onClick={() => setAt((v) => Math.min(TRACK_STEPS.length - 1, v + 1))}
+          className="h-12 flex-1 rounded-[14px] text-[15px] font-bold text-white"
+          style={{ background: "var(--brand)" }}
+        >
+          다음 단계
+        </Tap>
+        <Tap onClick={() => setAt(0)} className="h-12 rounded-[14px] bg-black/[.05] px-4 text-[15px] font-semibold">
+          처음부터
+        </Tap>
+      </div>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Step Wizard ───────────── */
+
+const WIZ_KINDS = ["커트", "염색", "펌", "드라이"];
+const WIZ_TIMES = ["오늘 오후 2시", "오늘 오후 4시", "내일 오전 11시"];
+
+function WizardDemo() {
+  const [kind, setKind] = useState<number | null>(null);
+  const [time, setTime] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
+  const chips = (list: string[], v: number | null, set: (i: number) => void) => (
+    <div className="flex flex-wrap gap-2">
+      {list.map((x, i) => (
+        <Tap
+          key={x}
+          onClick={() => set(i)}
+          className="rounded-full px-4 py-2.5 text-[15px] font-semibold"
+          style={v === i ? { background: "var(--brand)", color: "white" } : { background: "rgba(0,0,0,.05)" }}
+        >
+          {x}
+        </Tap>
+      ))}
+    </div>
+  );
+  return (
+    <DemoPage title="예약하기" hint="하나를 고르고 [다음]을 눌러 보세요. 질문이 옆으로 밀리고 위 막대가 차올라요.">
+      <div className="rounded-[24px] bg-white p-5">
+        <XRay label="StepWizard">
+          <StepWizard
+            steps={[
+              { title: "어떤 걸 받으세요?", content: chips(WIZ_KINDS, kind, setKind), ready: kind !== null },
+              { title: "언제 갈까요?", content: chips(WIZ_TIMES, time, setTime), ready: time !== null },
+              {
+                title: "이대로 예약할까요?",
+                content: (
+                  <div className="rounded-[16px] bg-black/[.04] p-4 text-[15px] leading-relaxed">
+                    {kind !== null ? WIZ_KINDS[kind] : "-"} · {time !== null ? WIZ_TIMES[time] : "-"}
+                  </div>
+                ),
+              },
+            ]}
+            finish={
+              <Tap
+                onClick={() => setDone(true)}
+                className="h-12 w-full rounded-[14px] text-[15px] font-bold text-white"
+                style={{ background: done ? "#00A661" : "var(--brand)" }}
+              >
+                {done ? "예약했어요" : "예약하기"}
+              </Tap>
+            }
+          />
+        </XRay>
+      </div>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Flip Card ───────────── */
+
+function FlipDemo() {
+  return (
+    <DemoPage title="오늘의 카드" hint="카드를 눌러 뒤집어 보세요. 다시 누르면 앞면으로 돌아와요.">
+      <XRay label="FlipCard">
+        <FlipCard
+          label="오늘의 카드"
+          height={300}
+          front={
+            <div
+              className="flex h-full flex-col items-center justify-center rounded-[24px] text-white shadow-[0_16px_32px_-12px_rgba(15,23,42,.45)]"
+              style={{ background: "linear-gradient(150deg, var(--brand), #1B2A4A)" }}
+            >
+              <div className="text-[40px]">✦</div>
+              <div className="mt-2 text-[17px] font-bold">눌러서 뒤집기</div>
+            </div>
+          }
+          back={
+            <div className="flex h-full flex-col justify-center rounded-[24px] bg-white p-6 shadow-[0_16px_32px_-12px_rgba(15,23,42,.25)]">
+              <div className="text-[14px] text-black/45">오늘의 한 줄</div>
+              <div className="mt-2 text-[24px] font-extrabold leading-snug">작은 행운이 찾아와요</div>
+              <div className="mt-3 text-[15px] leading-relaxed text-black/55">미뤄 둔 연락을 먼저 해 보세요.</div>
+            </div>
+          }
+        />
+      </XRay>
+    </DemoPage>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "secure-onboarding": AuthKit,
@@ -2060,4 +2233,8 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "onboarding-intro": IntroDemo,
   "gooey-segmented": GooeyDemo,
   "fan-card-stack": FanDemo,
+  "progress-ring": RingDemo,
+  "live-tracker": TrackerDemo,
+  "step-wizard": WizardDemo,
+  "flip-card": FlipDemo,
 };

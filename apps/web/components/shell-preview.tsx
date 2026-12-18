@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { FAN_CARD, FAN_COUNT, FIELD, filterGroups, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { FAN_CARD, FAN_COUNT, FIELD, FLIP, filterGroups, ringGoal, ringLabel, TRACK, WIZARD, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
@@ -14,6 +14,10 @@ import { ContextMenu } from "@/components/motions/context-menu";
 import { DoubleTapLike } from "@/components/motions/double-tap-like";
 import { ExpandableTile } from "@/components/motions/expandable-tile";
 import { FanCardStack } from "@/components/motions/fan-card-stack";
+import { FlipCard } from "@/components/motions/flip-card";
+import { LiveTracker } from "@/components/motions/live-tracker";
+import { ProgressRing } from "@/components/motions/progress-ring";
+import { StepWizard } from "@/components/motions/step-wizard";
 import { FilterChips, FilterFade } from "@/components/motions/filter-chips";
 import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
 import { GooeySegmented } from "@/components/motions/gooey-segmented";
@@ -285,10 +289,36 @@ function AboveList({ spec, t, brand, on, list, scroller }: Pick<ScreenProps, "sp
     <>
       {on("container-transform") && <SearchBar rows={list.all} background={BG} />}
       {on("scrollytelling-bento") && <Story spec={spec} background={BG} icon={(x, size) => <TabIcon name={x.icon} size={size} />} />}
+      {on("flip-card") && <Flip t={t} />}
       {on("swipe-card-deck") && <Deck t={t} brand={brand} />}
       <Photos t={t} brand={brand} on={on} />
       {on("parallax-card") && <DepthPhoto t={t} brand={brand} scroller={scroller} />}
     </>
+  );
+}
+
+/** 눌러서 뒤집는 카드. 앞면은 제목, 뒷면은 목록 첫 줄 */
+function Flip({ t }: { t: TabSpec }) {
+  return (
+    <XRay label="FlipCard" className="mb-6">
+      <FlipCard
+        label={FLIP.front(t)}
+        height={150}
+        front={
+          <div className="flex h-full flex-col items-center justify-center gap-1 rounded-[24px] text-white" style={{ background: "linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 65%, black))" }}>
+            <div className="text-[28px] leading-none">✦</div>
+            <div className="text-[17px] font-bold">{FLIP.front(t)}</div>
+            <div className="text-[13px] text-white/75">{FLIP.hint}</div>
+          </div>
+        }
+        back={
+          <div className="flex h-full flex-col justify-center gap-1.5 rounded-[24px] bg-white p-5">
+            <div className="text-[13px] text-black/45">{t.sectionLabel}</div>
+            <div className="line-clamp-2 text-[22px] font-extrabold leading-snug">{FLIP.back(t)}</div>
+          </div>
+        }
+      />
+    </XRay>
   );
 }
 
@@ -390,12 +420,20 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
   const [amount, setAmount] = useState(3);
   const [when, setWhen] = useState([0, 0]);
   const [sel, setSel] = useState(0);
+  const [stage, setStage] = useState(-1); // 진행 단계. -1 이면 아직 시작 전
+  useEffect(() => {
+    if (stage < 0 || stage >= TRACK.steps.length - 1) return;
+    const id = setTimeout(() => setStage((n) => n + 1), TRACK.everyMs);
+    return () => clearTimeout(id);
+  }, [stage]);
+  const goal = ringGoal(t.metricValue);
   const hero = heroColors(spec.look, brand);
   const sheet = useRef<SnappingSheetHandle>(null);
   const field = useRef<ShakeFieldHandle>(null);
   const done = async () => {
     setValue((v) => v + metricStep(t.metricValue) * (on("haptic-slider") ? amount : 1));
     await sheet.current?.dismiss();
+    if (on("live-tracker")) setStage(0);
     celebrate(`${t.ctaLabel} 완료`, `${t.metricLabel}에 반영됐어요`);
   };
   return (
@@ -412,14 +450,31 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
                 paddingTop: spec.look === "photo" ? 96 : undefined,
               }}
             >
-              <div className="relative text-[14px]" style={{ color: hero.muted }}>{t.metricLabel}</div>
-              <XRay label="RollingCounter" className="mt-1.5 min-h-[40px]">
-                {loading ? (
-                  <Block shimmer={shimmer} className="h-9 w-48" />
-                ) : (
-                  <RollingCounter value={value} suffix={t.metricSuffix} className={`${spec.look === "bold" ? "text-[40px]" : "text-[30px]"} font-extrabold tracking-[-0.02em]`} />
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="relative text-[14px]" style={{ color: hero.muted }}>{t.metricLabel}</div>
+                  <XRay label="RollingCounter" className="mt-1.5 min-h-[40px]">
+                    {loading ? (
+                      <Block shimmer={shimmer} className="h-9 w-48" />
+                    ) : (
+                      <RollingCounter value={value} suffix={t.metricSuffix} className={`${spec.look === "bold" ? "text-[40px]" : "text-[30px]"} font-extrabold tracking-[-0.02em]`} />
+                    )}
+                  </XRay>
+                </div>
+                {on("progress-ring") && (
+                  <XRay label="ProgressRing">
+                    <ProgressRing
+                      progress={value / goal}
+                      size={76}
+                      label={ringLabel(t)}
+                      color={spec.look === "card" ? "var(--brand)" : "#fff"}
+                      track={spec.look === "card" ? undefined : "rgba(255,255,255,.25)"}
+                    >
+                      <span className="text-[15px] font-bold">{Math.min(100, Math.round((value * 100) / goal))}%</span>
+                    </ProgressRing>
+                  </XRay>
                 )}
-              </XRay>
+              </div>
               {on("scrubbing-chart") && (
                 <XRay label="ScrubbingChart" className={`mt-3 min-h-[150px] ${spec.look === "card" ? "" : "rounded-2xl bg-white p-2 text-[#191F28]"}`}>
                   {!loading && <ScrubbingChart points={weekPoints(t.metricValue)} format={(v) => v.toLocaleString() + t.metricSuffix} label={`${t.metricLabel} 일주일 흐름`} />}
@@ -432,6 +487,14 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
               </div>
             </div>
             <div className="h-6" />
+            {on("live-tracker") && stage >= 0 && (
+              <XRay label="LiveTracker" className="mb-6">
+                <div className="rounded-[24px] bg-white p-5">
+                  <div className="mb-2.5 text-[14px] text-black/50">{TRACK.title(t)}</div>
+                  <LiveTracker steps={TRACK.steps} current={stage} eta={TRACK.eta[stage] || undefined} />
+                </div>
+              </XRay>
+            )}
             <AboveList spec={spec} t={t} brand={brand} on={on} list={list} scroller={scroller} />
             <h2 className="mb-2 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
             <List list={list} on={on} loading={loading} brand={brand} />
@@ -508,66 +571,95 @@ function Action({ t, on, celebrate, brand }: ScreenProps) {
   const [when, setWhen] = useState([0, 0]);
   const field = useRef<ShakeFieldHandle>(null);
   const done = () => celebrate(`${t.ctaLabel} 완료`, "잘 처리됐어요");
+  const wizard = on("step-wizard");
+  const picker = on("fan-card-stack") ? (
+    <FanCards t={t} brand={brand} sel={sel} setSel={setSel} />
+  ) : (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {t.items.map((it, j) => (
+        <motion.button
+          key={it + j}
+          whileTap={{ scale: 0.94 }}
+          onClick={() => {
+            haptic("selectionClick");
+            setSel(j);
+          }}
+          className="rounded-full px-3.5 py-2 text-[14px] font-semibold"
+          style={sel === j ? { background: "var(--brand)", color: "white" } : { background: "rgba(0,0,0,.05)" }}
+        >
+          {it}
+        </motion.button>
+      ))}
+    </div>
+  );
+  const more = (
+    <>
+      {on("wheel-picker") && <WhenWheel value={when} onChange={setWhen} />}
+      {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
+    </>
+  );
+  const button = on("morphing-action-button") ? (
+    <XRay label="MorphingActionButton" className={wizard ? "" : "mt-7"}>
+      <MorphingButton
+        key={round}
+        label={t.ctaLabel}
+        failureLabel={FIELD.fail}
+        onPress={async () => {
+          check(field);
+          await wait(900);
+          done();
+          setTimeout(() => setRound((x) => x + 1), 1600);
+        }}
+      />
+    </XRay>
+  ) : (
+    <XRay label="SlideToAct" className={wizard ? "" : "mt-7"}>
+      <SlideToAct
+        key={round}
+        label={`밀어서 ${t.ctaLabel}`}
+        onComplete={async () => {
+          check(field);
+          await wait(900);
+          setRound((x) => x + 1);
+          done();
+        }}
+      />
+    </XRay>
+  );
+  const summary = [t.items[sel], on("wheel-picker") && `${WHEN.days[when[0]]} ${WHEN.times[when[1]]}`, on("haptic-slider") && `${amount}개`].filter(Boolean).join(" · ");
   return (
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
       <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG}>
         <div className="px-4 pb-8">
           <div className="rounded-[24px] bg-white p-5">
-            <div className="text-[17px] font-bold">{t.sectionLabel}</div>
-            {on("fan-card-stack") ? (
-              <FanCards t={t} brand={brand} sel={sel} setSel={setSel} />
-            ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {t.items.map((it, j) => (
-                <motion.button
-                  key={it + j}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => {
-                    haptic("selectionClick");
-                    setSel(j);
-                  }}
-                  className="rounded-full px-3.5 py-2 text-[14px] font-semibold"
-                  style={
-                    sel === j
-                      ? { background: "var(--brand)", color: "white" }
-                      : { background: "rgba(0,0,0,.05)" }
-                  }
-                >
-                  {it}
-                </motion.button>
-              ))}
-            </div>
-            )}
-            {on("shake-field") && <NameField field={field} />}
-            {on("wheel-picker") && <WhenWheel value={when} onChange={setWhen} />}
-              {on("haptic-slider") && <AmountSlider value={amount} onChange={setAmount} />}
-            {on("morphing-action-button") ? (
-              <XRay label="MorphingActionButton" className="mt-7">
-                <MorphingButton
+            {wizard ? (
+              <XRay label="StepWizard">
+                <StepWizard
                   key={round}
-                  label={t.ctaLabel}
-                  failureLabel={FIELD.fail}
-                  onPress={async () => {
-                    check(field);
-                    await wait(900);
-                    done();
-                    setTimeout(() => setRound((x) => x + 1), 1600);
-                  }}
+                  steps={[
+                    { title: t.sectionLabel, content: picker },
+                    ...(on("wheel-picker") || on("haptic-slider") ? [{ title: WIZARD.more, content: more }] : []),
+                    {
+                      title: WIZARD.check,
+                      content: (
+                        <>
+                          <div className="rounded-[16px] bg-black/[.04] p-4 text-[15px] font-semibold">{summary}</div>
+                          {on("shake-field") && <NameField field={field} />}
+                        </>
+                      ),
+                    },
+                  ]}
+                  finish={button}
                 />
               </XRay>
             ) : (
-              <XRay label="SlideToAct" className="mt-7">
-                <SlideToAct
-                  key={round}
-                  label={`밀어서 ${t.ctaLabel}`}
-                  onComplete={async () => {
-                    check(field);
-                    await wait(900);
-                    setRound((x) => x + 1);
-                    done();
-                  }}
-                />
-              </XRay>
+              <>
+                <div className="text-[17px] font-bold">{t.sectionLabel}</div>
+                {picker}
+                {on("shake-field") && <NameField field={field} />}
+                {more}
+                {button}
+              </>
             )}
           </div>
         </div>

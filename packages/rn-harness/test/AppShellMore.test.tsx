@@ -118,7 +118,7 @@ describe("TactileAppShell + 나머지 기법", () => {
     expect(button("바다 수정")).toBeTruthy();
   });
 
-  it("29개를 모두 켜면 소개 → 잠금 → 앱 차례로 열린다", async () => {
+  it("33개를 모두 켜면 소개 → 잠금 → 앱 차례로 열린다", async () => {
     render(<EveryShell />);
     await flush(1000);
     expect(screen.queryByRole("button", { name: "1" })).toBeNull(); // 소개가 먼저

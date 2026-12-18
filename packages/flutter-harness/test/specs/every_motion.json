@@ -86,7 +86,11 @@
     "stacked-card-modal",
     "tactile-keypad",
     "gooey-segmented",
-    "fan-card-stack"
+    "fan-card-stack",
+    "progress-ring",
+    "live-tracker",
+    "flip-card",
+    "step-wizard"
   ],
   "look": "bold"
 }

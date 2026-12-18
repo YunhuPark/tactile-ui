@@ -44,7 +44,11 @@ export type ItemId =
   | "coach-mark"
   | "onboarding-intro"
   | "gooey-segmented"
-  | "fan-card-stack";
+  | "fan-card-stack"
+  | "progress-ring"
+  | "live-tracker"
+  | "step-wizard"
+  | "flip-card";
 
 export type CatalogItem = {
   id: ItemId;
@@ -673,6 +677,54 @@ export const ITEMS: CatalogItem[] = [
     haptics: [{ at: "펼침·접힘", type: "lightImpact" }, { at: "선택", type: "selectionClick" }],
     rules: ["R1", "R3", "R4", "R6", "A1"],
     try: "카드 더미를 눌러 부채꼴로 펼친 뒤 다른 카드를 골라 보세요. 0.2x 슬로우로 바깥 카드가 늦게 따라오는 시차를 보세요.",
+  },
+  {
+    id: "progress-ring",
+    kind: "motion",
+    name: "Progress Ring",
+    short: "ProgressRing",
+    desc: "목표까지 온 만큼 원형 링이 스프링으로 차오른다. 값이 바뀌면 이어서 차오르고, 목표를 처음 넘는 순간에만 묵직한 진동으로 달성을 알린다.",
+    file: "progress_ring.dart",
+    widget: "ProgressRing",
+    haptics: [{ at: "목표 달성", type: "heavyImpact" }],
+    rules: ["R1", "R3", "R6", "A1"],
+    try: "아래 버튼으로 값을 올려 링을 채워 보세요. 100%를 넘는 순간 진동이 와요.",
+  },
+  {
+    id: "live-tracker",
+    kind: "motion",
+    name: "Live Progress Tracker",
+    short: "LiveTracker",
+    desc: "접수 → 준비 → 이동 → 완료처럼 지금 단계를 점과 막대로 보여 준다. 단계가 넘어가면 사이 막대가 스프링으로 차오르고, 지금 단계 점은 숨 쉬듯 퍼진다. 남은 시간도 함께 보여 준다.",
+    file: "live_tracker.dart",
+    widget: "LiveTracker",
+    haptics: [{ at: "단계 넘어감", type: "selectionClick" }, { at: "마지막 단계", type: "heavyImpact" }],
+    rules: ["R1", "R3", "R6", "A1"],
+    try: "[다음 단계]를 눌러 막대가 차오르는 걸 보세요. 마지막 단계에서 진동이 묵직해져요.",
+  },
+  {
+    id: "step-wizard",
+    kind: "motion",
+    name: "Step Wizard",
+    short: "StepWizard",
+    desc: "긴 입력을 한 화면에 한 질문씩 쪼갠다. 다음으로 가면 질문이 옆으로 밀려 바뀌고 위 진행 막대가 차오른다. 마지막 단계에서만 확정 버튼이 나온다.",
+    file: "step_wizard.dart",
+    widget: "StepWizard",
+    haptics: [{ at: "다음·이전", type: "selectionClick" }],
+    rules: ["R1", "R3", "R4", "A1"],
+    try: "하나를 고르고 [다음]을 눌러 보세요. 질문이 옆으로 밀리고 위 막대가 차올라요.",
+  },
+  {
+    id: "flip-card",
+    kind: "motion",
+    name: "3D Flip Card",
+    short: "FlipCard",
+    desc: "카드를 누르면 원근을 준 채 세로축으로 스프링 회전해 뒷면이 나온다. 결과 공개·단어 카드·쿠폰 확인처럼 '열어 보는' 순간에 쓴다. 동작 줄이기면 회전 없이 면만 바뀐다.",
+    file: "flip_card.dart",
+    widget: "FlipCard",
+    haptics: [{ at: "뒤집기", type: "lightImpact" }],
+    rules: ["R1", "R3", "A1"],
+    try: "카드를 눌러 뒤집어 보세요. 다시 누르면 앞면으로 돌아와요.",
   },
 ];
 
