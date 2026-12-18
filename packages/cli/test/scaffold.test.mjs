@@ -329,3 +329,37 @@ test("링 게이지·진행 단계·뒤집는 카드는 홈에, 한 질문씩은
   const plain = generateAppShell(normalizeSpec({ tabs }));
   assert.doesNotMatch(plain, /ProgressRing|StepWizard|FlipCard|LiveTracker|dart:async/);
 });
+
+test("한 글자씩 답·실시간 숫자·숨쉬기 원·떠오르는 하트는 홈 카드로 놓인다", () => {
+  const tabs = [
+    { label: "홈", kind: "dashboard", metricLabel: "내 투자 금액", metricValue: 5230000, ctaLabel: "사기", sectionLabel: "관심 종목", items: ["가상전자 +1.2%", "미래에너지 -0.8%", "배당 모음"] },
+    { label: "나", kind: "profile", items: ["설정"] },
+  ];
+  const motions = ["streaming-text", "value-flash", "breathing-circle", "floating-hearts"];
+  const s = normalizeSpec({ tabs, motions });
+  for (const m of motions) assert.deepEqual(motionTabs(s, m), [0], m);
+  const dart = generateAppShell(s);
+  for (const f of ["streaming_text", "value_flash", "breathing_circle", "floating_hearts"]) assert.match(dart, new RegExp(`import '${f}\\.dart';`));
+  assert.match(dart, /import 'dart:async';/);
+  // 이름 끝의 등락은 떼어 처음 값으로 쓰고, 없으면 기본값
+  assert.match(dart, /static const _liveNames = \['가상전자', '미래에너지', '배당 모음'\];/);
+  assert.match(dart, /List<double> _live = \[1\.2, -0\.8, 3\.4\];/);
+  assert.match(dart, /_ticking = Timer\.periodic\(const Duration\(milliseconds: 2500\), \(_\) => _tick\(\)\);/);
+  assert.match(dart, /_ticking\?\.cancel\(\);/);
+  assert.match(dart, /if \(mounted\) setState\(\(\) => _asked\+\+\);/);
+  assert.match(dart, /if \(_asked > 0\)\n/);
+  assert.match(dart, /BreathingCircle\(\n\s+running: _breathing,/);
+  assert.match(dart, /FloatingHearts\(\n\s+count: _cheers,/);
+  assert.match(dart, /formatDiff: \(d\) => '\$\{d\.toStringAsFixed\(1\)\}%p',/);
+  const rn = generateRNAppShell(s);
+  for (const c of ["StreamingText", "ValueFlash", "BreathingCircle", "FloatingHearts"]) assert.match(rn, new RegExp(`import \\{ ${c} \\} from "\\./${c}";`));
+  assert.match(rn, /const Tab0_LIVE = \["가상전자", "미래에너지", "배당 모음"\];/);
+  assert.match(rn, /const LIVE_STEPS = \[0\.3, -0\.2, 0\.4, -0\.5, 0\.1\];/);
+  assert.match(rn, /setAsked\(\(n\) => n \+ 1\);/);
+  assert.match(rn, /<StreamingText key=\{asked\}/);
+  assert.match(rn, /<BreathingCircle running=\{breathing\}/);
+  assert.match(rn, /<FloatingHearts count=\{cheers\}/);
+  // 고르지 않으면 타이머도 없다.
+  const plain = generateAppShell(normalizeSpec({ tabs }));
+  assert.doesNotMatch(plain, /dart:async|_ticking|StreamingText|BreathingCircle|FloatingHearts|ValueFlash/);
+});

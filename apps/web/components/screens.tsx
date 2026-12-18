@@ -46,6 +46,10 @@ import { ProgressRing } from "@/components/motions/progress-ring";
 import { LiveTracker } from "@/components/motions/live-tracker";
 import { StepWizard } from "@/components/motions/step-wizard";
 import { FlipCard } from "@/components/motions/flip-card";
+import { StreamingText } from "@/components/motions/streaming-text";
+import { ValueFlash } from "@/components/motions/value-flash";
+import { BreathingCircle } from "@/components/motions/breathing-circle";
+import { FloatingHearts } from "@/components/motions/floating-hearts";
 import { DeliveryKit, SocialKit } from "@/components/kits-social-delivery";
 import { HealthKit, MarketKit } from "@/components/kits-market-health";
 import { AiKit, MediaKit } from "@/components/kits-media-ai";
@@ -2188,6 +2192,118 @@ function FlipDemo() {
   );
 }
 
+/* ───────────── Streaming Text ───────────── */
+
+const ANSWERS = [
+  "좋아요. 이번 주 일정을 세 줄로 정리했어요. 월요일엔 발표 준비, 수요일엔 팀 점심, 금요일엔 보고서 마감이 있어요.",
+  "짧게 다듬어 봤어요. 다음 주 화요일 오후 3시에 만나면 어떨까요? 편하신 시간을 알려 주시면 맞출게요.",
+];
+
+function StreamDemo() {
+  const [k, setK] = useState(0);
+  const [done, setDone] = useState(false);
+  return (
+    <DemoPage title="물어보기" hint="[다시 쓰기]를 눌러 답이 한 글자씩 나오는 걸 보세요. 다 쓰면 짧게 진동해요.">
+      <div className="flex flex-col gap-3">
+        <div className="self-end rounded-[20px] rounded-br-[6px] px-4 py-3 text-[15px] text-white" style={{ background: "var(--brand)" }}>
+          {k % 2 ? "약속 잡는 메일 다듬어 줘" : "이번 주 일정 정리해 줘"}
+        </div>
+        <XRay label="StreamingText">
+          <div className="min-h-[132px] rounded-[20px] rounded-bl-[6px] bg-white px-4 py-3">
+            <StreamingText key={k} text={ANSWERS[k % 2]} onDone={() => setDone(true)} className="text-[15px] leading-relaxed" />
+          </div>
+        </XRay>
+        <Tap
+          onClick={() => {
+            setDone(false);
+            setK((x) => x + 1);
+          }}
+          className="h-12 rounded-[14px] text-[15px] font-bold text-white"
+          style={{ background: "var(--brand)" }}
+        >
+          {done ? "다시 쓰기" : "쓰는 중…"}
+        </Tap>
+      </div>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Live Value Flash ───────────── */
+
+const LIVE_ROWS = [
+  { name: "우리 팀 승리", base: 54 },
+  { name: "무승부", base: 18 },
+  { name: "상대 팀 승리", base: 28 },
+];
+
+function FlashDemo() {
+  const [v, setV] = useState(LIVE_ROWS.map((r) => r.base));
+  const nudge = (d: number) => setV((x) => x.map((n, i) => (i === 0 ? n + d : i === 2 ? n - d : n)));
+  return (
+    <DemoPage title="실시간 예측" hint="[오르기]·[내리기]를 눌러 보세요. 숫자 바탕이 번쩍이고 화살표가 붙어요.">
+      <XRay label="ValueFlash">
+        <div className="rounded-[24px] bg-white p-5">
+          {LIVE_ROWS.map((r, i) => (
+            <div key={r.name} className="flex items-center justify-between py-2.5 text-[16px]">
+              <span>{r.name}</span>
+              <ValueFlash value={v[i]} format={(n) => `${n}%`} label={r.name} className="text-[17px] font-bold" />
+            </div>
+          ))}
+        </div>
+      </XRay>
+      <div className="mt-4 flex gap-2">
+        <Tap onClick={() => nudge(3)} className="h-12 flex-1 rounded-[14px] text-[15px] font-bold text-white" style={{ background: "#F04452" }}>
+          오르기
+        </Tap>
+        <Tap onClick={() => nudge(-3)} className="h-12 flex-1 rounded-[14px] text-[15px] font-bold text-white" style={{ background: "#3182F6" }}>
+          내리기
+        </Tap>
+      </div>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Breathing Circle ───────────── */
+
+function BreathDemo() {
+  const [on, setOn] = useState(false);
+  const [cycles, setCycles] = useState(0);
+  return (
+    <DemoPage title="숨 고르기" hint="[시작]을 누르고 원을 따라 숨을 쉬어 보세요. 들이쉬기와 내쉬기가 바뀔 때 진동이 와요.">
+      <div className="flex flex-col items-center rounded-[24px] bg-white p-6">
+        <XRay label="BreathingCircle">
+          <BreathingCircle running={on} size={200} onCycle={setCycles} />
+        </XRay>
+        <div className="mt-3 text-[14px] text-black/45">{cycles}번 쉬었어요</div>
+        <Tap
+          onClick={() => setOn((x) => !x)}
+          className="mt-4 h-12 w-full rounded-[14px] text-[15px] font-bold text-white"
+          style={{ background: on ? "#4E5968" : "var(--brand)" }}
+        >
+          {on ? "멈추기" : "시작"}
+        </Tap>
+      </div>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Floating Hearts ───────────── */
+
+function HeartsDemo() {
+  const [n, setN] = useState(1280);
+  return (
+    <DemoPage title="응원하기" hint="하트 버튼을 빠르게 여러 번 눌러 보세요.">
+      <div className="flex flex-col items-center rounded-[24px] bg-white px-6 pb-6 pt-44">
+        <XRay label="FloatingHearts">
+          <FloatingHearts count={n} onTap={() => setN((x) => x + 1)} label="응원하기" height={170} />
+        </XRay>
+        <div className="mt-3 text-[22px] font-extrabold tabular-nums">{n.toLocaleString()}</div>
+        <div className="text-[13px] text-black/45">오늘 모인 응원</div>
+      </div>
+    </DemoPage>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "secure-onboarding": AuthKit,
@@ -2237,4 +2353,8 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "live-tracker": TrackerDemo,
   "step-wizard": WizardDemo,
   "flip-card": FlipDemo,
+  "streaming-text": StreamDemo,
+  "value-flash": FlashDemo,
+  "breathing-circle": BreathDemo,
+  "floating-hearts": HeartsDemo,
 };

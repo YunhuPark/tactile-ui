@@ -51,6 +51,10 @@ export const PLAIN: Record<ItemId, { title: string; line: string; color?: string
   "live-tracker": { title: "진행 단계 표시", line: "지금 어느 단계인지와 남은 시간을 보여 줘요. 단계가 넘어가면 막대가 차올라요." },
   "step-wizard": { title: "한 화면 한 질문", line: "긴 입력을 한 번에 하나씩 물어요. 위 막대로 얼마나 남았는지 보여 줘요." },
   "flip-card": { title: "카드 뒤집기", line: "카드를 누르면 입체적으로 뒤집혀 뒷면의 내용이 나와요." },
+  "streaming-text": { title: "한 글자씩 나오는 답", line: "답이 기다림 없이 한 글자씩 이어서 나와요. 다 쓰면 커서가 사라져요." },
+  "value-flash": { title: "실시간 숫자 깜빡임", line: "숫자가 오르면 빨강, 내리면 파랑으로 잠깐 번쩍이고 화살표가 붙어요." },
+  "breathing-circle": { title: "숨쉬기 원", line: "들이쉴 때 커지고 내쉴 때 작아지는 원을 따라 숨을 쉬어요. 박자마다 진동이 와요." },
+  "floating-hearts": { title: "떠오르는 하트", line: "누를 때마다 하트가 떠올라 흔들리며 사라져요. 빨리 누를수록 많이 올라가요." },
 };
 
 export const plainName = (id: ItemId) => PLAIN[id]?.title || id;

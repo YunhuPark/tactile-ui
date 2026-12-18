@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { FAN_CARD, FAN_COUNT, FIELD, FLIP, filterGroups, ringGoal, ringLabel, TRACK, WIZARD, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { BREATHE, FAN_CARD, FAN_COUNT, FIELD, FLIP, filterGroups, HEARTS, LIVE, liveDiff, liveFmt, liveNext, liveRows, ringGoal, ringLabel, STREAM, TRACK, WIZARD, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
@@ -14,7 +14,11 @@ import { ContextMenu } from "@/components/motions/context-menu";
 import { DoubleTapLike } from "@/components/motions/double-tap-like";
 import { ExpandableTile } from "@/components/motions/expandable-tile";
 import { FanCardStack } from "@/components/motions/fan-card-stack";
+import { BreathingCircle } from "@/components/motions/breathing-circle";
 import { FlipCard } from "@/components/motions/flip-card";
+import { FloatingHearts } from "@/components/motions/floating-hearts";
+import { StreamingText } from "@/components/motions/streaming-text";
+import { ValueFlash } from "@/components/motions/value-flash";
 import { LiveTracker } from "@/components/motions/live-tracker";
 import { ProgressRing } from "@/components/motions/progress-ring";
 import { StepWizard } from "@/components/motions/step-wizard";
@@ -297,6 +301,16 @@ function AboveList({ spec, t, brand, on, list, scroller }: Pick<ScreenProps, "sp
   );
 }
 
+/** 홈 흰 카드: 위에 작은 제목, 아래 내용 */
+function HomeCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="rounded-[24px] bg-white p-5">
+      <div className="mb-2.5 text-[14px] text-black/50">{title}</div>
+      {children}
+    </div>
+  );
+}
+
 /** 눌러서 뒤집는 카드. 앞면은 제목, 뒷면은 목록 첫 줄 */
 function Flip({ t }: { t: TabSpec }) {
   return (
@@ -427,6 +441,19 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
     return () => clearTimeout(id);
   }, [stage]);
   const goal = ringGoal(t.metricValue);
+  const [asked, setAsked] = useState(0); // 주요 버튼을 끝낸 횟수. 끝낼 때마다 답을 새로 쓴다
+  const [breathing, setBreathing] = useState(false);
+  const [breaths, setBreaths] = useState(0);
+  const [cheers, setCheers] = useState(HEARTS.base);
+  const rows = liveRows(t);
+  const [live, setLive] = useState(() => rows.map((r) => r.value));
+  const liveOn = on("value-flash");
+  useEffect(() => {
+    if (!liveOn) return;
+    let n = 0;
+    const id = setInterval(() => setLive((v) => liveNext(v, ++n)), LIVE.everyMs);
+    return () => clearInterval(id);
+  }, [liveOn]);
   const hero = heroColors(spec.look, brand);
   const sheet = useRef<SnappingSheetHandle>(null);
   const field = useRef<ShakeFieldHandle>(null);
@@ -434,6 +461,7 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
     setValue((v) => v + metricStep(t.metricValue) * (on("haptic-slider") ? amount : 1));
     await sheet.current?.dismiss();
     if (on("live-tracker")) setStage(0);
+    if (on("streaming-text")) setAsked((n) => n + 1);
     celebrate(`${t.ctaLabel} 완료`, `${t.metricLabel}에 반영됐어요`);
   };
   return (
@@ -492,6 +520,55 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
                 <div className="rounded-[24px] bg-white p-5">
                   <div className="mb-2.5 text-[14px] text-black/50">{TRACK.title(t)}</div>
                   <LiveTracker steps={TRACK.steps} current={stage} eta={TRACK.eta[stage] || undefined} />
+                </div>
+              </XRay>
+            )}
+            {on("streaming-text") && asked > 0 && (
+              <XRay label="StreamingText" className="mb-6">
+                <HomeCard title={STREAM.title(t)}>
+                  <StreamingText key={asked} text={STREAM.text(t)} className="text-[15px] leading-relaxed" />
+                </HomeCard>
+              </XRay>
+            )}
+            {on("breathing-circle") && (
+              <XRay label="BreathingCircle" className="mb-6">
+                <HomeCard title={BREATHE.title}>
+                  <div className="flex flex-col items-center gap-2">
+                    <BreathingCircle running={breathing} size={150} onCycle={setBreaths} />
+                    <div className="text-[14px] text-black/45">{BREATHE.count(breaths)}</div>
+                  </div>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => setBreathing((b) => !b)}
+                    className="mt-3 h-12 w-full rounded-[14px] text-[15px] font-bold text-white"
+                    style={{ background: breathing ? "#4E5968" : "var(--brand)" }}
+                  >
+                    {breathing ? BREATHE.stop : BREATHE.start}
+                  </motion.button>
+                </HomeCard>
+              </XRay>
+            )}
+            {liveOn && (
+              <XRay label="ValueFlash" className="mb-6">
+                <HomeCard title={LIVE.title}>
+                  {rows.map((r, j) => (
+                    <div key={r.name} className="flex items-center justify-between py-1.5 text-[16px]">
+                      <span className="truncate pr-3">{r.name}</span>
+                      <ValueFlash value={live[j]} format={liveFmt} formatDiff={liveDiff} label={r.name} className="font-bold" />
+                    </div>
+                  ))}
+                </HomeCard>
+              </XRay>
+            )}
+            {on("floating-hearts") && (
+              <XRay label="FloatingHearts" className="mb-6">
+                <div className="flex items-end rounded-[24px] bg-white py-3 pl-5 pr-3">
+                  <div className="flex-1 pb-2">
+                    <div className="text-[14px] text-black/50">{HEARTS.title}</div>
+                    <div className="mt-1 text-[22px] font-extrabold tabular-nums">{cheers.toLocaleString()}번</div>
+                  </div>
+                  <FloatingHearts count={cheers} onTap={() => setCheers((n) => n + 1)} label={HEARTS.label} color="var(--brand)" height={90} />
                 </div>
               </XRay>
             )}

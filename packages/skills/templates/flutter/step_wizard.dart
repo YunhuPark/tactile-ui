@@ -168,12 +168,20 @@ class StepWizardState extends State<StepWizard> with TickerProviderStateMixin {
               return Stack(
                 children: [
                   if (_prev != null)
+                    // 나가는 질문이 새 질문보다 길어도 넘치지 않게, 제 높이로 그리고 새 질문 높이에서 자른다.
                     Positioned.fill(
                       child: ExcludeSemantics(
                         child: IgnorePointer(
-                          child: FractionalTranslation(
-                            translation: Offset(-_dir * t, 0),
-                            child: Opacity(opacity: (1 - t).clamp(0.0, 1.0), child: _page(_prev!)),
+                          child: ClipRect(
+                            child: OverflowBox(
+                              alignment: Alignment.topLeft,
+                              minHeight: 0,
+                              maxHeight: double.infinity,
+                              child: FractionalTranslation(
+                                translation: Offset(-_dir * t, 0),
+                                child: Opacity(opacity: (1 - t).clamp(0.0, 1.0), child: _page(_prev!)),
+                              ),
+                            ),
                           ),
                         ),
                       ),

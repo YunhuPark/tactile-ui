@@ -1047,6 +1047,110 @@
         "flutter": "packages/skills/templates/flutter/flip_card.dart",
         "react-native": "packages/skills/templates/react-native/FlipCard.tsx"
       }
+    },
+    {
+      "motionId": "streaming-text",
+      "name": "Streaming Text",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "charsPerSecond": 40
+      },
+      "hapticPattern": [
+        {
+          "at": "done",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R5",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/streaming_text.dart",
+        "react-native": "packages/skills/templates/react-native/StreamingText.tsx"
+      }
+    },
+    {
+      "motionId": "value-flash",
+      "name": "Live Value Flash",
+      "category": "data",
+      "status": "beta",
+      "physics": {
+        "flashMs": 700
+      },
+      "hapticPattern": [
+        {
+          "at": "change",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "R6",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/value_flash.dart",
+        "react-native": "packages/skills/templates/react-native/ValueFlash.tsx"
+      }
+    },
+    {
+      "motionId": "breathing-circle",
+      "name": "Breathing Circle",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "inhaleMs": 4000,
+        "exhaleMs": 6000
+      },
+      "hapticPattern": [
+        {
+          "at": "inhale",
+          "type": "lightImpact"
+        },
+        {
+          "at": "exhale",
+          "type": "selectionClick"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/breathing_circle.dart",
+        "react-native": "packages/skills/templates/react-native/BreathingCircle.tsx"
+      }
+    },
+    {
+      "motionId": "floating-hearts",
+      "name": "Floating Hearts",
+      "category": "delight",
+      "status": "beta",
+      "physics": {
+        "riseMs": 1400,
+        "max": 14
+      },
+      "hapticPattern": [
+        {
+          "at": "tap",
+          "type": "lightImpact"
+        }
+      ],
+      "rules": [
+        "R1",
+        "R3",
+        "A1"
+      ],
+      "codePath": {
+        "flutter": "packages/skills/templates/flutter/floating_hearts.dart",
+        "react-native": "packages/skills/templates/react-native/FloatingHearts.tsx"
+      }
     }
   ],
   "kits": [

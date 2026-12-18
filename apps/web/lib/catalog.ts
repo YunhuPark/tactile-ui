@@ -48,7 +48,11 @@ export type ItemId =
   | "progress-ring"
   | "live-tracker"
   | "step-wizard"
-  | "flip-card";
+  | "flip-card"
+  | "streaming-text"
+  | "value-flash"
+  | "breathing-circle"
+  | "floating-hearts";
 
 export type CatalogItem = {
   id: ItemId;
@@ -725,6 +729,54 @@ export const ITEMS: CatalogItem[] = [
     haptics: [{ at: "뒤집기", type: "lightImpact" }],
     rules: ["R1", "R3", "A1"],
     try: "카드를 눌러 뒤집어 보세요. 다시 누르면 앞면으로 돌아와요.",
+  },
+  {
+    id: "streaming-text",
+    kind: "motion",
+    name: "Streaming Text",
+    short: "StreamingText",
+    desc: "답이 한 글자씩 이어서 나오고 끝에서 커서가 깜빡인다. 다 받을 때까지 빈 화면으로 기다리게 하지 않는다. 스크린리더에는 다 쓴 뒤 한 번에 읽히고, 동작 줄이기면 바로 다 보인다.",
+    file: "streaming_text.dart",
+    widget: "StreamingText",
+    haptics: [{ at: "다 씀", type: "selectionClick" }],
+    rules: ["R1", "R3", "R5", "A1"],
+    try: "[다시 쓰기]를 눌러 답이 한 글자씩 나오는 걸 보세요. 다 쓰면 짧게 진동해요.",
+  },
+  {
+    id: "value-flash",
+    kind: "motion",
+    name: "Live Value Flash",
+    short: "ValueFlash",
+    desc: "실시간으로 바뀌는 숫자가 오르면 빨강, 내리면 파랑으로 바탕이 번쩍였다 가라앉고 ▲/▼ 와 차이가 잠깐 붙는다. 색만으로 알리지 않고 화살표와 글로도 알린다.",
+    file: "value_flash.dart",
+    widget: "ValueFlash",
+    haptics: [{ at: "값이 바뀜", type: "selectionClick" }],
+    rules: ["R1", "R3", "R6", "A1"],
+    try: "[오르기]·[내리기]를 눌러 보세요. 숫자 바탕이 번쩍이고 화살표가 붙어요.",
+  },
+  {
+    id: "breathing-circle",
+    kind: "motion",
+    name: "Breathing Circle",
+    short: "BreathingCircle",
+    desc: "들이쉴 때 천천히 커지고 내쉴 때 작아지는 원. 숨은 시간을 따라야 하므로 정해진 시간의 부드러운 곡선을 쓰고, 박자가 바뀔 때 진동으로 알려 눈을 감고도 따라 한다.",
+    file: "breathing_circle.dart",
+    widget: "BreathingCircle",
+    haptics: [{ at: "들이쉬기 시작", type: "lightImpact" }, { at: "내쉬기 시작", type: "selectionClick" }],
+    rules: ["R1", "R3", "A1"],
+    try: "[시작]을 누르고 원을 따라 숨을 쉬어 보세요. 들이쉬기와 내쉬기가 바뀔 때 진동이 와요.",
+  },
+  {
+    id: "floating-hearts",
+    kind: "motion",
+    name: "Floating Hearts",
+    short: "FloatingHearts",
+    desc: "응원 버튼을 누를 때마다 하트가 떠올라 좌우로 흔들리며 사라진다. 빨리 누르면 하트가 겹쳐 오르고, 한 번에 최대 14개까지만 그린다. 동작 줄이기면 버튼만 살짝 커졌다 돌아온다.",
+    file: "floating_hearts.dart",
+    widget: "FloatingHearts",
+    haptics: [{ at: "누름", type: "lightImpact" }],
+    rules: ["R1", "R3", "A1"],
+    try: "하트 버튼을 빠르게 여러 번 눌러 보세요.",
   },
 ];
 

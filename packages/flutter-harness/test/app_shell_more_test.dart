@@ -11,7 +11,7 @@ import 'package:tactile_harness/tactile/tactile_keypad.dart';
 
 import 'helpers.dart';
 
-/// 나머지 기법 9개를 켠 앱 뼈대(test/specs/more_motions.json)와 35개를 모두 켠 앱 뼈대 검사.
+/// 나머지 기법 9개를 켠 앱 뼈대(test/specs/more_motions.json)와 39개를 모두 켠 앱 뼈대 검사.
 void main() {
   Future<void> typePin(WidgetTester tester, String pin) async {
     for (final d in pin.split('')) {
@@ -158,7 +158,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('35개를 모두 켜도 모든 탭이 넘침 없이 그려진다', (tester) async {
+  testWidgets('39개를 모두 켜도 모든 탭이 넘침 없이 그려진다', (tester) async {
     await pumpPhone(tester, const every.TactileAppShell());
     await tester.pump(const Duration(seconds: 1));
     await frames(tester, 60);

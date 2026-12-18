@@ -5,9 +5,10 @@ export const GOALS: { want: string; motions: ShellMotion[] }[] = [
   { want: "목록", motions: ["container-transform", "filter-chips", "swipe-action-row", "undo-snackbar", "reorder-list", "context-menu", "magnetic-fab"] },
   { want: "첫 안내", motions: ["onboarding-intro", "tactile-keypad", "coach-mark", "scrollytelling-bento"] },
   { want: "고르기 · 입력", motions: ["step-wizard", "gooey-segmented", "fan-card-stack", "wheel-picker", "haptic-slider", "shake-field"] },
-  { want: "사진 · 차트", motions: ["snap-carousel", "swipe-card-deck", "parallax-card", "double-tap-like", "flip-card", "scrubbing-chart", "progress-ring"] },
+  { want: "사진 · 차트", motions: ["snap-carousel", "swipe-card-deck", "parallax-card", "double-tap-like", "flip-card", "scrubbing-chart", "progress-ring", "value-flash"] },
   { want: "상세 화면", motions: ["pinch-zoom", "sticky-tab-sync"] },
-  { want: "기다림 · 완료", motions: ["live-tracker", "skeleton-shimmer", "rubber-band-refresh", "morphing-action-button", "confetti-burst", "floating-pill"] },
+  { want: "기다림 · 완료", motions: ["live-tracker", "streaming-text", "skeleton-shimmer", "rubber-band-refresh", "morphing-action-button", "confetti-burst", "floating-pill"] },
+  { want: "응원 · 쉼", motions: ["floating-hearts", "breathing-circle"] },
   { want: "내 정보 · 설정", motions: ["stacked-card-modal", "spring-toggle", "expandable-tile"] },
 ];
 
@@ -18,6 +19,10 @@ export const TRY_IT: Record<ShellMotion, string> = {
   "live-tracker": "[{cta}]를 끝까지 해 보세요. 진행 단계가 나타나 몇 초마다 넘어가요.",
   "flip-card": "목록 위 카드를 눌러 뒤집어 보세요.",
   "step-wizard": "하나를 고르고 [다음]을 눌러 보세요. 질문이 옆으로 밀리고 위 막대가 차올라요.",
+  "streaming-text": "[{cta}]를 끝까지 해 보세요. 결과 카드에 답이 한 글자씩 나와요.",
+  "value-flash": "홈의 [실시간] 카드를 잠깐 보세요. 숫자가 바뀔 때마다 번쩍여요.",
+  "breathing-circle": "홈의 [숨 고르기]에서 [시작]을 눌러 원을 따라 숨을 쉬어 보세요.",
+  "floating-hearts": "홈의 하트 버튼을 빠르게 여러 번 눌러 보세요.",
   "context-menu": "목록 한 줄을 1초쯤 꾹 눌러 보세요.",
   "magnetic-fab": "둥근 + 버튼을 누르거나, 끌어서 반대쪽에 놓아 보세요.",
   "rubber-band-refresh": "화면을 아래로 쭉 당겼다 놓아 보세요.",

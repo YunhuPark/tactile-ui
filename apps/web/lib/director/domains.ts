@@ -50,7 +50,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "승부 예측", look: "bold", re: /승부|예측|스포츠|축구|야구|농구|배구|경기 결과|리그|e스포츠|sports|predict/i, persona: "bouncy", color: "#12B76A",
-    motions: ["filter-chips", "rubber-band-refresh", "confetti-burst"],
+    motions: ["value-flash", "filter-chips", "confetti-burst"],
     tabs: [
       home("내 적중률", 68, "%", "예측하기", "오늘의 경기", ["블루 FC vs 레드 유나이티드", "그린 시티 vs 화이트 스타즈", "마감 임박 3경기", "어제 경기 결과"]),
       list("경기", "calendar", "이번 주 경기", ["토 19:00 블루 FC vs 레드", "토 16:30 그린 vs 화이트", "일 14:00 오렌지 vs 블랙", "일 19:00 스카이 vs 썬더"]),
@@ -199,7 +199,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "투자", look: "bold", re: /주식|투자|코인|증권|펀드|배당|invest|stock/i, persona: "crisp", color: "#F04452",
-    motions: ["scrubbing-chart", "sticky-tab-sync", "morphing-action-button"],
+    motions: ["value-flash", "scrubbing-chart", "morphing-action-button"],
     tabs: [
       home("내 투자 금액", 5230000, "원", "사기", "관심 종목", ["가상전자 +1.2%", "미래에너지 -0.8%", "하늘바이오 +3.4%", "배당 모음"]),
       list("발견", "explore", "오늘 많이 본", ["거래 많은 종목", "급등 종목", "새로 상장", "테마 모음"]),
@@ -426,7 +426,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "명상·수면", look: "photo", re: /명상|수면|숙면|잠들|호흡|마음 챙김|백색 소음|\bmeditat|\bsleep\b|mindful/i, persona: "fluid", color: "#5F3DC4",
-    motions: ["wheel-picker", "spring-toggle", "scrubbing-chart"],
+    motions: ["breathing-circle", "wheel-picker", "spring-toggle"],
     tabs: [
       home("어젯밤 잠", 7, "시간", "시작하기", "오늘의 명상", ["호흡 5분", "잠들기 전 10분", "아침 깨우기", "빗소리"]),
       list("소리", "play", "잠드는 소리", ["빗소리", "파도", "모닥불", "숲속 새소리"]),
@@ -466,7 +466,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "팬덤", look: "bold", re: /아이돌|팬덤|팬클럽|덕질|굿즈|최애|응원봉|\bfandom\b|\bidols?\b/i, persona: "bouncy", color: "#E64980",
-    motions: ["gooey-segmented", "double-tap-like", "snap-carousel"],
+    motions: ["floating-hearts", "double-tap-like", "snap-carousel"],
     tabs: [
       home("응원한 날", 312, "일", "응원하기", "오늘의 소식", ["새 앨범 사진 공개", "라디오 출연 오늘 밤", "팬 사인회 신청 마감", "생일 카페 지도"]),
       list("일정", "calendar", "이번 주", ["화 · 음악 방송", "목 · 라디오", "토 · 콘서트"]),
@@ -536,7 +536,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "AI 비서", re: /챗봇|ai 비서|비서|어시스턴트|\bassistant\b|\bchatbot\b|\bgpt\b|\bllm\b/i, persona: "fluid", color: "#5C7CFA",
-    motions: ["skeleton-shimmer", "context-menu", "coach-mark"],
+    motions: ["streaming-text", "skeleton-shimmer", "context-menu"],
     tabs: [
       home("이번 주 대화", 26, "번", "물어보기", "자주 쓰는 부탁", ["메일 다듬기", "오늘 일정 정리", "여행 계획 짜기", "번역하기"]),
       list("대화", "chat", "최근 대화", ["발표 자료 목차", "저녁 메뉴 추천", "영어 메일 답장"]),
@@ -546,7 +546,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "번역", re: /번역|통역|외국어 대화|\btranslat/i, persona: "crisp", color: "#228BE6",
-    motions: ["container-transform", "context-menu", "skeleton-shimmer"],
+    motions: ["streaming-text", "container-transform", "context-menu"],
     tabs: [
       home("이번 주 번역", 48, "번", "번역하기", "최근 번역", ["화장실이 어디예요?", "이거 얼마예요?", "예약했어요", "천천히 말해 주세요"]),
       list("회화", "chat", "상황별 문장", ["공항", "식당", "호텔", "길 묻기"]),

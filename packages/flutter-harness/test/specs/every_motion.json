@@ -90,7 +90,11 @@
     "progress-ring",
     "live-tracker",
     "flip-card",
-    "step-wizard"
+    "step-wizard",
+    "streaming-text",
+    "value-flash",
+    "breathing-circle",
+    "floating-hearts"
   ],
   "look": "bold"
 }

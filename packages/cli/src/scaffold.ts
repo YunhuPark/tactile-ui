@@ -82,6 +82,11 @@ export const SHELL_MOTIONS = {
   "flip-card": ["dashboard", "feed"],
   // 고르기 화면을 한 질문씩 나눈다
   "step-wizard": ["action"],
+  // 홈 카드: 한 글자씩 나오는 답(주요 버튼을 끝내면) · 실시간 숫자 · 숨쉬기 원 · 떠오르는 하트
+  "streaming-text": ["dashboard"],
+  "value-flash": ["dashboard"],
+  "breathing-circle": ["dashboard"],
+  "floating-hearts": ["dashboard"],
 } as const satisfies Record<string, readonly ScreenKind[]>;
 export type ShellMotion = keyof typeof SHELL_MOTIONS;
 export const SHELL_MOTION_IDS = Object.keys(SHELL_MOTIONS) as ShellMotion[];
@@ -170,6 +175,37 @@ export const FLIP = {
 
 /** 한 화면 한 질문: 고르기 → (날짜·수량) → 확인 */
 export const WIZARD = { more: "자세히 정해 주세요", check: "마지막으로 확인해 주세요" };
+
+/** 한 글자씩 나오는 답: 주요 버튼을 끝내면 홈에 결과 카드가 생긴다 */
+export const STREAM = {
+  title: (t: Pick<TabSpec, "ctaLabel">) => `${t.ctaLabel} 결과`,
+  text: (t: Pick<TabSpec, "items">) => `「${t.items[0] ?? "요청"}」에 대한 답이에요. 핵심부터 한 줄씩 차근차근 보여 드릴게요.`,
+};
+
+/** 실시간 숫자: 목록 앞 세 줄의 등락이 everyMs 마다 steps 만큼 바뀐다. 실제 앱: 서버가 보내 주는 값 */
+export const LIVE = {
+  title: "실시간",
+  everyMs: 2500,
+  steps: [0.3, -0.2, 0.4, -0.5, 0.1],
+  start: [1.2, -0.8, 3.4],
+};
+/** 이름 끝에 붙은 등락(예: "가상전자 +1.2%")은 떼어 처음 값으로 쓴다 */
+export const liveRows = (t: Pick<TabSpec, "items">) =>
+  t.items.slice(0, 3).map((it, j) => {
+    const m = /^(.*?)\s*([+-]?\d+(?:\.\d+)?)%$/.exec(it);
+    return m && m[1] ? { name: m[1], value: Number(m[2]) } : { name: it, value: LIVE.start[j] };
+  });
+export const liveFmt = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+/** 등락의 차이는 %p(퍼센트포인트)로 쓴다 */
+export const liveDiff = (d: number) => `${d.toFixed(1)}%p`;
+/** n 번째 바뀜 뒤의 값 */
+export const liveNext = (vals: number[], n: number) => vals.map((v, j) => Math.round((v + LIVE.steps[(n + j) % LIVE.steps.length]) * 10) / 10);
+
+/** 숨쉬기 원 카드 */
+export const BREATHE = { title: "숨 고르기", start: "시작", stop: "멈추기", count: (n: number) => `${n}번 쉬었어요` };
+
+/** 떠오르는 하트 카드 */
+export const HEARTS = { title: "함께 응원해요", label: "응원하기", base: 1280 };
 
 export const FAN_COUNT = 5;
 export const FAN_CARD = { width: 150, height: 190 };
@@ -399,7 +435,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     !picked.has("gooey-segmented") ||
     s.tabs.some((t, i) => t.kind === "action" && !on("fan-card-stack", i));
   const imports = [
-    ...(s.tabs.some((_, i) => on("live-tracker", i)) ? ["import 'dart:async';", ""] : []),
+    ...(s.tabs.some((_, i) => on("live-tracker", i) || on("value-flash", i)) ? ["import 'dart:async';", ""] : []),
     opts.materialImport === "flutter"
       ? "import 'package:flutter/material.dart';"
       : "import 'package:material_ui/material_ui.dart';",
@@ -510,6 +546,10 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     const fan = on("fan-card-stack", i);
     const tracker = on("live-tracker", i);
     const wizard = on("step-wizard", i);
+    const stream = on("streaming-text", i);
+    const live = on("value-flash", i);
+    const breathe = on("breathing-circle", i);
+    const hearts = on("floating-hearts", i);
     const fields = [
       photoField,
       filter
@@ -528,12 +568,21 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
         ? `  static const _steps = [${TRACK.steps.map(dartStr).join(", ")}];\n  static const _etas = [${TRACK.eta.map(dartStr).join(", ")}];\n  int _stage = -1; // 진행 단계. -1 이면 아직 시작 전\n  Timer? _tracking;\n`
         : "",
       wizard ? `  final _wizard = GlobalKey<StepWizardState>();\n` : "",
+      stream ? `  int _asked = 0; // 주요 버튼을 끝낸 횟수. 끝낼 때마다 답을 새로 쓴다\n` : "",
+      live
+        ? `  // 실시간 숫자. 실제 앱: 서버가 보내 주는 값으로 바꾼다\n  static const _liveNames = [${liveRows(t).map((r) => dartStr(r.name)).join(", ")}];\n  static const _liveSteps = [${LIVE.steps.join(", ")}];\n  List<double> _live = [${liveRows(t).map((r) => r.value.toFixed(1)).join(", ")}];\n  int _ticks = 0;\n  Timer? _ticking;\n`
+        : "",
+      breathe ? `  bool _breathing = false;\n  int _breaths = 0;\n` : "",
+      hearts ? `  int _cheers = ${HEARTS.base};\n` : "",
     ].join("");
     const methods = [
       filter
         ? `  List<_Item> get _shown => _picked.isEmpty\n      ? ${all}\n      : [\n          for (final item in ${all})\n            if (_picked.any((f) => _filters.values.elementAt(f).contains(item.id))) item,\n        ];\n`
         : "",
-      pill || undo || tracker ? `  @override\n  void dispose() {\n${pill ? "    _pill.dispose();\n" : ""}${undo ? "    _undo.dispose();\n" : ""}${tracker ? "    _tracking?.cancel();\n" : ""}    super.dispose();\n  }\n` : "",
+      pill || undo || tracker || live ? `  @override\n  void dispose() {\n${pill ? "    _pill.dispose();\n" : ""}${undo ? "    _undo.dispose();\n" : ""}${tracker ? "    _tracking?.cancel();\n" : ""}${live ? "    _ticking?.cancel();\n" : ""}    super.dispose();\n  }\n` : "",
+      live
+        ? `  void _tick() {\n    if (!mounted) return;\n    setState(() {\n      _ticks++;\n      _live = [for (var j = 0; j < _live.length; j++) ((_live[j] + _liveSteps[(_ticks + j) % _liveSteps.length]) * 10).round() / 10];\n    });\n  }\n`
+        : "",
       tracker
         ? `  /// 주요 버튼을 끝내면 진행 단계가 나타나 ${TRACK.everyMs / 1000}초마다 한 단계씩 넘어간다. 실제 앱: 서버가 알려 주는 단계로 바꾼다\n  void _track() {\n    _tracking?.cancel();\n    setState(() => _stage = 0);\n    _tracking = Timer.periodic(const Duration(milliseconds: ${TRACK.everyMs}), (timer) {\n      if (!mounted || _stage >= _steps.length - 1) {\n        timer.cancel();\n        return;\n      }\n      setState(() => _stage++);\n    });\n  }\n`
         : "",
@@ -595,6 +644,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
         `if (sheetContext.mounted) Navigator.of(sheetContext).pop();`,
         ...(celebrate ? ["_celebrate();"] : []),
         ...(tracker ? ["if (mounted) _track();"] : []),
+        ...(stream ? ["if (mounted) setState(() => _asked++);"] : []),
       ].join("\n");
       const sheetAction = morph
         ? `            MorphingActionButton(\n              label: ${dartStr(t.ctaLabel)},\n              color: kBrand,\n              spring: kSpring,\n${indent(failure, 14)}              onPressed: () async {\n${indent(check, 16)}                await Future<void>.delayed(const Duration(milliseconds: 700)); // 실제 앱: await api.…()\n                // 체크 표시를 잠깐 보여 준 뒤 닫는다\n                Future<void>.delayed(const Duration(milliseconds: 700), () {\n${indent(finish, 18)}\n                });\n              },\n            ),\n`
@@ -608,20 +658,55 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
         ? `                  const SizedBox(height: 16),\n${look === "card" ? "" : "                  Container(\n                    padding: const EdgeInsets.all(8),\n                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                    child: "}                  SizedBox(\n                    height: 150,\n                    child: _loading\n                        ? null\n                        : ScrubbingChart(\n                            points: const [\n${weekPoints(t.metricValue).map((w) => `                              ChartPoint('${w.label}', ${w.value}),\n`).join("")}                            ],\n                            height: 150,\n                            color: kBrand,\n                            format: ${t.metricSuffix ? `(v) => '\${_comma(v)}${dartStr(t.metricSuffix).slice(1)}` : `_comma`},\n                            semanticLabel: ${dartStr(`${t.metricLabel} 일주일 흐름`)},\n                          ),\n                  ),\n${look === "card" ? "" : "                  ),\n"}`
         : "";
       /** 숫자 블록(이름 · 숫자). 링이 있으면 오른쪽에 목표 링을 둔다 */
-      const counter = `                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: ${look === "card" ? "Colors.black.withValues(alpha: 0.5)" : "Colors.white.withValues(alpha: 0.82)"})),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const ${shimmer ? "Shimmer(child: SkeletonBox(width: 180, height: 34))" : "Skeleton(width: 180, height: 34)"}\n                      : RollingCounter(\n                          value: _value,\n                          suffix: ${dartStr(t.metricSuffix)},\n                          style: const TextStyle(${look === "card" ? "" : "color: Colors.white, "}fontSize: ${look === "bold" ? 40 : 30}, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n                        ),\n`;
+      const rolling = `RollingCounter(\n  value: _value,\n  suffix: ${dartStr(t.metricSuffix)},\n  style: const TextStyle(${look === "card" ? "" : "color: Colors.white, "}fontSize: ${look === "bold" ? 40 : 30}, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n)`;
+      // 옆에 링이 있으면 숫자 칸이 좁아진다. 큰 숫자는 칸에 맞게 줄인다.
+      const fitted = on("progress-ring", i)
+        ? `FittedBox(\n  fit: BoxFit.scaleDown,\n  alignment: Alignment.centerLeft,\n  child: ${indent(rolling, 2).trimStart()},\n)`
+        : rolling;
+      const counter = `                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: ${look === "card" ? "Colors.black.withValues(alpha: 0.5)" : "Colors.white.withValues(alpha: 0.82)"})),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const ${shimmer ? "Shimmer(child: SkeletonBox(width: 180, height: 34))" : "Skeleton(width: 180, height: 34)"}\n                      : ${indent(fitted, 24).trimStart()},\n`;
       const ringColor = look === "card" ? "kBrand" : "Colors.white";
+      /** 홈 흰 카드: 위에 작은 제목, 아래 내용 */
+      const whiteCard = (title: string, body: string, cross = "stretch") =>
+        `Container(\n  padding: const EdgeInsets.all(20),\n  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n  child: Column(\n    crossAxisAlignment: CrossAxisAlignment.${cross},\n    children: [\n      Text(${dartStr(title)}, style: TextStyle(fontSize: 14, color: Colors.black.withValues(alpha: 0.5))),\n      const SizedBox(height: 10),\n${indent(body, 6)}    ],\n  ),\n)`;
+      const homeCards = [
+        stream
+          ? `        if (_asked > 0)\n${topBox(whiteCard(STREAM.title(t), `StreamingText(\n  key: ValueKey(_asked),\n  text: ${dartStr(STREAM.text(t))},\n  style: const TextStyle(fontSize: 15, height: 1.55),\n),\n`))}`
+          : "",
+        breathe
+          ? topBox(
+              whiteCard(
+                BREATHE.title,
+                `Center(\n  child: BreathingCircle(\n    running: _breathing,\n    size: 150,\n    color: kBrand,\n    onCycle: (n) => setState(() => _breaths = n),\n  ),\n),\nconst SizedBox(height: 8),\nCenter(child: Text('$_breaths번 쉬었어요', style: TextStyle(color: Colors.black.withValues(alpha: 0.5)))),\nconst SizedBox(height: 12),\nFilledButton(\n  style: FilledButton.styleFrom(backgroundColor: _breathing ? const Color(0xFF4E5968) : kBrand, minimumSize: const Size.fromHeight(48)),\n  onPressed: () => setState(() => _breathing = !_breathing),\n  child: Text(_breathing ? ${dartStr(BREATHE.stop)} : ${dartStr(BREATHE.start)}),\n),\n`,
+              ),
+            )
+          : "",
+        live
+          ? topBox(
+              whiteCard(
+                LIVE.title,
+                `for (var j = 0; j < _live.length; j++)\n  Padding(\n    padding: const EdgeInsets.symmetric(vertical: 6),\n    child: Row(\n      children: [\n        Expanded(child: Text(_liveNames[j], style: const TextStyle(fontSize: 16))),\n        ValueFlash(\n          value: _live[j],\n          semanticLabel: _liveNames[j],\n          format: (v) => '\${v > 0 ? '+' : ''}\${v.toStringAsFixed(1)}%',\n          formatDiff: (d) => '\${d.toStringAsFixed(1)}%p',\n          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),\n        ),\n      ],\n    ),\n  ),\n`,
+              ),
+            )
+          : "",
+        hearts
+          ? topBox(
+              `Container(\n  padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),\n  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n  child: Row(\n    crossAxisAlignment: CrossAxisAlignment.end,\n    children: [\n      Expanded(\n        child: Padding(\n          padding: const EdgeInsets.only(bottom: 8),\n          child: Column(\n            crossAxisAlignment: CrossAxisAlignment.start,\n            children: [\n              Text(${dartStr(HEARTS.title)}, style: TextStyle(fontSize: 14, color: Colors.black.withValues(alpha: 0.5))),\n              const SizedBox(height: 4),\n              Text('$_cheers번', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            ],\n          ),\n        ),\n      ),\n      FloatingHearts(\n        count: _cheers,\n        semanticLabel: ${dartStr(HEARTS.label)},\n        color: kBrand,\n        height: 90,\n        onTap: () => setState(() => _cheers++),\n      ),\n    ],\n  ),\n)`,
+            )
+          : "",
+      ].join("");
       const metric = on("progress-ring", i)
         ? `                  Row(\n                    children: [\n                      Expanded(\n                        child: Column(\n                          crossAxisAlignment: CrossAxisAlignment.start,\n                          children: [\n${indent(counter, 8)}                          ],\n                        ),\n                      ),\n                      const SizedBox(width: 12),\n                      ProgressRing(\n                        progress: _value / _goal,\n                        semanticLabel: ${dartStr(ringLabel(t))},\n                        size: 76,\n                        color: ${ringColor},\n${look === "card" ? "" : "                        trackColor: Colors.white.withValues(alpha: 0.25),\n"}                        spring: kSpring,\n                        child: Text(\n                          '\${(_value * 100 / _goal).clamp(0, 100).round()}%',\n                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700${look === "card" ? "" : ", color: Colors.white"}),\n                        ),\n                      ),\n                    ],\n                  ),\n`
         : counter;
       return (
         common +
-        `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _value = ${t.metricValue};\n${on("progress-ring", i) ? `  static const _goal = ${ringGoal(t.metricValue)}; // 목표. 실제 앱: 사용자가 정한 값\n` : ""}${fan ? "  int _selected = 0;\n" : ""}${on("haptic-slider", i) ? "  double _amount = 3;\n" : ""}${fields}${loading}\n${methods}` +
+        `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _value = ${t.metricValue};\n${on("progress-ring", i) ? `  static const _goal = ${ringGoal(t.metricValue)}; // 목표. 실제 앱: 사용자가 정한 값\n` : ""}${fan ? "  int _selected = 0;\n" : ""}${on("haptic-slider", i) ? "  double _amount = 3;\n" : ""}${fields}${live ? loading.replace("super.initState();\n", `super.initState();\n    _ticking = Timer.periodic(const Duration(milliseconds: ${LIVE.everyMs}), (_) => _tick());\n`) : loading}\n${methods}` +
         `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n${sheetHeight}      builder: (sheetContext) => ${shake || wheel || fan ? "SingleChildScrollView" : "Padding"}(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetField}${sheetSlider}            const SizedBox(height: 28), // Spacer 를 쓰면 60% 높이에서 버튼이 화면 밖으로 밀린다\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
         build(`${header(t)}\n` +
         `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.${look === "photo" ? "fromLTRB(20, 96, 20, 20)" : "all(20)"},\n              decoration: ${look === "card" ? "BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24))" : look === "photo" ? `const BoxDecoration(\n                borderRadius: BorderRadius.all(Radius.circular(24)),\n                // 사진이 들어갈 자리. 실제 앱에서는 image: DecorationImage(…) 로 바꾼다.\n                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [${dc(hero.bg[0])}, ${dc(hero.bg[1])}]),\n              )` : `const BoxDecoration(color: ${dc(hero.bg[0])}, borderRadius: BorderRadius.all(Radius.circular(24)))`},\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n${metric}${chart}                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction, squash: ${s.persona === "bouncy"},\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: ${look === "card" ? "kBrand" : "Colors.white"}, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: ${look === "card" ? "Colors.white" : dc(hero.buttonInk)}, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
         (tracker
           ? `        if (_stage >= 0)\n${topBox(`Container(\n  padding: const EdgeInsets.all(20),\n  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n  child: Column(\n    crossAxisAlignment: CrossAxisAlignment.stretch,\n    children: [\n      Text(${dartStr(TRACK.title(t))}, style: TextStyle(fontSize: 14, color: Colors.black.withValues(alpha: 0.5))),\n      const SizedBox(height: 10),\n      LiveTracker(\n        steps: _steps,\n        current: _stage,\n        eta: _etas[_stage].isEmpty ? null : _etas[_stage],\n        color: kBrand,\n        spring: kSpring,\n      ),\n    ],\n  ),\n)`)}`
           : "") +
+        homeCards +
         `${listSliver(72)}\n        const SliverToBoxAdapter(child: SizedBox(height: 32)),`)
       );
     }
@@ -1607,6 +1692,10 @@ const RN_MOTION_IMPORT: Record<ShellMotion, string> = {
   "live-tracker": `import { LiveTracker } from "./LiveTracker";`,
   "flip-card": `import { FlipCard } from "./FlipCard";`,
   "step-wizard": `import { StepWizard } from "./StepWizard";`,
+  "streaming-text": `import { StreamingText } from "./StreamingText";`,
+  "value-flash": `import { ValueFlash } from "./ValueFlash";`,
+  "breathing-circle": `import { BreathingCircle } from "./BreathingCircle";`,
+  "floating-hearts": `import { FloatingHearts } from "./FloatingHearts";`,
   "swipe-action-row": `import { SwipeActionRow } from "./SwipeActionRow";`,
   "context-menu": `import { TactileContextMenu, type TactileContextMenuHandle } from "./ContextMenu";`,
   "rubber-band-refresh": `import { RubberBandScrollView } from "./RubberBandRefresh";`,
@@ -2001,6 +2090,51 @@ ${indent(counter, 4)}            </View>
           </View>
 `
         : counter;
+      const homeCards =
+        (on("streaming-text", i)
+          ? `        {asked > 0 ? (
+          <View style={[styles.card, styles.homeCard]}>
+            <Text style={styles.muted}>{${jsStr(STREAM.title(t))}}</Text>
+            <StreamingText key={asked} text={${jsStr(STREAM.text(t))}} style={styles.answer} />
+          </View>
+        ) : null}
+`
+          : "") +
+        (on("breathing-circle", i)
+          ? `        <View style={[styles.card, styles.homeCard]}>
+          <Text style={styles.muted}>{${jsStr(BREATHE.title)}}</Text>
+          <View style={styles.center}>
+            <BreathingCircle running={breathing} size={150} color={BRAND} onCycle={setBreaths} />
+            <Text style={styles.muted}>{\`\${breaths}번 쉬었어요\`}</Text>
+          </View>
+          <Press label={breathing ? ${jsStr(BREATHE.stop)} : ${jsStr(BREATHE.start)}} onPress={() => setBreathing((b) => !b)} style={[styles.button, { backgroundColor: breathing ? "#4E5968" : BRAND }]}>
+            <Text style={styles.buttonText}>{breathing ? ${jsStr(BREATHE.stop)} : ${jsStr(BREATHE.start)}}</Text>
+          </Press>
+        </View>
+`
+          : "") +
+        (on("value-flash", i)
+          ? `        <View style={[styles.card, styles.homeCard]}>
+          <Text style={styles.muted}>{${jsStr(LIVE.title)}}</Text>
+          {${name}_LIVE.map((row, j) => (
+            <View key={row} style={styles.liveRow}>
+              <Text style={styles.liveName}>{row}</Text>
+              <ValueFlash value={live[j]} label={row} format={(v) => (v > 0 ? "+" : "") + v.toFixed(1) + "%"} formatDiff={(d) => d.toFixed(1) + "%p"} style={styles.liveValue} />
+            </View>
+          ))}
+        </View>
+`
+          : "") +
+        (on("floating-hearts", i)
+          ? `        <View style={[styles.card, styles.heartsCard]}>
+          <View style={styles.grow}>
+            <Text style={styles.muted}>{${jsStr(HEARTS.title)}}</Text>
+            <Text style={styles.cheers}>{\`\${cheers}번\`}</Text>
+          </View>
+          <FloatingHearts count={cheers} label={${jsStr(HEARTS.label)}} color={BRAND} height={90} onTap={() => setCheers((n) => n + 1)} />
+        </View>
+`
+          : "");
       const trackCard = on("live-tracker", i)
         ? `        {stage >= 0 ? (
           <View style={[styles.card, styles.trackCard]}>
@@ -2010,7 +2144,11 @@ ${indent(counter, 4)}            </View>
         ) : null}
 `
         : "";
+      const liveData = on("value-flash", i)
+        ? `/** 실시간 숫자. 실제 앱: 서버가 보내 주는 값 */\nconst ${name}_LIVE = [${liveRows(t).map((r) => jsStr(r.name)).join(", ")}];\nconst ${name}_LIVE_START = [${liveRows(t).map((r) => r.value.toFixed(1)).join(", ")}];\n\n`
+        : "";
       return (
+        liveData +
         (on("progress-ring", i) ? `/** 목표. 실제 앱: 사용자가 정한 값 */\nconst ${name}_GOAL = ${ringGoal(t.metricValue)};\n\n` : "") +
         data + open +
         `  const [value, setValue] = useState(${t.metricValue});
@@ -2023,6 +2161,16 @@ ${on("haptic-slider", i) ? "  const [amount, setAmount] = useState(3);\n" : ""}$
     const t = setTimeout(() => setStage((n) => n + 1), ${TRACK.everyMs});
     return () => clearTimeout(t);
   }, [stage]);
+` : ""}${on("streaming-text", i) ? "  const [asked, setAsked] = useState(0); // 주요 버튼을 끝낸 횟수. 끝낼 때마다 답을 새로 쓴다\n" : ""}${on("breathing-circle", i) ? "  const [breathing, setBreathing] = useState(false);\n  const [breaths, setBreaths] = useState(0);\n" : ""}${on("floating-hearts", i) ? `  const [cheers, setCheers] = useState(${HEARTS.base});\n` : ""}${on("value-flash", i) ? `  const [live, setLive] = useState(${name}_LIVE_START);
+  useEffect(() => {
+    let n = 0;
+    const id = setInterval(() => {
+      n += 1;
+      const k = n;
+      setLive((vals) => vals.map((v, j) => Math.round((v + LIVE_STEPS[(k + j) % LIVE_STEPS.length]) * 10) / 10));
+    }, ${LIVE.everyMs});
+    return () => clearInterval(id);
+  }, []);
 ` : ""}${extras(t, i)}${useLoading}
   return (
 ${wrap(`    <View style={styles.fill}>
@@ -2045,7 +2193,7 @@ ${weekPoints(t.metricValue).map((w) => `                  { label: "${w.label}",
             <Text style={${look === "card" ? "styles.buttonText" : "[styles.buttonText, styles.heroButtonText]"}}>{${jsStr(t.ctaLabel)}}</Text>
           </Press>
         </View>
-${trackCard}${list(t, i, 72)}
+${trackCard}${homeCards}${list(t, i, 72)}
       </CollapsingHeaderScrollView>
       <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={() => setOpen(false)}>
 ${keyboard(`        <SnappingSheet detents={${sheetDetents(shake, on("haptic-slider", i), wheel, fan) ?? "[0.45, 0.9]"}} initialDetent={0} animateIn spring={SPRING} onDismiss={() => setOpen(false)}>
@@ -2060,7 +2208,7 @@ ${s.persona === "bouncy" ? "              squash\n" : ""}              spring={S
 ${shake ? `              failLabel=${jsStr(FIELD.fail)}\n` : ""}              onPress={async () => {
 ${shake ? indent(rnCheck, 16) : ""}                await new Promise((r) => setTimeout(r, 700)); // 실제 앱: await api.…()
                 setValue((v) => v + ${step});
-${on("live-tracker", i) ? "                setStage(0);\n" : ""}${closeLater}              }}
+${on("live-tracker", i) ? "                setStage(0);\n" : ""}${on("streaming-text", i) ? "                setAsked((n) => n + 1);\n" : ""}${closeLater}              }}
             />
 ` : `            <SlideToAct
               label={${jsStr(`밀어서 ${t.ctaLabel}`)}}
@@ -2070,7 +2218,7 @@ ${on("live-tracker", i) ? "                setStage(0);\n" : ""}${closeLater}   
               onComplete={async () => {
 ${shake ? indent(rnCheck, 16) : ""}                await new Promise((r) => setTimeout(r, 400)); // 실제 앱: await api.…()
                 setValue((v) => v + ${step});
-${on("live-tracker", i) ? "                setStage(0);\n" : ""}${closeLater}              }}
+${on("live-tracker", i) ? "                setStage(0);\n" : ""}${on("streaming-text", i) ? "                setAsked((n) => n + 1);\n" : ""}${closeLater}              }}
             />
 `}          ${fan || (wheel && shake) ? "</ScrollView>" : "</View>"}
         </SnappingSheet>
@@ -2300,6 +2448,7 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
     : "";
   const helpers = refreshScroll + itemRow;
   const extraParts = [
+    picked.has("value-flash") ? `/** 실시간 숫자가 한 번에 바뀌는 폭 */\nconst LIVE_STEPS = [${LIVE.steps.join(", ")}];\n\n` : "",
     picked.has("live-tracker") ? `/** 진행 단계. 실제 앱: 서버가 알려 주는 단계 이름과 남은 시간 */\nconst TRACK_STEPS = [${TRACK.steps.map(jsStr).join(", ")}];\nconst TRACK_ETA = [${TRACK.eta.map(jsStr).join(", ")}];\n\n` : "",
     picked.has("flip-card")
       ? `/** 뒤집는 카드의 앞면. 실제 앱에서는 카드 뒷무늬 그림으로 바꿔도 된다. */
@@ -2368,6 +2517,12 @@ function FlipBack({ label, title }: { label: string; title: string }) {
     picked.has("spring-toggle") ? `  switchRow: { backgroundColor: "#fff", borderRadius: 16 },\n` : "",
     picked.has("progress-ring") ? `  ringRow: { alignItems: "center", flexDirection: "row", gap: 12 },\n  grow: { flex: 1, gap: 6 },\n  ringPct: { color: "#191F28", fontSize: 15, fontWeight: "700" },\n` : "",
     picked.has("live-tracker") ? `  trackCard: { gap: 10, marginTop: 16 },\n` : "",
+    ["streaming-text", "breathing-circle", "value-flash"].some((m) => picked.has(m as ShellMotion)) ? `  homeCard: { gap: 10, marginTop: 16 },\n` : "",
+    picked.has("streaming-text") ? `  answer: { color: "#191F28", fontSize: 15, lineHeight: 23 },\n` : "",
+    picked.has("breathing-circle") ? `  center: { alignItems: "center", gap: 8 },\n` : "",
+    picked.has("value-flash") ? `  liveRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },\n  liveName: { color: "#191F28", flex: 1, fontSize: 16 },\n  liveValue: { fontSize: 16, fontWeight: "700" },\n` : "",
+    picked.has("floating-hearts") ? `  heartsCard: { alignItems: "flex-end", flexDirection: "row", marginTop: 16, paddingRight: 12, paddingVertical: 12 },\n  cheers: { color: "#191F28", fontSize: 22, fontWeight: "800" },\n` : "",
+    picked.has("floating-hearts") && !picked.has("progress-ring") ? `  grow: { flex: 1, gap: 6 },\n` : "",
     picked.has("flip-card")
       ? `  flip: { height: 150, marginHorizontal: 16, marginTop: 16 },\n  flipFront: { alignItems: "center", backgroundColor: BRAND, borderRadius: 24, flex: 1, gap: 4, justifyContent: "center" },\n  flipStar: { color: "#fff", fontSize: 30 },\n  flipTitle: { color: "#fff", fontSize: 17, fontWeight: "700" },\n  flipHint: { color: "rgba(255,255,255,0.75)", fontSize: 13 },\n  flipBack: { backgroundColor: "#fff", borderRadius: 24, flex: 1, gap: 6, justifyContent: "center", padding: 20 },\n  flipLabel: { color: "#6B7684", fontSize: 13 },\n  flipValue: { color: "#191F28", fontSize: 22, fontWeight: "800", lineHeight: 29 },\n`
       : "",
