@@ -65,5 +65,6 @@
     "sticky-tab-sync",
     "stacked-card-modal",
     "tactile-keypad"
-  ]
+  ],
+  "look": "photo"
 }

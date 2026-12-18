@@ -87,5 +87,6 @@
     "tactile-keypad",
     "gooey-segmented",
     "fan-card-stack"
-  ]
+  ],
+  "look": "bold"
 }

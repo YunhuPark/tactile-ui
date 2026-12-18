@@ -238,7 +238,7 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
   }
 
   return {
-    spec: normalizeSpec({ appName, tagline: "", persona, personaReason, brandColor, tabs, motions: domain?.motions ?? [] }),
+    spec: normalizeSpec({ appName, tagline: "", persona, personaReason, brandColor, tabs, motions: domain?.motions ?? [], look: domain?.look }),
     scores,
     matched,
     domain: domain?.name,

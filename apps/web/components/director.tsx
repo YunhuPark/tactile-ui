@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  LOOK_IDS,
   PERSONA_PHYSICS,
   SCREEN_KINDS,
   activeMotions,
@@ -11,6 +12,7 @@ import {
   motionTabs,
   normalizeSpec,
   type AppSpec,
+  type Look,
   type Persona,
   type ShellMotion,
 } from "@/lib/generated/scaffold";
@@ -85,6 +87,8 @@ type Result = { spec: AppSpec; source: Provider; model?: string; stitch?: Stitch
 const EXAMPLES = ["승부예측 앱", "반려견 산책 기록 앱", "미용실 예약 앱", "독서 기록 앱"];
 
 // 처음 온 사람에게 보이는 말. 영어 페르소나 이름과 수치는 개발자용 탭에 둔다.
+const LOOK_KO: Record<Look, string> = { card: "흰 카드", photo: "큰 사진", bold: "진한 색" };
+
 const PERSONA_KO: Record<Persona, { title: string; short: string; feel: string }> = {
   crisp: { title: "또렷하고 믿음직한 느낌", short: "또렷하게", feel: "금융·업무 앱처럼 반응이 빠르고 흔들림이 적어요." },
   bouncy: { title: "통통 튀는 경쾌한 느낌", short: "통통 튀게", feel: "소셜·쇼핑 앱처럼 살짝 튕기며 재미있게 움직여요." },
@@ -295,6 +299,10 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     } finally {
       setBusy(null);
     }
+  }
+
+  function overrideLook(look: Look) {
+    apply({ ...result, spec: normalizeSpec({ ...spec, look }) });
   }
 
   function overridePersona(persona: Persona) {
@@ -570,6 +578,16 @@ ${specJson}
                     </section>
                   );
                 })}
+                <section>
+                  <h3 className="mb-2 text-[14px] font-semibold text-black/60">모양</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {LOOK_IDS.map((x) => (
+                      <button key={x} onClick={() => overrideLook(x)} aria-pressed={spec.look === x} className={chip(spec.look === x)}>
+                        {LOOK_KO[x]}
+                      </button>
+                    ))}
+                  </div>
+                </section>
                 <section>
                   <h3 className="mb-2 text-[14px] font-semibold text-black/60">느낌</h3>
                   <div className="flex flex-wrap gap-2">

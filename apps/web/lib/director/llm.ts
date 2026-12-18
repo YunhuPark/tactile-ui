@@ -28,6 +28,11 @@ Choose "persona":
 - "bouncy" = Bouncy & Playful: social, community, commerce, marketplace, games — fun and responsiveness.
 - "fluid"  = Fluid & Editorial: content, media, reading, travel, health, lifestyle — calm and immersive.
 
+Choose "look" (how the home screen looks):
+- "card"  = white cards on a light background: finance, productivity, booking, utilities.
+- "photo" = a big photo on top and photo thumbnails in lists: travel, pets, food, shopping, media, dating, places.
+- "bold"  = a deep brand-color block with a large number: sports, games, fitness, investing, learning streaks.
+
 Design 3 tabs (2–4 allowed). Each tab "kind" must be one of:
 ${Object.entries(SCREEN_KINDS).map(([k, v]) => `- "${k}": ${v}`).join("\n")}
 Usually the first tab is "dashboard" and the last is "profile".
@@ -39,6 +44,7 @@ JSON shape (no extra keys, no markdown):
   "persona": "crisp" | "bouncy" | "fluid",
   "personaReason": string (one sentence: why this persona, citing the brief),
   "brandColor": "#RRGGBB" (use the design's primary color if a Stitch summary or screenshot shows one),
+  "look": "card" | "photo" | "bold",
   "tabs": [{
     "label": string (<=8 chars, bottom tab label),
     "icon": one of ${ICON_NAMES.map((i) => `"${i}"`).join(", ")},

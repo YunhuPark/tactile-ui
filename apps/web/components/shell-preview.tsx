@@ -1,8 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { FAN_CARD, FAN_COUNT, FIELD, filterGroups, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { FAN_CARD, FAN_COUNT, FIELD, filterGroups, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
@@ -148,7 +148,20 @@ function useRows(t: TabSpec, i: number, on: ScreenProps["on"]) {
   };
 }
 
+/** 화면 모양(look)에 따른 줄 앞 그림. 생성 코드와 같은 색을 쓴다. */
+const AvatarLook = createContext<((tx: Tx) => CSSProperties) | undefined>(undefined);
+function avatarLook(spec: AppSpec): ((tx: Tx) => CSSProperties) | undefined {
+  if (spec.look === "bold") return () => ({ background: spec.brandColor, color: "white", fontSize: 16, fontWeight: 700 });
+  if (spec.look !== "photo") return undefined;
+  const thumbs = thumbColors(spec.brandColor);
+  return (tx) => {
+    const [a, b] = thumbs[((tx.id % 100) % 10) % 4];
+    return { background: `linear-gradient(135deg, ${a}, ${b})`, borderRadius: 12, color: "white", fontSize: 16, fontWeight: 700 };
+  };
+}
+
 function Rows({ list, on, brand }: { list: ReturnType<typeof useRows>; on: ScreenProps["on"]; brand: string }) {
+  const avatarStyle = useContext(AvatarLook);
   const swipe = on("swipe-action-row");
   const menu = on("context-menu");
   const wrapRow = (tx: Tx, row: ReactNode) => {
@@ -193,6 +206,7 @@ function Rows({ list, on, brand }: { list: ReturnType<typeof useRows>; on: Scree
   return (
     <HeroTxList
       txs={list.rows}
+      avatarStyle={avatarStyle}
       wrapRow={swipe || menu ? wrapRow : undefined}
       wrapList={on("reorder-list") ? wrapList : undefined}
       renderBody={zoom || tabs ? (tx, hero) => <ItemBody tx={tx} hero={hero} brand={brand} zoom={zoom} tabs={tabs} /> : undefined}
@@ -376,6 +390,7 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
   const [amount, setAmount] = useState(3);
   const [when, setWhen] = useState([0, 0]);
   const [sel, setSel] = useState(0);
+  const hero = heroColors(spec.look, brand);
   const sheet = useRef<SnappingSheetHandle>(null);
   const field = useRef<ShakeFieldHandle>(null);
   const done = async () => {
@@ -388,22 +403,30 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
       <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
         <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} scrollerRef={scroller} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
           <div className="px-4 pb-8">
-            <div className="rounded-[24px] bg-white p-5">
-              <div className="text-[14px] text-black/50">{t.metricLabel}</div>
+            <div
+              data-look={spec.look}
+              className="relative overflow-hidden rounded-[24px] p-5"
+              style={{
+                background: spec.look === "photo" ? `linear-gradient(180deg, ${hero.bg[0]}, ${hero.bg[1]})` : hero.bg[0],
+                color: hero.ink,
+                paddingTop: spec.look === "photo" ? 96 : undefined,
+              }}
+            >
+              <div className="relative text-[14px]" style={{ color: hero.muted }}>{t.metricLabel}</div>
               <XRay label="RollingCounter" className="mt-1.5 min-h-[40px]">
                 {loading ? (
                   <Block shimmer={shimmer} className="h-9 w-48" />
                 ) : (
-                  <RollingCounter value={value} suffix={t.metricSuffix} className="text-[30px] font-extrabold tracking-[-0.02em]" />
+                  <RollingCounter value={value} suffix={t.metricSuffix} className={`${spec.look === "bold" ? "text-[40px]" : "text-[30px]"} font-extrabold tracking-[-0.02em]`} />
                 )}
               </XRay>
               {on("scrubbing-chart") && (
-                <XRay label="ScrubbingChart" className="mt-3 min-h-[150px]">
+                <XRay label="ScrubbingChart" className={`mt-3 min-h-[150px] ${spec.look === "card" ? "" : "rounded-2xl bg-white p-2 text-[#191F28]"}`}>
                   {!loading && <ScrubbingChart points={weekPoints(t.metricValue)} format={(v) => v.toLocaleString() + t.metricSuffix} label={`${t.metricLabel} 일주일 흐름`} />}
                 </XRay>
               )}
               <div className="mt-4 flex">
-                <Press primary onClick={() => setOpen(true)}>
+                <Press primary onClick={() => setOpen(true)} colors={spec.look === "card" ? undefined : { bg: hero.button, ink: hero.buttonInk }}>
                   {t.ctaLabel}
                 </Press>
               </div>
@@ -704,7 +727,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
   );
   return (
     <ScreenRoot>
-      {spec.motions.includes("stacked-card-modal") ? <EditScope>{page}</EditScope> : page}
+      <AvatarLook.Provider value={avatarLook(spec)}>{spec.motions.includes("stacked-card-modal") ? <EditScope>{page}</EditScope> : page}</AvatarLook.Provider>
       <FloatingPill content={pill} expanded={wide} onToggle={() => setWide((x) => !x)} />
       <div className="pointer-events-none absolute inset-0 z-50">
         <Confetti ref={confetti} />

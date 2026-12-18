@@ -33,7 +33,12 @@ export type AppSpec = {
   tabs: TabSpec[];
   /** 기본 구성 위에 더 넣을 기법. 어느 탭에 들어가는지는 motionTabs 가 정한다. */
   motions: ShellMotion[];
+  /** 화면 모양. card: 흰 카드, photo: 큰 사진, bold: 진한 색 블록 */
+  look: Look;
 };
+
+export type Look = "card" | "photo" | "bold";
+export const LOOK_IDS: readonly Look[] = ["card", "photo", "bold"];
 
 /** 앱 뼈대에 골라 넣을 수 있는 기법 → 들어가는 화면 종류. (기본 5종은 항상 들어 있어 여기 없다) */
 export const SHELL_MOTIONS = {
@@ -195,6 +200,16 @@ export function photoColors(brand: string, i: number): [string, string] {
   };
   return [at(0.62), at(0.4)];
 }
+const shade = (hex: string, f: number) => "#" + [1, 3, 5].map((k) => hex2(parseInt(hex.slice(k, k + 2), 16) * f)).join("");
+/** 홈 맨 위 큰 카드의 색. photo 는 위에서 아래로 짙어지는 사진, bold 는 흰 글자가 읽히게 어둡게 한 브랜드 색 */
+export function heroColors(look: Look, brand: string): { bg: [string, string]; ink: string; muted: string; button: string; buttonInk: string } {
+  if (look === "card") return { bg: ["#FFFFFF", "#FFFFFF"], ink: "#191F28", muted: "rgba(0,0,0,0.5)", button: brand, buttonInk: "#FFFFFF" };
+  const [a, b] = photoColors(brand, 0);
+  const bg: [string, string] = look === "photo" ? [a, shade(b, 0.78)] : [shade(brand, 0.7), shade(brand, 0.7)];
+  return { bg, ink: "#FFFFFF", muted: "rgba(255,255,255,0.82)", button: "#FFFFFF", buttonInk: bg[1] };
+}
+/** photo 모양에서 목록 줄 앞에 놓는 작은 사진의 색. 항목 번호 % 4 로 고른다 */
+export const thumbColors = (brand: string) => [0, 1, 2, 3].map((j) => photoColors(brand, j));
 /** 어두운 알림 위에서 읽히도록 흰색을 섞은 브랜드 색 */
 export const tint = (brand: string) => "#" + [1, 3, 5].map((k) => hex2(parseInt(brand.slice(k, k + 2), 16) * 0.55 + 255 * 0.45)).join("");
 
@@ -293,6 +308,7 @@ export function normalizeSpec(raw: unknown): AppSpec {
     brandColor: color,
     tabs,
     motions: withDeleteSource(SHELL_MOTION_IDS.filter((m) => Array.isArray(r.motions) && r.motions.includes(m))),
+    look: pick(r.look, LOOK_IDS, "card"),
   };
 }
 
@@ -340,6 +356,9 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
   /** 목록에서 연 상세를 따로 그리는지 */
   const rich = zoom || detailTabs;
   const detailPage = rich ? "_ItemPage" : "_DetailPage";
+  const look = s.look;
+  const hero = heroColors(look, s.brandColor);
+  const dc = (hex: string) => `Color(0xFF${hex.slice(1).toUpperCase()})`;
 
   // 햅틱을 직접 부르는 자리가 없으면 services import 가 불필요해 analyze 에 걸린다.
   // (gooey 가 탭바를, fan 이 선택 칩을 바꾸면 둘 다 사라진다)
@@ -539,14 +558,14 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       const sheetHeight = detents ? `      detents: const ${detents},\n` : "";
       const sheetSlider = (fan ? inSheet(fanStack("setSheet")) : "") + (wheel ? inSheet(whenWheel("setSheet")) : "") + (on("haptic-slider", i) ? inSheet(amountSlider("setSheet")) : "");
       const chart = on("scrubbing-chart", i)
-        ? `                  const SizedBox(height: 16),\n                  SizedBox(\n                    height: 150,\n                    child: _loading\n                        ? null\n                        : ScrubbingChart(\n                            points: const [\n${weekPoints(t.metricValue).map((w) => `                              ChartPoint('${w.label}', ${w.value}),\n`).join("")}                            ],\n                            height: 150,\n                            color: kBrand,\n                            format: ${t.metricSuffix ? `(v) => '\${_comma(v)}${dartStr(t.metricSuffix).slice(1)}` : `_comma`},\n                            semanticLabel: ${dartStr(`${t.metricLabel} 일주일 흐름`)},\n                          ),\n                  ),\n`
+        ? `                  const SizedBox(height: 16),\n${look === "card" ? "" : "                  Container(\n                    padding: const EdgeInsets.all(8),\n                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                    child: "}                  SizedBox(\n                    height: 150,\n                    child: _loading\n                        ? null\n                        : ScrubbingChart(\n                            points: const [\n${weekPoints(t.metricValue).map((w) => `                              ChartPoint('${w.label}', ${w.value}),\n`).join("")}                            ],\n                            height: 150,\n                            color: kBrand,\n                            format: ${t.metricSuffix ? `(v) => '\${_comma(v)}${dartStr(t.metricSuffix).slice(1)}` : `_comma`},\n                            semanticLabel: ${dartStr(`${t.metricLabel} 일주일 흐름`)},\n                          ),\n                  ),\n${look === "card" ? "" : "                  ),\n"}`
         : "";
       return (
         common +
         `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _value = ${t.metricValue};\n${fan ? "  int _selected = 0;\n" : ""}${on("haptic-slider", i) ? "  double _amount = 3;\n" : ""}${fields}${loading}\n${methods}` +
         `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n${sheetHeight}      builder: (sheetContext) => ${shake || wheel || fan ? "SingleChildScrollView" : "Padding"}(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetField}${sheetSlider}            const SizedBox(height: 28), // Spacer 를 쓰면 60% 높이에서 버튼이 화면 밖으로 밀린다\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
         build(`${header(t)}\n` +
-        `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.all(20),\n              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const ${shimmer ? "Shimmer(child: SkeletonBox(width: 180, height: 34))" : "Skeleton(width: 180, height: 34)"}\n                      : RollingCounter(\n                          value: _value,\n                          suffix: ${dartStr(t.metricSuffix)},\n                          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n                        ),\n${chart}                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction, squash: ${s.persona === "bouncy"},\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
+        `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.${look === "photo" ? "fromLTRB(20, 96, 20, 20)" : "all(20)"},\n              decoration: ${look === "card" ? "BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24))" : look === "photo" ? `const BoxDecoration(\n                borderRadius: BorderRadius.all(Radius.circular(24)),\n                // 사진이 들어갈 자리. 실제 앱에서는 image: DecorationImage(…) 로 바꾼다.\n                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [${dc(hero.bg[0])}, ${dc(hero.bg[1])}]),\n              )` : `const BoxDecoration(color: ${dc(hero.bg[0])}, borderRadius: BorderRadius.all(Radius.circular(24)))`},\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: ${look === "card" ? "Colors.black.withValues(alpha: 0.5)" : "Colors.white.withValues(alpha: 0.82)"})),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const ${shimmer ? "Shimmer(child: SkeletonBox(width: 180, height: 34))" : "Skeleton(width: 180, height: 34)"}\n                      : RollingCounter(\n                          value: _value,\n                          suffix: ${dartStr(t.metricSuffix)},\n                          style: const TextStyle(${look === "card" ? "" : "color: Colors.white, "}fontSize: ${look === "bold" ? 40 : 30}, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n                        ),\n${chart}                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction, squash: ${s.persona === "bouncy"},\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: ${look === "card" ? "kBrand" : "Colors.white"}, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: ${look === "card" ? "Colors.white" : dc(hero.buttonInk)}, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
         `${listSliver(72)}\n        const SliverToBoxAdapter(child: SizedBox(height: 32)),`)
       );
     }
@@ -615,7 +634,12 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     : "";
 
   const itemCard = usesList
-    ? `
+    ? `${look === "photo" ? `
+/// 목록 줄 앞의 작은 사진. 실제 앱에서는 Image.network(…) 로 바꾼다.
+const _thumbs = [
+${thumbColors(s.brandColor).map((c) => `  [${c.map(dc).join(", ")}],`).join("\n")}
+];
+` : ""}
 Widget _itemCard(BuildContext context, _Item item, {double height = 72${reorder ? ", Widget? handle" : ""}}) {
   return HeroCard(
     tag: 'item-\${item.id}',
@@ -627,10 +651,19 @@ Widget _itemCard(BuildContext context, _Item item, {double height = 72${reorder 
         padding: const EdgeInsets.${reorder ? "only(left: 16, right: 6)" : "symmetric(horizontal: 16)"},
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: kBrand.withValues(alpha: 0.12),
-              child: Text(item.initial, style: const TextStyle(color: kBrand, fontWeight: FontWeight.w700)),
-            ),
+            ${look === "photo" ? `Container(
+              width: 44,
+              height: 44,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _thumbs[item.id.codeUnits.last % _thumbs.length]),
+              ),
+              child: Text(item.initial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            )` : `CircleAvatar(
+              backgroundColor: ${look === "bold" ? "kBrand" : "kBrand.withValues(alpha: 0.12)"},
+              child: Text(item.initial, style: const TextStyle(color: ${look === "bold" ? "Colors.white" : "kBrand"}, fontWeight: FontWeight.w700)),
+            )`},
             const SizedBox(width: 12),
             Expanded(
               child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -1478,6 +1511,8 @@ const RN_MOTION_IMPORT: Record<ShellMotion, string> = {
 
 export function generateRNAppShell(spec: AppSpec): string {
   const s = normalizeSpec(spec);
+  const look = s.look;
+  const hero = heroColors(look, s.brandColor);
   const ph = PERSONA_PHYSICS[s.persona];
   const kinds = new Set(s.tabs.map((t) => t.kind));
   const usesList = kinds.has("dashboard") || kinds.has("feed");
@@ -1816,8 +1851,8 @@ ${on("haptic-slider", i) ? "  const [amount, setAmount] = useState(3);\n" : ""}$
   return (
 ${wrap(`    <View style={styles.fill}>
       ${header(t, i)}
-        <View style={styles.card}>
-          <Text style={styles.muted}>{${jsStr(t.metricLabel)}}</Text>
+        <View style={${look === "card" ? "styles.card" : "[styles.card, styles.heroCard]"}}>
+${look === "photo" ? "          {/* 사진이 들어갈 자리. 실제 앱에서는 <ImageBackground> 로 바꾼다. */}\n          <View style={styles.heroSun} />\n" : ""}          <Text style={${look === "card" ? "styles.muted" : "[styles.muted, styles.heroMuted]"}}>{${jsStr(t.metricLabel)}}</Text>
           {loading ? (
 ${shimmer ? `            <Shimmer>
               <SkeletonBox width={180} height={34} />
@@ -1825,9 +1860,9 @@ ${shimmer ? `            <Shimmer>
               <Block width={180} height={34} />
             </Breathing>`}
           ) : (
-            <RollingCounter value={value} suffix={${jsStr(t.metricSuffix)}} style={styles.metric} />
+            <RollingCounter value={value} suffix={${jsStr(t.metricSuffix)}} style={${look === "card" ? "styles.metric" : "{ ...styles.metric, ...styles.heroMetric }"}} />
           )}
-${on("scrubbing-chart", i) ? `          <View style={styles.chart}>
+${on("scrubbing-chart", i) ? `          <View style={${look === "card" ? "styles.chart" : "[styles.chart, styles.heroChart]"}}>
             {loading ? null : (
               <ScrubbingChart
                 points={[
@@ -1840,8 +1875,8 @@ ${weekPoints(t.metricValue).map((w) => `                  { label: "${w.label}",
               />
             )}
           </View>
-` : ""}          <Press label={${jsStr(t.ctaLabel)}} onPress={() => setOpen(true)} style={[styles.button, { backgroundColor: BRAND }]}>
-            <Text style={styles.buttonText}>{${jsStr(t.ctaLabel)}}</Text>
+` : ""}          <Press label={${jsStr(t.ctaLabel)}} onPress={() => setOpen(true)} style={[styles.button, { backgroundColor: ${look === "card" ? "BRAND" : '"#fff"'} }]}>
+            <Text style={${look === "card" ? "styles.buttonText" : "[styles.buttonText, styles.heroButtonText]"}}>{${jsStr(t.ctaLabel)}}</Text>
           </Press>
         </View>
 ${list(t, i, 72)}
@@ -2050,6 +2085,9 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
   ].join("");
   const plainDetail = !rich || (kinds.has("profile") && !picked.has("expandable-tile"));
   const extraStyles = [
+    look === "card"
+      ? ""
+      : `  heroCard: { backgroundColor: ${jsStr(hero.bg[1])}, overflow: "hidden"${look === "photo" ? ", paddingTop: 96" : ""} },\n  heroButtonText: { color: ${jsStr(hero.buttonInk)} },\n  heroChart: { backgroundColor: "#fff", borderRadius: 16, padding: 8 },\n  heroMetric: { color: "#fff"${look === "bold" ? ", fontSize: 40" : ""} },\n  heroMuted: { color: "rgba(255,255,255,0.82)" },\n${look === "photo" ? `  heroSun: { backgroundColor: ${jsStr(hero.bg[0])}, borderRadius: 120, height: 240, position: "absolute", right: -60, top: -90, width: 240 },\n  thumb: { borderRadius: 12 },\n` : ""}  onColor: { color: "#fff" },\n`,
     edits || story || deck ? `  link: { color: BRAND, fontWeight: "700" },\n` : "",
     search ? `  top: { marginHorizontal: 16, marginTop: 16 },\n  searchBar: { alignItems: "center", flexDirection: "row", gap: 10, height: 52, paddingHorizontal: 16 },\n  searchIcon: { fontSize: 16 },\n  searchHead: { alignItems: "center", backgroundColor: "#fff", flexDirection: "row" },\n  searchInput: { color: "#191F28", flex: 1, fontSize: 17, height: 52 },\n  searchEmpty: { color: "#6B7684", fontSize: 15, marginTop: 80, textAlign: "center" },\n  searchList: { gap: 8, padding: 16 },\n` : "",
     story ? `  storyCard: { alignItems: "center", backgroundColor: BRAND + "1A", borderRadius: 16, flexDirection: "row", height: 56, justifyContent: "space-between", marginHorizontal: 16, marginTop: 16, paddingHorizontal: 16 },\n  storyPage: { backgroundColor: BACKGROUND, flex: 1 },\n  storyTile: { alignItems: "center", backgroundColor: BRAND + "1A", flex: 1, justifyContent: "center" },\n  storyIcon: { fontSize: 48 },\n  storyDone: { alignItems: "center", backgroundColor: BRAND, borderRadius: 14, height: 52, justifyContent: "center", margin: 20 },\n` : "",
@@ -2180,7 +2218,7 @@ function IntroArt({ icon, color }: { icon: string; color: string }) {
 //        export default function App() { return <TactileAppShell topInset={insets.top} bottomInset={insets.bottom} />; }
 ${imports.join("\n")}
 
-const BRAND = ${jsStr(s.brandColor)};
+const BRAND = ${jsStr(s.brandColor)};${look === "photo" ? `\n/** 목록 줄 앞의 작은 사진 색. 실제 앱에서는 <Image> 로 바꾼다. */\nconst THUMBS = [${thumbColors(s.brandColor).map((c) => jsStr(c[1])).join(", ")}];` : ""}
 const BACKGROUND = "#F2F4F6";
 const SPRING = { stiffness: ${ph.stiffness}, damping: ${ph.damping}, mass: 1 };
 const APP_NAME = ${jsStr(s.appName)};
@@ -2211,8 +2249,8 @@ ${helpers}${introArt}${extraParts}function ItemCard({ item, height, topInset${re
   return (
     <HeroCard${cardActions ? " {...card}" : ""} radius={20} backgroundColor="#fff" accessibilityLabel={item.title}${rich ? " swipeToClose={false}" : ""} renderDetail={({ close }) => <${rich ? "ItemDetail" : "Detail"} item={item} onClose={close} topInset={topInset} />}>
       <View style={[styles.row, ${reorder ? "!!handle && styles.sortRow, " : ""}{ height }]}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{item.initial}</Text>
+        <View style={${look === "photo" ? "[styles.avatar, styles.thumb, { backgroundColor: THUMBS[item.id.charCodeAt(item.id.length - 1) % THUMBS.length] }]" : look === "bold" ? "[styles.avatar, { backgroundColor: BRAND }]" : "styles.avatar"}}>
+          <Text style={${look === "card" ? "styles.avatarText" : "[styles.avatarText, styles.onColor]"}}>{item.initial}</Text>
         </View>
         <Text style={[styles.itemTitle, styles.fill]} numberOfLines={1}>
           {item.title}

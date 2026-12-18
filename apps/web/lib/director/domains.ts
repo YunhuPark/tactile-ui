@@ -1,10 +1,11 @@
 // AI 없이 글만 보고 앱의 분야를 알아챈다. 분야마다 탭 구성·말투·색·움직임이 달라야 앱이 서로 다르게 보인다.
 // 데모용 글이다. 실제 회사·팀·상표 이름은 쓰지 않는다.
-import type { IconName, Persona, ShellMotion } from "@/lib/generated/scaffold";
+import type { IconName, Look, Persona, ShellMotion } from "@/lib/generated/scaffold";
 
 type Tab = Record<string, unknown>;
 /** broad: 여러 앱에 두루 나오는 말(동네·예약·채팅). 더 구체적인 분야가 없을 때만 고른다. */
-export type Domain = { name: string; re: RegExp; persona: Persona; color: string; motions: ShellMotion[]; tabs: Tab[]; broad?: boolean };
+/** look: 화면 모양. 없으면 흰 카드 */
+export type Domain = { name: string; re: RegExp; persona: Persona; color: string; look?: Look; motions: ShellMotion[]; tabs: Tab[]; broad?: boolean };
 
 /** 홈: 큰 숫자 하나, 주요 버튼, 아래 목록 */
 const home = (metricLabel: string, metricValue: number, metricSuffix: string, ctaLabel: string, sectionLabel: string, items: string[], subtitle = ""): Tab => ({
@@ -17,7 +18,7 @@ const me = (items: string[], label = "나", title = "내 정보"): Tab => ({ lab
 /** 글에 먼저 나온 분야가 이긴다. 넓은 말(예약·채팅)은 구체적인 분야가 없을 때만. */
 export const DOMAINS: Domain[] = [
   {
-    name: "식물", re: /식물|화분|가드닝|텃밭|다육|plant|garden/i, persona: "fluid", color: "#3F9D5B",
+    name: "식물", look: "photo", re: /식물|화분|가드닝|텃밭|다육|plant|garden/i, persona: "fluid", color: "#3F9D5B",
     motions: ["spring-toggle", "double-tap-like", "scrubbing-chart"],
     tabs: [
       home("오늘 물 줄 화분", 2, "개", "물 주기", "내 식물", ["몬스테라 · 오늘 물 주기", "스투키 · 5일 뒤", "바질 · 햇빛 필요", "새 잎이 났어요"]),
@@ -27,7 +28,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "자동차", re: /자동차|차계부|주유|정비|세차|주차|car|parking/i, persona: "crisp", color: "#1D4ED8",
+    name: "자동차", look: "bold", re: /자동차|차계부|주유|정비|세차|주차|car|parking/i, persona: "crisp", color: "#1D4ED8",
     motions: ["scrubbing-chart", "wheel-picker", "floating-pill"],
     tabs: [
       home("이번 달 주유비", 184000, "원", "기록하기", "다가오는 관리", ["엔진오일 교체 · 800km 남음", "자동차 보험 갱신", "타이어 점검", "지난 정비 기록"]),
@@ -37,7 +38,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "날씨", re: /날씨|미세먼지|기온|강수|weather/i, persona: "fluid", color: "#0284C7",
+    name: "날씨", look: "photo", re: /날씨|미세먼지|기온|강수|weather/i, persona: "fluid", color: "#0284C7",
     motions: ["rubber-band-refresh", "scrubbing-chart", "parallax-card"],
     tabs: [
       home("지금 기온", 4, "°C", "새로 보기", "오늘", ["오후 3시 비 소식", "미세먼지 보통", "자외선 낮음", "내일은 더 추워요"]),
@@ -47,7 +48,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "승부 예측", re: /승부|예측|스포츠|축구|야구|농구|배구|경기 결과|리그|e스포츠|sports|predict/i, persona: "bouncy", color: "#12B76A",
+    name: "승부 예측", look: "bold", re: /승부|예측|스포츠|축구|야구|농구|배구|경기 결과|리그|e스포츠|sports|predict/i, persona: "bouncy", color: "#12B76A",
     motions: ["filter-chips", "confetti-burst", "scrubbing-chart"],
     tabs: [
       home("내 적중률", 68, "%", "예측하기", "오늘의 경기", ["블루 FC vs 레드 유나이티드", "그린 시티 vs 화이트 스타즈", "마감 임박 3경기", "어제 경기 결과"]),
@@ -57,7 +58,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "게임", re: /게임|퀘스트|레벨업|길드|game|quest/i, persona: "bouncy", color: "#7C3AED",
+    name: "게임", look: "bold", re: /게임|퀘스트|레벨업|길드|game|quest/i, persona: "bouncy", color: "#7C3AED",
     motions: ["confetti-burst", "floating-pill", "double-tap-like"],
     tabs: [
       home("오늘 얻은 보상", 1250, "코인", "퀘스트 시작", "오늘의 퀘스트", ["3판 이기기", "친구와 한 판", "새 캐릭터 체험", "출석 보상 받기"]),
@@ -67,7 +68,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "운동", re: /운동|헬스|러닝|달리기|요가|필라테스|홈트|스쿼트|fitness|workout|running/i, persona: "fluid", color: "#FF5A36",
+    name: "운동", look: "bold", re: /운동|헬스|러닝|달리기|요가|필라테스|홈트|스쿼트|fitness|workout|running/i, persona: "fluid", color: "#FF5A36",
     motions: ["scrubbing-chart", "haptic-slider", "confetti-burst"],
     tabs: [
       home("이번 주 운동", 186, "분", "운동 시작", "오늘의 루틴", ["하체 30분", "가벼운 러닝 3km", "스트레칭 10분", "어제 기록 보기"]),
@@ -77,7 +78,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "식단", re: /식단|다이어트|칼로리|영양|단백질|diet|meal/i, persona: "fluid", color: "#2BB673",
+    name: "식단", look: "photo", re: /식단|다이어트|칼로리|영양|단백질|diet|meal/i, persona: "fluid", color: "#2BB673",
     motions: ["haptic-slider", "scrubbing-chart", "snap-carousel"],
     tabs: [
       home("오늘 먹은 칼로리", 1240, "kcal", "식사 기록", "오늘 먹은 것", ["아침 · 그릭 요거트", "점심 · 닭가슴살 샐러드", "간식 · 바나나", "저녁 기록하기"]),
@@ -87,7 +88,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "반려동물", re: /반려|강아지|고양이|댕댕|냥이|펫|산책|애견|pet|puppy|dog|cat/i, persona: "fluid", color: "#F59E0B",
+    name: "반려동물", look: "photo", re: /반려|강아지|고양이|댕댕|냥이|펫|산책|애견|pet|puppy|dog|cat/i, persona: "fluid", color: "#F59E0B",
     motions: ["double-tap-like", "snap-carousel", "wheel-picker"],
     tabs: [
       home("이번 주 산책", 12, "km", "산책 시작", "오늘 할 일", ["저녁 산책 30분", "사료 주기", "심장사상충 약", "목욕한 지 9일"]),
@@ -97,7 +98,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "여행", re: /여행|숙소|항공|투어|호텔|캠핑|trip|travel|hotel/i, persona: "fluid", color: "#0EA5E9",
+    name: "여행", look: "photo", re: /여행|숙소|항공|투어|호텔|캠핑|trip|travel|hotel/i, persona: "fluid", color: "#0EA5E9",
     motions: ["parallax-card", "snap-carousel", "wheel-picker"],
     tabs: [
       home("다음 여행까지", 12, "일", "일정 짜기", "추천 여행지", ["바다가 보이는 섬", "단풍 드는 산길", "작은 항구 마을", "온천 마을 1박"]),
@@ -117,7 +118,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "음악", re: /음악|노래|플레이리스트|팟캐스트|music|podcast|playlist/i, persona: "fluid", color: "#E11D48",
+    name: "음악", look: "photo", re: /음악|노래|플레이리스트|팟캐스트|music|podcast|playlist/i, persona: "fluid", color: "#E11D48",
     motions: ["snap-carousel", "double-tap-like", "skeleton-shimmer"],
     tabs: [
       list("홈", "home", "오늘의 추천", ["출근길에 듣는 노래", "비 오는 날", "집중할 때", "새로 나온 앨범"], ""),
@@ -127,7 +128,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "영상", re: /영상|드라마|영화|동영상|ott|video|movie/i, persona: "fluid", color: "#F43F5E",
+    name: "영상", look: "photo", re: /영상|드라마|영화|동영상|ott|video|movie/i, persona: "fluid", color: "#F43F5E",
     motions: ["parallax-card", "snap-carousel", "skeleton-shimmer"],
     tabs: [
       list("홈", "home", "지금 많이 보는", ["새벽의 추적자", "우리 동네 요리왕", "바다 건너 일주일", "이어 보기"], ""),
@@ -137,7 +138,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "뉴스", re: /뉴스|기사|매거진|소식지|news|magazine/i, persona: "fluid", color: "#1F2937",
+    name: "뉴스", look: "bold", re: /뉴스|기사|매거진|소식지|news|magazine/i, persona: "fluid", color: "#1F2937",
     motions: ["skeleton-shimmer", "filter-chips", "sticky-tab-sync"],
     tabs: [
       list("오늘", "home", "주요 소식", ["오늘 아침 꼭 볼 소식", "날씨와 교통", "경제 한눈에", "주말에 읽을 글"], ""),
@@ -147,7 +148,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "중고거래", re: /중고|사고파|나눔|직거래|되팔|secondhand/i, persona: "bouncy", color: "#FF7A1A",
+    name: "중고거래", look: "photo", re: /중고|사고파|나눔|직거래|되팔|secondhand/i, persona: "bouncy", color: "#FF7A1A",
     motions: ["double-tap-like", "pinch-zoom", "swipe-action-row"],
     tabs: [
       home("이번 달 거래", 3, "건", "판매하기", "내 근처 새 물건", ["자전거 팝니다", "유아 의자 나눔", "캠핑 의자 2개", "전자레인지"], "우리 동네"),
@@ -157,7 +158,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "데이팅", re: /소개팅|데이팅|매칭|연애|이상형|dating|match/i, persona: "bouncy", color: "#F04452",
+    name: "데이팅", look: "photo", re: /소개팅|데이팅|매칭|연애|이상형|dating|match/i, persona: "bouncy", color: "#F04452",
     motions: ["swipe-card-deck", "confetti-burst", "double-tap-like"],
     tabs: [
       list("추천", "favorite", "오늘의 추천", ["하늘 · 28 · 산책 좋아함", "도윤 · 30 · 요리", "서연 · 27 · 전시", "새 추천 받기"]),
@@ -166,7 +167,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "쇼핑", re: /쇼핑|상품|장바구니|커머스|옷|패션|코디|shop|fashion|store/i, persona: "bouncy", color: "#FF3D6E",
+    name: "쇼핑", look: "photo", re: /쇼핑|상품|장바구니|커머스|옷|패션|코디|shop|fashion|store/i, persona: "bouncy", color: "#FF3D6E",
     motions: ["filter-chips", "pinch-zoom", "container-transform"],
     tabs: [
       home("장바구니", 2, "개", "주문하기", "오늘의 특가", ["겨울 니트 30%", "새로 들어온 운동화", "많이 찾는 가방", "다시 사기 추천"]),
@@ -196,7 +197,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "투자", re: /주식|투자|코인|증권|펀드|배당|invest|stock/i, persona: "crisp", color: "#F04452",
+    name: "투자", look: "bold", re: /주식|투자|코인|증권|펀드|배당|invest|stock/i, persona: "crisp", color: "#F04452",
     motions: ["scrubbing-chart", "rubber-band-refresh", "tactile-keypad"],
     tabs: [
       home("내 투자 금액", 5230000, "원", "사기", "관심 종목", ["가상전자 +1.2%", "미래에너지 -0.8%", "하늘바이오 +3.4%", "배당 모음"]),
@@ -225,7 +226,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "공부", re: /공부|학습|강의|단어|퀴즈|시험|수능|자격증|영어|study|learn|quiz/i, persona: "fluid", color: "#4F46E5",
+    name: "공부", look: "bold", re: /공부|학습|강의|단어|퀴즈|시험|수능|자격증|영어|study|learn|quiz/i, persona: "fluid", color: "#4F46E5",
     motions: ["confetti-burst", "scrubbing-chart", "coach-mark"],
     tabs: [
       home("연속 학습", 7, "일째", "학습 시작", "오늘 할 일", ["단어 20개", "듣기 10분", "어제 틀린 문제", "주간 퀴즈"]),
@@ -254,7 +255,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "집 구하기", re: /부동산|매물|전세|월세|원룸|아파트|이사|real estate/i, persona: "crisp", color: "#0F766E",
+    name: "집 구하기", look: "photo", re: /부동산|매물|전세|월세|원룸|아파트|이사|real estate/i, persona: "crisp", color: "#0F766E",
     motions: ["filter-chips", "pinch-zoom", "sticky-tab-sync"],
     tabs: [
       home("관심 매물", 6, "개", "매물 찾기", "새로 나온 매물", ["역 5분 원룸 · 월세", "남향 투룸 · 전세", "신축 오피스텔", "반려동물 가능"]),
@@ -273,7 +274,7 @@ export const DOMAINS: Domain[] = [
     ],
   },
   {
-    name: "공연", re: /공연|전시|콘서트|티켓|뮤지컬|페스티벌|ticket|concert/i, persona: "fluid", color: "#DB2777",
+    name: "공연", look: "photo", re: /공연|전시|콘서트|티켓|뮤지컬|페스티벌|ticket|concert/i, persona: "fluid", color: "#DB2777",
     motions: ["parallax-card", "wheel-picker", "confetti-burst"],
     tabs: [
       home("이번 달 관람", 2, "편", "예매하기", "곧 열리는 공연", ["겨울밤 재즈 콘서트", "빛의 정원 전시", "창작 뮤지컬 새벽", "주말 페스티벌"]),

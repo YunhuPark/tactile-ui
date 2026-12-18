@@ -40,6 +40,7 @@ argument-hint: "[도메인 또는 기획서 파일]"
   "persona": "bouncy",
   "personaReason": "이웃 간 거래와 채팅이 핵심인 커머스·소셜 성격",
   "brandColor": "#FF6F0F",
+  "look": "photo",
   "tabs": [
     {
       "label": "홈", "icon": "home", "kind": "dashboard",
@@ -56,6 +57,7 @@ argument-hint: "[도메인 또는 기획서 파일]"
 ```
 
 - `icon`: `home search favorite person chat shopping wallet chart settings explore play calendar list notifications` 중 하나
+- `look`: 홈 모양. `card`(흰 카드 · 금융·예약·도구) · `photo`(큰 사진 · 여행·반려동물·쇼핑·미디어) · `bold`(진한 색 블록과 큰 숫자 · 스포츠·게임·운동·투자). 없으면 `card`
 - 문자열은 짧게(라벨 8자, 제목 16자, 항목 28자 이내). 넘치면 생성기가 자른다.
 
 - `motions`(선택): 더 넣을 기법. 앱에 실제로 필요한 것만 2–4개 고른다. 맞는 화면이 없는 기법은 생성기가 뺀다.

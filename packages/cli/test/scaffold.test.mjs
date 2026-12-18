@@ -265,3 +265,25 @@ test("부채꼴 카드는 실행 화면 선택 칩을 대신하고, 실행 탭�
   // 고르지 않으면 기존 선택 칩 그대로다.
   assert.match(generateAppShell(normalizeSpec({ tabs })), /ChoiceChip\(/);
 });
+
+test("모양(look): 큰 사진은 사진 카드와 줄 앞 사진, 진한 색은 색 블록과 큰 숫자", () => {
+  const tabs = [{ kind: "dashboard" }, { kind: "feed" }, { kind: "profile" }];
+  assert.equal(normalizeSpec({ tabs }).look, "card");
+  assert.equal(normalizeSpec({ tabs, look: "neon" }).look, "card");
+  const photo = normalizeSpec({ tabs, look: "photo", motions: ["scrubbing-chart"] });
+  const dart = generateAppShell(photo);
+  assert.match(dart, /const _thumbs = \[/);
+  assert.match(dart, /EdgeInsets\.fromLTRB\(20, 96, 20, 20\)/);
+  assert.match(dart, /Container\(\n\s+padding: const EdgeInsets\.all\(8\),/); // 차트는 흰 칸 안
+  const rn = generateRNAppShell(photo);
+  assert.match(rn, /const THUMBS = \[/);
+  assert.match(rn, /styles\.heroCard/);
+  const bold = normalizeSpec({ tabs, look: "bold" });
+  assert.match(generateAppShell(bold), /fontSize: 40/);
+  assert.doesNotMatch(generateAppShell(bold), /_thumbs/);
+  assert.match(generateRNAppShell(bold), /heroMetric: \{ color: "#fff", fontSize: 40 \}/);
+  // 기본 모양은 그대로
+  const plain = generateAppShell(normalizeSpec({ tabs }));
+  assert.match(plain, /decoration: BoxDecoration\(color: Colors\.white, borderRadius: BorderRadius\.circular\(24\)\),\n\s+child: Column/);
+  assert.doesNotMatch(generateRNAppShell(normalizeSpec({ tabs })), /heroCard/);
+});

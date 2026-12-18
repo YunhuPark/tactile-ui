@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { haptic } from "@/lib/haptics";
 import { useSpring } from "@/lib/physics";
@@ -18,8 +18,11 @@ export function HeroTxList({
   wrapRow,
   wrapList,
   renderBody,
+  avatarStyle,
 }: {
   txs: Tx[];
+  /** 줄 앞 그림의 모양을 바꿀 때(사진·진한 색) */
+  avatarStyle?: (tx: Tx) => CSSProperties;
   /** 줄마다 다른 기법(밀기·길게 누르기)으로 감쌀 때 */
   wrapRow?: (tx: Tx, row: ReactNode) => ReactNode;
   /** 목록 전체를 다른 기법(순서 바꾸기)이 그릴 때. 손잡이를 주면 화살표 자리에 놓는다. */
@@ -52,7 +55,7 @@ export function HeroTxList({
             style={{ borderRadius: 20 }}
           />
         )}
-        <Avatar tx={tx} hidden={sel?.id === tx.id} size={40} />
+        <Avatar tx={tx} hidden={sel?.id === tx.id} size={40} style={avatarStyle?.(tx)} />
         <div className="relative flex-1">
           <div className="text-[15px] font-semibold">{tx.name}</div>
           {tx.date && <div className="text-[13px] text-black/45">{tx.date}</div>}
@@ -103,7 +106,7 @@ export function HeroTxList({
   );
 }
 
-function Avatar({ tx, hidden, size }: { tx: Tx; hidden?: boolean; size: number }) {
+function Avatar({ tx, hidden, size, style }: { tx: Tx; hidden?: boolean; size: number; style?: CSSProperties }) {
   const spring = useSpring();
   if (hidden) return <div style={{ width: size, height: size }} className="relative shrink-0" />;
   return (
@@ -117,6 +120,7 @@ function Avatar({ tx, hidden, size }: { tx: Tx; hidden?: boolean; size: number }
         borderRadius: size,
         background: "color-mix(in srgb, var(--brand) 12%, white)",
         fontSize: size * 0.45,
+        ...style,
       }}
     >
       {tx.emoji}
