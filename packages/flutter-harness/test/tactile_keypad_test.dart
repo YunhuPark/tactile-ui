@@ -66,4 +66,19 @@ void main() {
     expect(find.semantics.byPredicate((n) => n.label == '4자리 중 0자리 입력됨'), findsOne);
     semantics.dispose();
   });
+
+  testWidgets('squash 는 키가 세로로 눌린 만큼 가로로 퍼진다 (부피 보존)', (tester) async {
+    await pumpPhone(
+      tester,
+      screen(Center(child: TactileKeypad(onDigit: (_) {}, onDelete: () {}, squash: true))),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(find.text('5')));
+    await frames(tester, 20);
+    final matrices = tester
+        .widgetList<AnimatedContainer>(
+            find.descendant(of: find.byType(TactileKeypad), matching: find.byType(AnimatedContainer)))
+        .map((w) => w.transform!.storage);
+    expect(matrices.any((m) => (m[5] - 0.9).abs() < 0.001 && (m[0] * m[5] - 1).abs() < 0.001), isTrue);
+    await gesture.up();
+  });
 }

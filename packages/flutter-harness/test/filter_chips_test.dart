@@ -80,4 +80,19 @@ void main() {
     );
     semantics.dispose();
   });
+
+  testWidgets('squash 는 세로로 눌린 만큼 가로로 퍼진다 (부피 보존)', (tester) async {
+    await pumpPhone(
+      tester,
+      screen(FilterChips(labels: const ['새로운'], selected: const {}, squash: true, onChanged: (_) {})),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(find.text('전체')));
+    await frames(tester, 20);
+    // 체크 아이콘 Transform 과 섞이지 않게 FilterChips 아래 Transform 들의 행렬을 본다.
+    final matrices = tester
+        .widgetList<Transform>(find.descendant(of: find.byType(FilterChips), matching: find.byType(Transform)))
+        .map((w) => w.transform.storage);
+    expect(matrices.any((m) => (m[5] - 0.95).abs() < 0.001 && (m[0] * m[5] - 1).abs() < 0.001), isTrue);
+    await gesture.up();
+  });
 }
