@@ -20,6 +20,7 @@ class PinInput extends StatefulWidget {
     this.title = '비밀번호를 입력해 주세요',
     this.color,
     this.shuffle = false,
+    this.squash = false,
     this.spring = const SpringDescription(mass: 1, stiffness: 400, damping: 18),
   });
 
@@ -30,6 +31,9 @@ class PinInput extends StatefulWidget {
 
   /// 보안 키패드: 숫자 배열을 섞는다.
   final bool shuffle;
+
+  /// Bouncy 페르소나의 부피 보존 눌림: scaleY 0.9, scaleX 1/0.9. 감속 설정에서는 끈다.
+  final bool squash;
   final SpringDescription spring;
 
   @override
@@ -101,7 +105,7 @@ class PinInputState extends State<PinInput> with SingleTickerProviderStateMixin 
           ),
         ),
         const SizedBox(height: 40),
-        TactileKeypad(digits: _digits, onDigit: _input, onDelete: _delete),
+        TactileKeypad(digits: _digits, onDigit: _input, onDelete: _delete, squash: widget.squash),
       ],
     );
   }
@@ -172,6 +176,7 @@ class TactileKeypad extends StatelessWidget {
     required this.onDigit,
     required this.onDelete,
     this.keyHeight = 64,
+    this.squash = false,
   }) : assert(digits.length == 10);
 
   final List<int> digits;
@@ -179,10 +184,13 @@ class TactileKeypad extends StatelessWidget {
   final VoidCallback onDelete;
   final double keyHeight;
 
+  /// Bouncy 페르소나의 부피 보존 눌림 (PinInput.squash).
+  final bool squash;
+
   @override
   Widget build(BuildContext context) {
     Widget row(List<Widget> keys) => Row(children: [for (final k in keys) Expanded(child: k)]);
-    _Key digit(int d) => _Key(label: '$d', semanticLabel: '$d', onTap: () => onDigit(d), height: keyHeight);
+    _Key digit(int d) => _Key(label: '$d', semanticLabel: '$d', onTap: () => onDigit(d), height: keyHeight, squash: squash);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -190,7 +198,7 @@ class TactileKeypad extends StatelessWidget {
         row([
           SizedBox(height: keyHeight),
           digit(digits[9]),
-          _Key(icon: Icons.backspace_outlined, semanticLabel: '지우기', onTap: onDelete, height: keyHeight),
+          _Key(icon: Icons.backspace_outlined, semanticLabel: '지우기', onTap: onDelete, height: keyHeight, squash: squash),
         ]),
       ],
     );
@@ -198,12 +206,13 @@ class TactileKeypad extends StatelessWidget {
 }
 
 class _Key extends StatefulWidget {
-  const _Key({this.label, this.icon, required this.semanticLabel, required this.onTap, required this.height});
+  const _Key({this.label, this.icon, required this.semanticLabel, required this.onTap, required this.height, required this.squash});
   final String? label;
   final IconData? icon;
   final String semanticLabel;
   final VoidCallback onTap;
   final double height;
+  final bool squash;
 
   @override
   State<_Key> createState() => _KeyState();
@@ -242,7 +251,11 @@ class _KeyState extends State<_Key> {
               curve: Curves.easeOut,
               width: 64,
               height: 64,
-              transform: Matrix4.diagonal3Values(_down ? 0.9 : 1, _down ? 0.9 : 1, 1),
+              transform: Matrix4.diagonal3Values(
+                _down && !(widget.squash && reduce) ? (widget.squash ? 1 / 0.9 : 0.9) : 1,
+                _down && !(widget.squash && reduce) ? 0.9 : 1,
+                1,
+              ),
               transformAlignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,

@@ -450,7 +450,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       ? `  static const _photos = [\n${photos.map((it, j) => `    _Photo(title: ${dartStr(photoTitle(it))}, colors: [${photoColors(s.brandColor, j).map((c) => `Color(0xFF${c.slice(1)})`).join(", ")}]),\n`).join("")}  ];\n`
       : "";
     const filterBar = filter
-      ? `        SliverPadding(\n          padding: const EdgeInsets.only(bottom: 8),\n          sliver: SliverToBoxAdapter(\n            child: FilterChips(\n              labels: _filters.keys.toList(),\n              selected: _picked,\n              color: kBrand,\n              spring: kSpring,\n              onChanged: (v) => setState(() => _picked = v),\n            ),\n          ),\n        ),\n`
+      ? `        SliverPadding(\n          padding: const EdgeInsets.only(bottom: 8),\n          sliver: SliverToBoxAdapter(\n            child: FilterChips(\n              labels: _filters.keys.toList(),\n              selected: _picked,\n              color: kBrand,\n              squash: ${s.persona === "bouncy"},\n              spring: kSpring,\n              onChanged: (v) => setState(() => _picked = v),\n            ),\n          ),\n        ),\n`
       : "";
     /** 고른 필터가 바뀌면 목록이 새로 떠오른다 */
     const faded = (sliver: string) =>
@@ -1800,7 +1800,7 @@ ${indent(card("p").replace("styles.photo,", "styles.photo, styles.deckCard,"), 1
       : "";
     const filterBar = filter
       ? `        <View style={styles.filters}>
-          <FilterChips labels={Tab${i}_FILTERS.map((f) => f.label)} selected={picked} onChange={setPicked} color={BRAND} spring={SPRING} />
+          <FilterChips labels={Tab${i}_FILTERS.map((f) => f.label)} selected={picked} onChange={setPicked} color={BRAND} ${s.persona === "bouncy" ? "squash " : ""}spring={SPRING} />
         </View>
 `
       : "";
@@ -1890,7 +1890,7 @@ ${shake ? indent(rnField, 12) : ""}${fan ? indent(rnFan, 12) : ""}${wheel ? inde
 ${morph ? `            <MorphingActionButton
               label={${jsStr(t.ctaLabel)}}
               color={BRAND}
-              spring={SPRING}
+${s.persona === "bouncy" ? "              squash\n" : ""}              spring={SPRING}
 ${shake ? `              failLabel=${jsStr(FIELD.fail)}\n` : ""}              onPress={async () => {
 ${shake ? indent(rnCheck, 16) : ""}                await new Promise((r) => setTimeout(r, 700)); // 실제 앱: await api.…()
                 setValue((v) => v + ${step});
@@ -1961,7 +1961,7 @@ ${fan ? indent(rnFan, 8) : `        <View style={styles.chips}>
 ${morph ? `        <MorphingActionButton
           label={${jsStr(t.ctaLabel)}}
           color={BRAND}
-          spring={SPRING}
+${s.persona === "bouncy" ? "          squash\n" : ""}          spring={SPRING}
 ${shake ? `          failLabel=${jsStr(FIELD.fail)}\n` : ""}          onPress={async () => {
 ${shake ? indent(rnCheck, 12) : ""}            await new Promise((r) => setTimeout(r, 900)); // 실제 앱: await api.…(ITEMS[selected])
 ${cheer}          }}
@@ -2184,7 +2184,7 @@ ${pages}
           ]}
           onDone={() => setIntro(false)}
           color={BRAND}
-          spring={SPRING}
+${s.persona === "bouncy" ? "          squash\n" : ""}          spring={SPRING}
           topInset={topInset}
           bottomInset={bottomInset}
         />

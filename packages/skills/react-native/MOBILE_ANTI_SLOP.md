@@ -82,7 +82,7 @@ description: Mobile UX constitution for React Native / Expo apps. Always apply w
 | `Bouncy & Playful` | 400 | 18 | 소셜·커머스 (눈에 띄는 튕김) |
 | `Fluid & Editorial` | 180 | 24 | 콘텐츠·라이프 (느리고 부드러움) |
 
-눌림도 페르소나를 따른다. Crisp·Fluid는 균일 스케일 `0.97`이지만, **Bouncy는 부피 보존(squash and stretch)** 으로 누른다: 세로 `scaleY 0.97`이면 가로 `scaleX 1/0.97 ≈ 1.031`로 퍼져 면적이 유지되고 젤리처럼 눌린다. 공식은 `scaleX = 1 / scaleY`. 감속 설정에서는 스쿼시도 끈다. 템플릿에서는 `<HeroCard squash>` 로 켠다.
+눌림도 페르소나를 따른다. Crisp·Fluid는 균일 스케일 `0.97`이지만, **Bouncy는 부피 보존(squash and stretch)** 으로 누른다: 세로 `scaleY 0.97`이면 가로 `scaleX 1/0.97 ≈ 1.031`로 퍼져 면적이 유지되고 젤리처럼 눌린다. 공식은 `scaleX = 1 / scaleY`. 감속 설정에서는 스쿼시도 끈다. 템플릿에서는 `squash` prop으로 켠다(`HeroCard`·`FilterChips`·`TactileKeypad`·`PinInput`·`MorphingActionButton`·`OnboardingIntro`·`ParallaxCard`·`HapticStepper`). 각 템플릿의 원래 눌림 깊이(0.97·0.95·0.92·0.9 등)를 scaleY로 쓰고 scaleX는 그 역수다. 길게 누르기 진행 신호(ContextMenu)나 드래그·들어올림 확대처럼 다른 의미의 스케일에는 적용하지 않는다.
 
 ```tsx
 const crisp = { stiffness: 320, damping: 30, mass: 1 };

@@ -41,6 +41,8 @@ export type OnboardingIntroProps = {
   skipLabel?: string;
   topInset?: number;
   bottomInset?: number;
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.97, scaleX 1/0.97. 감속 설정에서는 끈다. */
+  squash?: boolean;
   /** 열릴 때와 점이 늘어날 때의 스프링. 장이 걸리는 움직임은 운영체제 스크롤이 맡는다. */
   spring?: { stiffness: number; damping: number; mass?: number };
 };
@@ -69,6 +71,7 @@ export function OnboardingIntro({
   skipLabel = "건너뛰기",
   topInset = 47,
   bottomInset = 16,
+  squash = false,
   spring = { stiffness: 320, damping: 30, mass: 1 },
 }: OnboardingIntroProps) {
   const reduce = useReduceMotion();
@@ -148,7 +151,7 @@ export function OnboardingIntro({
           <Dot key={i} on={i === index} color={color} reduce={reduce} spring={spring} />
         ))}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={index === last ? startLabel : nextLabel} onPress={next} style={({ pressed }) => [styles.button, { backgroundColor: color, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={index === last ? startLabel : nextLabel} onPress={next} style={({ pressed }) => [styles.button, { backgroundColor: color, transform: pressed && !(squash && reduce) ? (squash ? [{ scaleY: 0.97 }, { scaleX: 1 / 0.97 }] : [{ scale: 0.97 }]) : [{ scale: 1 }] }]}>
         <Text style={styles.buttonText}>{index === last ? startLabel : nextLabel}</Text>
       </Pressable>
     </Animated.View>

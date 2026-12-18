@@ -17,6 +17,7 @@ class FilterChips extends StatelessWidget {
     required this.onChanged,
     this.allLabel = '전체',
     this.color,
+    this.squash = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
     this.spring = const SpringDescription(mass: 1, stiffness: 320, damping: 30),
   });
@@ -30,6 +31,9 @@ class FilterChips extends StatelessWidget {
 
   /// 켜진 버튼의 바탕색.
   final Color? color;
+
+  /// Bouncy 페르소나의 부피 보존 눌림: scaleY 0.95, scaleX 1/0.95. 감속 설정에서는 끈다.
+  final bool squash;
 
   /// 줄 양끝 여백.
   final EdgeInsets padding;
@@ -51,6 +55,7 @@ class FilterChips extends StatelessWidget {
             on: selected.isEmpty,
             check: false,
             color: active,
+            squash: squash,
             spring: spring,
             onTap: () {
               if (selected.isNotEmpty) onChanged(const {});
@@ -62,6 +67,7 @@ class FilterChips extends StatelessWidget {
               on: selected.contains(i),
               check: true,
               color: active,
+              squash: squash,
               spring: spring,
               onTap: () => _toggle(i),
             ),
@@ -77,6 +83,7 @@ class _Chip extends StatefulWidget {
     required this.on,
     required this.check,
     required this.color,
+    required this.squash,
     required this.spring,
     required this.onTap,
   });
@@ -85,6 +92,7 @@ class _Chip extends StatefulWidget {
   final bool on;
   final bool check;
   final Color color;
+  final bool squash;
   final SpringDescription spring;
   final VoidCallback onTap;
 
@@ -118,6 +126,22 @@ class _ChipState extends State<_Chip> with SingleTickerProviderStateMixin {
     widget.onTap();
   }
 
+  Widget _pressed({required Widget child}) {
+    if (!widget.squash) {
+      return AnimatedScale(scale: _down ? 0.95 : 1, duration: const Duration(milliseconds: 120), child: child);
+    }
+    final down = _down && !MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: down ? 1 : 0),
+      duration: const Duration(milliseconds: 120),
+      builder: (context, t, child) {
+        final sy = 1 + (0.95 - 1) * t;
+        return Transform(alignment: Alignment.center, transform: Matrix4.diagonal3Values(1 / sy, sy, 1), child: child);
+      },
+      child: child,
+    );
+  }
+
   @override
   void dispose() {
     _open.dispose();
@@ -143,9 +167,7 @@ class _ChipState extends State<_Chip> with SingleTickerProviderStateMixin {
           child: Padding(
             // 보이는 높이는 36, 손가락이 닿는 높이는 44
             padding: const EdgeInsets.all(4),
-            child: AnimatedScale(
-              scale: _down ? 0.95 : 1,
-              duration: const Duration(milliseconds: 120),
+            child: _pressed(
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 constraints: const BoxConstraints(minHeight: 36),
