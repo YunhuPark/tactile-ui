@@ -131,10 +131,17 @@ class _DragPinState extends State<DragPin> with SingleTickerProviderStateMixin {
                     child: Stack(
                       clipBehavior: Clip.hardEdge,
                       children: [
-                        AnimatedBuilder(
-                          animation: _c,
-                          builder: (context, child) => Positioned(left: _now.dx, top: _now.dy, width: widget.mapSize, height: widget.mapSize, child: child!),
-                          child: Stack(
+                        Positioned.fill(
+                          child: AnimatedBuilder(
+                            animation: _c,
+                            builder: (context, child) => Transform.translate(offset: _now, child: child),
+                            child: OverflowBox(
+                              alignment: Alignment.topLeft,
+                              minWidth: widget.mapSize,
+                              maxWidth: widget.mapSize,
+                              minHeight: widget.mapSize,
+                              maxHeight: widget.mapSize,
+                              child: Stack(
                             children: [
                               Positioned.fill(child: widget.map ?? CustomPaint(painter: _MapPainter())),
                               for (var i = 0; i < n; i++)
@@ -152,6 +159,8 @@ class _DragPinState extends State<DragPin> with SingleTickerProviderStateMixin {
                                   ),
                                 ),
                             ],
+                          ),
+                            ),
                           ),
                         ),
                         // 가운데 핀: 들리면 위로, 그림자는 커진다

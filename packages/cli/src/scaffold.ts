@@ -565,7 +565,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       ? topBox(`FlipCard(\n  semanticLabel: ${dartStr(FLIP.front(t))},\n  height: 150,\n  spring: kSpring,\n  front: const _FlipFront(title: ${dartStr(FLIP.front(t))}),\n  back: const _FlipBack(label: ${dartStr(t.sectionLabel)}, title: ${dartStr(FLIP.back(t))}),\n)`)
       : "";
     const player = on("mini-player", i)
-      ? topBox(`MiniPlayer(\n  title: ${dartStr(PLAYER.track(t))},\n  subtitle: ${dartStr(PLAYER.sub(t))},\n  color: kBrand,\n  expandedHeight: 400,\n)`)
+      ? topBox(`const MiniPlayer(\n  title: ${dartStr(PLAYER.track(t))},\n  subtitle: ${dartStr(PLAYER.sub(t))},\n  color: kBrand,\n  expandedHeight: 400,\n)`)
       : "";
     const cards = deck
       ? topBox(
@@ -758,7 +758,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
           ? topBox(
               whiteCard(
                 COMPARE.title,
-                `HoldCompare(\n  semanticLabel: ${dartStr(COMPARE.label(t))},\n  height: 200,\n  // 사진이 들어갈 자리. 실제 앱: 원본 사진과 바꾼 사진\n  before: const DecoratedBox(\n    decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8B95A1), Color(0xFF4E5968)])),\n  ),\n  after: const DecoratedBox(\n    decoration: BoxDecoration(gradient: LinearGradient(colors: [kBrand, Color(0xFFFF8A65)])),\n  ),\n),\n`,
+                `const HoldCompare(\n  semanticLabel: ${dartStr(COMPARE.label(t))},\n  height: 200,\n  // 사진이 들어갈 자리. 실제 앱: 원본 사진과 바꾼 사진\n  before: DecoratedBox(\n    decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8B95A1), Color(0xFF4E5968)])),\n  ),\n  after: DecoratedBox(\n    decoration: BoxDecoration(gradient: LinearGradient(colors: [kBrand, Color(0xFFFF8A65)])),\n  ),\n),\n`,
               ),
             )
           : "",
@@ -766,7 +766,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
           ? topBox(
               whiteCard(
                 PAGE.title,
-                `PageTurn(\n  pages: const [\n${PAGE.pages(t).map((x) => `    ${dartStr(x)},\n`).join("")}  ],\n  semanticLabel: ${dartStr(PAGE.label(t))},\n  height: 240,\n),\n`,
+                `const PageTurn(\n  pages: [\n${PAGE.pages(t).map((x) => `    ${dartStr(x)},\n`).join("")}  ],\n  semanticLabel: ${dartStr(PAGE.label(t))},\n  height: 240,\n),\n`,
               ),
             )
           : "",

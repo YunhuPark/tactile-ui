@@ -52,8 +52,7 @@ void main() {
   testWidgets('스크린리더는 두 번 탭으로 켜고 끈다', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpPhone(tester, host());
-    final node = tester.getSemantics(find.bySemanticsLabel(RegExp('^보정한 사진')));
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.tap);
+    tester.semantics.performAction(find.semantics.byPredicate((n) => n.label.startsWith('보정한 사진')), SemanticsAction.tap);
     await tester.pump();
     expect(beforeOpacity(tester), 1);
     handle.dispose();

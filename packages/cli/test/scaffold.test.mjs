@@ -375,14 +375,14 @@ test("작은 재생 막대·지도 핀·카메라 찾기 틀·누르고 비교·
   const dart = generateAppShell(s);
   for (const f of ["mini_player", "drag_pin", "scan_frame", "hold_compare", "page_turn"]) assert.match(dart, new RegExp(`import '${f}\\.dart';`));
   assert.match(dart, /import 'dart:async';/);
-  assert.match(dart, /MiniPlayer\(\n\s+title: '새벽 산책',\n\s+subtitle: '최근 들은 곡',/);
+  assert.match(dart, /const MiniPlayer\(\n\s+title: '새벽 산책',\n\s+subtitle: '최근 들은 곡',/);
   assert.match(dart, /PinSpot\(Offset\(300, 228\), '공원 정문'\),/);
   assert.match(dart, /int _spot = 1;/);
   assert.match(dart, /foundLabel: '새벽 산책 같아요',/);
   assert.match(dart, /_scanning = Timer\(const Duration\(milliseconds: 1800\)/);
   assert.match(dart, /_scanning\?\.cancel\(\);/);
-  assert.match(dart, /HoldCompare\(\n\s+semanticLabel: '새벽 산책 모습',/);
-  assert.match(dart, /PageTurn\(\n\s+pages: const \[\n\s+'「새벽 산책」 첫 장이에요/);
+  assert.match(dart, /const HoldCompare\(\n\s+semanticLabel: '새벽 산책 모습',/);
+  assert.match(dart, /const PageTurn\(\n\s+pages: \[\n\s+'「새벽 산책」 첫 장이에요/);
   const rn = generateRNAppShell(s);
   for (const c of ["MiniPlayer", "DragPin", "ScanFrame", "HoldCompare", "PageTurn"]) assert.match(rn, new RegExp(`import \\{ ${c} \\} from "\\./${c}";`));
   assert.match(rn, /const PIN_SPOTS = \[\n\s+\{ x: 140, y: 100, label: "역 1번 출구 앞" \},/);

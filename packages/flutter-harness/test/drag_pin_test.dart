@@ -70,9 +70,8 @@ void main() {
   testWidgets('스크린리더는 늘리기·줄이기로 장소를 하나씩 옮긴다', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpPhone(tester, const _Host());
-    final node = tester.getSemantics(find.bySemanticsLabel('장소 고르기'));
-    expect(node.value, '공원 정문');
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(node.id, SemanticsAction.increase);
+    expect(tester.getSemantics(find.bySemanticsLabel('장소 고르기')).value, '공원 정문');
+    tester.semantics.performAction(find.semantics.byPredicate((n) => n.label == '장소 고르기'), SemanticsAction.increase);
     await frames(tester, 60);
     expect(find.text('도서관 건너편'), findsOneWidget);
     handle.dispose();
