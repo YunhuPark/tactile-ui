@@ -32,7 +32,8 @@ export function SpringToggle({
   const spring = useToggleSpring();
   const x = useMotionValue(value ? TRAVEL : 0);
   const dragged = useRef(false);
-  const fill = useTransform(x, [0, TRAVEL], ["rgba(0,0,0,.16)", "var(--brand)"]);
+  // CSS 변수 색은 motion 이 섞지 못하므로, 브랜드색 판의 투명도를 움직인다.
+  const on = useTransform(x, [0, TRAVEL], [0, 1]);
 
   useEffect(() => {
     const c = animate(x, value ? TRAVEL : 0, spring);
@@ -63,9 +64,10 @@ export function SpringToggle({
         }
         set(!value);
       }}
-      className="relative shrink-0 rounded-full disabled:opacity-45"
-      style={{ width: W, height: H, background: fill }}
+      className="relative shrink-0 overflow-hidden rounded-full disabled:opacity-45"
+      style={{ width: W, height: H, background: "rgba(0,0,0,.16)" }}
     >
+      <motion.span aria-hidden className="absolute inset-0" style={{ background: "var(--brand)", opacity: on }} />
       <motion.span
         drag={disabled ? false : "x"}
         dragConstraints={{ left: 0, right: TRAVEL }}

@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ITEMS, NPX, PERSONAS, RULES, byId, type ItemId } from "@/lib/catalog";
 import { FLUTTER_TEMPLATES, RN_DEPS, RN_FILES, RN_TEMPLATES } from "@/lib/generated/sources";
 import { snackUrl } from "@/lib/snack";
@@ -17,7 +17,7 @@ import { CodeView } from "@/components/code-view";
 import { COPY_FAILED, copyText } from "@/lib/copy";
 import { PERSONA_PHYSICS, SHELL_MOTION_IDS, motionTabs, type ShellMotion } from "@/lib/generated/scaffold";
 import { DRAFT_KEY, IDEA_HANDOFF_KEY, MOTION_HANDOFF_KEY } from "@/lib/handoff";
-import { APP_TYPES, typeById, type AppType } from "@/lib/app-types";
+import { APP_TYPES, GROUPS, typeById, type AppType } from "@/lib/app-types";
 import { FIRST_RUN, ShellPreview } from "@/components/shell-preview";
 import { KIT_IDEA, PLAIN, plainName } from "@/lib/plain";
 
@@ -105,7 +105,7 @@ function LeftNav({ id, setId, type, setType }: { id: ItemId; setId: (id: ItemId)
     <aside className="border-b border-black/[.06] bg-white px-3 py-3 text-[14px] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-4">
       <div className="mb-3 flex rounded-xl bg-black/[.05] p-1 text-[14px] font-semibold" role="tablist" aria-label="목록 고르기">
         {([
-          ["type", `인기 앱 ${APP_TYPES.length}`, null],
+          ["type", `분야별 ${APP_TYPES.length}`, null],
           ["kit", `예시 ${kits.length}`, "fintech-wallet"],
           ["motion", `움직임 ${motions.length}`, "rolling-counter"],
         ] as const).map(([k, label, first]) => (
@@ -122,10 +122,15 @@ function LeftNav({ id, setId, type, setType }: { id: ItemId; setId: (id: ItemId)
       </div>
       <Section>
         {at === "type"
-          ? APP_TYPES.map((t) => (
-              <NavItem key={t.id} active={type === t.id} onClick={() => setType(t.id)} dot>
-                {t.name}
-              </NavItem>
+          ? GROUPS.map((g) => (
+              <Fragment key={g.name}>
+                <div className="flex shrink-0 items-center px-2.5 text-[12px] font-semibold text-black/45 lg:pb-1 lg:pt-3 lg:first:pt-0">{g.name}</div>
+                {g.ids.map((id) => (
+                  <NavItem key={id} active={type === id} onClick={() => setType(id)} dot>
+                    {id}
+                  </NavItem>
+                ))}
+              </Fragment>
             ))
           : list.map((k) => (
               <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot={k.kind === "kit"}>
@@ -193,7 +198,7 @@ function TypeView({ type }: { type: AppType }) {
             <p className="mt-2 text-[17px] leading-relaxed text-black/70">{type.line}</p>
           </div>
           <div>
-            <H>이런 앱이 쓰는 기법</H>
+            <H>이 분야 대표 앱들이 쓰는 기법</H>
             <ul className="space-y-1.5">
               {type.uses.map((u) => (
                 <li key={u.motion}>

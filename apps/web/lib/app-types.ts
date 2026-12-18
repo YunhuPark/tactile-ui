@@ -1,13 +1,17 @@
 import { normalizeSpec, type AppSpec, type ShellMotion } from "@/lib/generated/scaffold";
+import { DOMAINS } from "@/lib/director/domains";
+import { PLAIN as PLAIN_TEXT } from "@/lib/plain";
+import type { ItemId } from "@/lib/catalog";
 
 /**
- * 인기 앱 유형별 예시. 디자인(색·모양)은 빼고, 그 유형의 앱들이 흔히 쓰는 기법만 넣는다.
- * 실제 회사·브랜드 이름은 쓰지 않는다.
+ * 분야별 예시 앱. 분야마다 그 분야 대표 앱들이 쓰는 인터랙션을 Tactile 기법으로 옮겨 넣고,
+ * 디자인(색·모양)은 뺀다. 실제 회사·브랜드 이름은 쓰지 않는다.
  */
 export type AppType = {
   id: string;
   name: string;
-  /** 이 유형이 무엇을 잘해야 하는지 한 줄 */
+  group: string;
+  /** 이 분야 대표 앱들이 잘하는 것 한 줄 */
   line: string;
   spec: AppSpec;
   /** 넣은 기법과 그 기법이 하는 일 */
@@ -17,138 +21,105 @@ export type AppType = {
 /** 디자인을 뺀 회색 */
 const PLAIN = "#4E5968";
 
-const make = (id: string, name: string, line: string, persona: AppSpec["persona"], tabs: object[], uses: AppType["uses"]): AppType => ({
-  id,
-  name,
-  line,
-  uses,
-  spec: normalizeSpec({ appName: name, persona, brandColor: PLAIN, look: "card", tabs, motions: uses.map((u) => u.motion) }),
-});
-
-export const APP_TYPES: AppType[] = [
-  make(
-    "money", "송금·금융", "잔액이 정확히 보이고, 보내기 전에 한 번 더 확인하게 한다", "crisp",
-    [
-      { label: "홈", icon: "wallet", kind: "dashboard", title: "내 계좌", metricLabel: "잔액", metricValue: 1284000, metricSuffix: "원", ctaLabel: "보내기", sectionLabel: "최근 내역", items: ["커피 4,500원", "월급 2,800,000원", "관리비 182,000원", "택시 12,300원"] },
-      { label: "내역", icon: "list", kind: "feed", title: "내역", sectionLabel: "이번 달", items: ["커피 4,500원", "장보기 54,000원", "구독료 9,900원", "환불 23,000원"] },
-      { label: "송금", icon: "chart", kind: "action", title: "송금", sectionLabel: "받는 사람", ctaLabel: "보내기", items: ["엄마", "룸메이트", "동호회 총무"] },
-      { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["알림", "보안", "자동 이체", "고객센터"] },
-    ],
-    [
-      { motion: "tactile-keypad", where: "앱을 열 때 비밀번호 키패드" },
-      { motion: "skeleton-shimmer", where: "잔액을 불러오는 동안 빛이 흐르는 자리" },
-      { motion: "scrubbing-chart", where: "손가락으로 훑으며 날짜별 잔액 보기" },
-      { motion: "haptic-slider", where: "보낼 금액을 드르륵 맞추기" },
-      { motion: "morphing-action-button", where: "보내기 버튼이 진행 중 → 완료로 바뀜" },
-    ],
-  ),
-  make(
-    "feed", "SNS 피드", "새 글을 당겨 받고, 두 번 눌러 바로 반응한다", "bouncy",
-    [
-      { label: "홈", icon: "home", kind: "feed", title: "피드", sectionLabel: "새 글", items: ["주말 등산 사진", "오늘 만든 파스타", "새로 산 운동화", "고양이 낮잠"] },
-      { label: "탐색", icon: "explore", kind: "feed", title: "탐색", sectionLabel: "인기", items: ["노을 사진 모음", "자취 요리", "여행 브이로그", "책 추천"] },
-      { label: "알림", icon: "notifications", kind: "feed", title: "알림", sectionLabel: "오늘", items: ["좋아요 12개", "새 팔로워 3명", "댓글 2개", "친구가 글을 올렸어요"] },
-      { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["내 글", "저장한 글", "알림", "설정"] },
-    ],
-    [
-      { motion: "rubber-band-refresh", where: "맨 위에서 당겨 새 글 받기" },
-      { motion: "double-tap-like", where: "사진을 두 번 눌러 좋아요" },
-      { motion: "snap-carousel", where: "사진 여러 장 옆으로 넘기기" },
-      { motion: "context-menu", where: "글을 길게 눌러 메뉴" },
-      { motion: "undo-snackbar", where: "지운 글 되돌리기" },
-    ],
-  ),
-  make(
-    "market", "중고 마켓", "찾기 쉽고, 올리기 쉽고, 관심 표시가 가볍다", "bouncy",
-    [
-      { label: "홈", icon: "home", kind: "feed", title: "우리 동네", sectionLabel: "새로 올라온 물건", items: ["원목 책상 30,000원", "캠핑 의자 2개", "아기 옷 묶음", "자전거 헬멧"] },
-      { label: "채팅", icon: "chat", kind: "feed", title: "채팅", sectionLabel: "최근 대화", items: ["책상 거래 약속", "의자 가격 문의", "헬멧 아직 있나요?"] },
-      { label: "판매", icon: "shopping", kind: "action", title: "판매하기", sectionLabel: "분류", ctaLabel: "올리기", items: ["가구", "유아", "운동", "기타"] },
-      { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["판매 내역", "구매 내역", "관심 목록", "설정"] },
-    ],
-    [
-      { motion: "container-transform", where: "검색창을 누르면 검색 화면으로 커짐" },
-      { motion: "filter-chips", where: "분류 버튼으로 목록 거르기" },
-      { motion: "rubber-band-refresh", where: "당겨서 새 물건 받기" },
-      { motion: "magnetic-fab", where: "떠 있는 + 버튼으로 바로 올리기" },
-      { motion: "swipe-action-row", where: "대화를 밀어서 지우기" },
-    ],
-  ),
-  make(
-    "delivery", "배달·주문", "고르고 담고 주문하기까지 손이 적게 가고, 상태가 늘 보인다", "bouncy",
-    [
-      { label: "홈", icon: "home", kind: "dashboard", title: "주문", metricLabel: "이번 달 주문", metricValue: 6, metricSuffix: "번", ctaLabel: "주문하기", sectionLabel: "자주 시킨 메뉴", items: ["김치찌개", "치킨 반반", "샐러드", "떡볶이"] },
-      { label: "메뉴", icon: "list", kind: "feed", title: "메뉴", sectionLabel: "오늘의 추천", items: ["김치찌개", "제육볶음", "비빔밥", "된장찌개"] },
-      { label: "장바구니", icon: "shopping", kind: "action", title: "장바구니", sectionLabel: "받는 방법", ctaLabel: "주문하기", items: ["배달", "포장", "매장"] },
-      { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["주소", "결제 수단", "주문 내역", "설정"] },
-    ],
-    [
-      { motion: "filter-chips", where: "메뉴 분류 고르기" },
-      { motion: "haptic-slider", where: "수량을 드르륵 맞추기" },
-      { motion: "wheel-picker", where: "받을 시간 고르기" },
-      { motion: "floating-pill", where: "주문 상태가 떠 있는 알약으로 보임" },
-      { motion: "confetti-burst", where: "주문을 마치면 축하" },
-    ],
-  ),
-  make(
-    "dating", "소개팅·매칭", "한 장씩 넘기며 고르고, 내 소개는 쉽게 고친다", "bouncy",
-    [
-      { label: "추천", icon: "favorite", kind: "feed", title: "오늘의 추천", sectionLabel: "새 소개", items: ["산책을 좋아하는 사람", "요리하는 사람", "여행 좋아하는 사람", "책 읽는 사람"] },
-      { label: "대화", icon: "chat", kind: "feed", title: "대화", sectionLabel: "연결된 사람", items: ["산책 좋아하는 사람", "주말 전시 이야기"] },
-      { label: "나", icon: "person", kind: "profile", title: "내 소개", items: ["사진", "자기소개", "관심사", "알림"] },
-    ],
-    [
-      { motion: "onboarding-intro", where: "처음 켰을 때 넘겨 보는 소개" },
-      { motion: "swipe-card-deck", where: "카드를 좌우로 넘겨 고르기" },
-      { motion: "double-tap-like", where: "사진을 두 번 눌러 관심" },
-      { motion: "stacked-card-modal", where: "내 소개를 카드 창으로 고치기" },
-    ],
-  ),
-  make(
-    "fitness", "운동·습관", "기록이 쌓이는 게 보이고, 해냈을 때 확실히 축하한다", "fluid",
-    [
-      { label: "홈", icon: "home", kind: "dashboard", title: "오늘", metricLabel: "이번 주 운동", metricValue: 145, metricSuffix: "분", ctaLabel: "기록하기", sectionLabel: "오늘 루틴", items: ["스쿼트 3세트", "플랭크 1분", "가벼운 러닝"] },
-      { label: "기록", icon: "chart", kind: "feed", title: "기록", sectionLabel: "지난 기록", items: ["월 · 30분", "화 · 쉼", "수 · 45분", "목 · 20분"] },
-      { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["알림 받기", "주간 목표", "기록 백업", "설정"] },
-    ],
-    [
-      { motion: "scrubbing-chart", where: "훑어서 날마다 얼마나 했는지 보기" },
-      { motion: "wheel-picker", where: "운동 시간 고르기" },
-      { motion: "confetti-burst", where: "기록하면 축하" },
-      { motion: "spring-toggle", where: "알림 켜고 끄기" },
-    ],
-  ),
-  make(
-    "todo", "할 일·메모", "빨리 적고, 밀어서 끝내고, 실수는 되돌린다", "crisp",
-    [
-      { label: "오늘", icon: "list", kind: "feed", title: "오늘", sectionLabel: "할 일", items: ["장보기", "보고서 마무리", "운동 30분", "책 반납"] },
-      { label: "예정", icon: "calendar", kind: "feed", title: "예정", sectionLabel: "이번 주", items: ["치과 예약", "친구 생일 선물", "세금 납부"] },
-      { label: "나", icon: "settings", kind: "profile", title: "설정", items: ["알림", "완료 항목 숨기기", "백업", "도움말"] },
-    ],
-    [
-      { motion: "coach-mark", where: "처음 쓸 때 탭마다 짚어 주는 안내" },
-      { motion: "magnetic-fab", where: "+ 버튼으로 바로 적기" },
-      { motion: "swipe-action-row", where: "밀어서 끝내기·지우기" },
-      { motion: "undo-snackbar", where: "지운 일 되돌리기" },
-      { motion: "reorder-list", where: "손잡이로 순서 바꾸기" },
-    ],
-  ),
-  make(
-    "travel", "여행·숙소", "사진으로 끌리고, 자세히 보고, 날짜를 쉽게 고른다", "fluid",
-    [
-      { label: "홈", icon: "explore", kind: "feed", title: "어디로 갈까요", sectionLabel: "추천 숙소", items: ["바다 앞 펜션", "숲속 오두막", "도심 호텔", "한옥 스테이"] },
-      { label: "예약", icon: "calendar", kind: "action", title: "예약", sectionLabel: "인원", ctaLabel: "예약하기", items: ["1명", "2명", "3명", "4명"] },
-      { label: "저장", icon: "favorite", kind: "feed", title: "저장", sectionLabel: "가고 싶은 곳", items: ["바다 앞 펜션", "한옥 스테이"] },
-      { label: "나", icon: "person", kind: "profile", title: "내 정보", items: ["예약 내역", "후기", "알림", "설정"] },
-    ],
-    [
-      { motion: "container-transform", where: "검색창이 검색 화면으로 커짐" },
-      { motion: "parallax-card", where: "스크롤하면 사진이 깊이 있게 움직임" },
-      { motion: "pinch-zoom", where: "숙소 사진을 두 손가락으로 확대" },
-      { motion: "sticky-tab-sync", where: "상세에서 소개·후기 탭으로 바로 이동" },
-      { motion: "wheel-picker", where: "날짜·시간 고르기" },
-    ],
-  ),
+/** 묶음 → 분야(domains.ts 의 name) */
+export const GROUPS: { name: string; ids: string[] }[] = [
+  { name: "돈", ids: ["송금", "가계부", "보험", "투자", "포인트"] },
+  { name: "쇼핑·거래", ids: ["장보기", "쇼핑", "중고거래", "패션", "뷰티", "선물"] },
+  { name: "먹기", ids: ["주문", "요리", "맛집", "식단"] },
+  { name: "이동·집·장소", ids: ["지도", "집안일", "대중교통", "이동", "자동차", "여행", "날씨", "집 구하기", "인테리어"] },
+  { name: "건강·운동", ids: ["건강", "약 챙기기", "운동", "골프", "명상·수면", "아웃도어"] },
+  { name: "콘텐츠·취미", ids: ["독서", "뉴스", "게임", "승부 예측", "팬덤", "음악", "영상", "웹툰", "공연", "사진", "악기", "그림·글쓰기", "식물", "운세"] },
+  { name: "사람·소통", ids: ["채팅", "모임", "설문·투표", "데이팅", "기부"] },
+  { name: "일·공부", ids: ["할 일", "일정", "근태", "취업", "학교·학원", "AI 비서", "번역", "공부"] },
+  { name: "생활·가족", ids: ["예약", "육아", "돌봄", "일기", "반려동물"] },
 ];
+
+/** 분야 대표 앱들이 잘하는 인터랙션 (레퍼런스 요약, 앱 이름 없이) */
+const REF: Record<string, string> = {
+  송금: "한 화면에 한 가지만 묻고, 시트와 진동으로 보내기까지의 단계를 줄인다",
+  가계부: "계좌를 잇자마자 내 돈 현황을 카드와 그래프로 바로 보여 준다",
+  보험: "어려운 내용을 질문 몇 개로 쪼개 결과 화면으로 이어 준다",
+  투자: "복잡한 화면을 덜어 내고 차트·이야기·사기 버튼의 순서를 또렷하게 한다",
+  포인트: "게이지가 차오르면 바로 보상하고, 한 번 눌러 받게 한다",
+  장보기: "마감 시간과 담은 개수를 아래 떠 있는 막대로 계속 보여 준다",
+  쇼핑: "밀어서 바로 결제하고, 고민할 틈 없이 찾기에서 결제로 넘어간다",
+  중고거래: "목록에서 채팅, 송금까지 화면 흐름이 끊기지 않는다",
+  패션: "크기를 비교하고, 코디 사진에서 상품으로 바로 넘어간다",
+  뷰티: "바로 받기 켜기, 색·후기 필터가 누르는 즉시 반영된다",
+  선물: "주소를 몰라도 결제까지 끝나고, 메시지 카드를 골라 보낸다",
+  주문: "옵션 시트 → 장바구니 → 배달 진행 상태로 매끄럽게 이어진다",
+  요리: "조리 단계를 넘기며 보고, 타이머가 함께 간다",
+  맛집: "빈자리 날짜를 고르고, 줄 선 번호가 실시간으로 줄어든다",
+  식단: "먹은 것을 기록하면 영양 게이지가 바로 차오른다",
+  지도: "아래 시트를 세 단계로 끌어 올리며 지도와 장소 정보를 오간다",
+  집안일: "날짜를 칩으로 고르고, 진행 상황을 차례대로 알려 준다",
+  대중교통: "최단·최소 환승 탭을 오가고, 도착까지 남은 시간이 잘 보인다",
+  이동: "출발지를 옮기면 요금과 시간이 바로 바뀌고, 호출 상태가 떠 있다",
+  자동차: "차 번호 하나로 정보와 시세가 카드로 펼쳐진다",
+  여행: "분류 탭을 옆으로 넘기고, 사진 카드에서 숙소 상세로 이어진다",
+  날씨: "시간대별 기온 곡선을 훑으며 보고, 당겨서 새로 받는다",
+  "집 구하기": "확대하고 거르는 즉시 매물 목록이 바뀐다",
+  인테리어: "사진 속 물건을 눌러 상품 정보로 바로 넘어간다",
+  건강: "목표 그래프와 숫자가 부드럽게 올라가며 보인다",
+  "약 챙기기": "알림을 받고 한 번 눌러 먹었다고 체크한다",
+  운동: "세트를 밀어서 끝내고, 큰 버튼과 진동으로 운동 흐름을 끊지 않는다",
+  골프: "한 손으로 돌리는 큰 다이얼로 타수를 적고, 홀별 기록을 본다",
+  "명상·수면": "숨쉬기에 맞춰 천천히 움직이고, 화면이 부드럽게 바뀐다",
+  아웃도어: "경로의 높이 그래프와 지금 위치가 함께 움직인다",
+  독서: "표지를 누르면 커지며 책이 열리고, 밑줄을 길게 눌러 나눈다",
+  뉴스: "긴 기사를 카드로 쪼개 넘기고, 이모지로 반응한다",
+  게임: "버튼이 통통 튀고, 보상을 열면 진동과 색종이가 터진다",
+  "승부 예측": "점수가 바뀌면 그 자리가 바로 새로 바뀌고, 맞히면 축하한다",
+  팬덤: "글·라이브·굿즈 탭을 오가고, 하트가 쏟아진다",
+  음악: "작은 플레이어를 끌어 올려 크게 보고, 곡 순서를 바꾼다",
+  영상: "영상을 작게 줄인 채 다른 영상을 둘러본다",
+  웹툰: "세로로 내려 보다가 마지막 컷에서 다음 화로 이어진다",
+  공연: "좌석을 확대해 보고, 남은 자리를 색으로 거르고, 대기 순서를 띄운다",
+  사진: "꾹 눌러 보정 전과 비교하고, 바로 미리 본다",
+  악기: "치는 대로 화면이 바로 반응해 맞았는지 알려 준다",
+  "그림·글쓰기": "두 손가락으로 되돌리고, 벌려서 확대한다",
+  식물: "사진을 찍으면 분석 뒤 도감 카드로 바로 넘어간다",
+  운세: "카드를 부채꼴로 펼쳐 직접 고르는 느낌을 준다",
+  채팅: "말풍선을 밀어서 답장하고, 길게 눌러 반응을 단다",
+  모임: "관심사 카드에서 가입, 대화방까지 막힘 없이 이어진다",
+  "설문·투표": "한 번에 하나씩 묻고, 진행률이 차오른다",
+  데이팅: "카드를 좌우로 넘겨 고르고, 내 소개는 쉽게 고친다",
+  기부: "누르기만 해도 게이지가 차오르는 가벼운 참여",
+  "할 일": "체크가 경쾌하고, 밀어서 미루고, 실수는 되돌린다",
+  일정: "일정을 끌어 옮기고, 월·주 보기를 부드럽게 바꾼다",
+  근태: "밀어서 출퇴근해 실수를 막고, 상태가 바로 바뀐다",
+  취업: "한 번에 지원하고, 진행 상황을 단계로 보여 준다",
+  "학교·학원": "알림장을 한 번 눌러 확인하고, 카드로 소식을 본다",
+  "AI 비서": "답을 만드는 동안 흐름을 보여 주고, 길게 눌러 다시 쓴다",
+  번역: "적는 즉시 결과가 나오고, 검색창이 그대로 번역 화면이 된다",
+  공부: "연속 학습을 축하하고, 틀리면 흔들림과 진동으로 알려 준다",
+  예약: "고르기 → 시간 칩 → 확정, 세 단계로 끝난다",
+  육아: "아이 개월 수에 맞춰 홈 카드와 체크리스트가 바뀐다",
+  돌봄: "믿을 만한 표시와 후기 요약, 연결까지의 단계를 또렷하게 보여 준다",
+  일기: "기분을 한 번 골라 3초 만에 적고, 달력으로 모아 본다",
+  반려동물: "아이 정보에 맞춘 추천 카드와 다시 살 때를 알려 준다",
+};
+
+export const APP_TYPES: AppType[] = GROUPS.flatMap((g) =>
+  g.ids.map((id): AppType => {
+    const d = DOMAINS.find((x) => x.name === id);
+    if (!d) throw new Error(`분야 없음: ${id}`);
+    return {
+      id,
+      name: id,
+      group: g.name,
+      line: REF[id] ?? "",
+      uses: d.motions.map((m) => ({ motion: m, where: PLAIN_TEXT[m as ItemId]?.line ?? "" })),
+      spec: normalizeSpec({
+        appName: id,
+        persona: d.persona,
+        brandColor: PLAIN,
+        look: "card",
+        tabs: d.tabs.map((t, i) => (i === 0 && !t.title ? { ...t, title: id } : t)),
+        motions: d.motions,
+      }),
+    };
+  }),
+);
 
 export const typeById = (id: string) => APP_TYPES.find((t) => t.id === id);

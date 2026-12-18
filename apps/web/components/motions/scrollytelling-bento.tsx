@@ -74,7 +74,14 @@ export function ScrollytellingBento({
           </div>
           <div className="mt-5 flex justify-center gap-1.5" aria-hidden>
             {steps.map((s, i) => (
-              <motion.span key={s.title} className="h-1.5 rounded-full" animate={{ width: i === step ? 18 : 6, backgroundColor: i === step ? "var(--brand)" : "rgba(0,0,0,.13)" }} transition={{ duration: 0.22 * ts }} />
+              <motion.span
+                key={s.title}
+                className="h-1.5 rounded-full"
+                animate={{ width: i === step ? 18 : 6 }}
+                transition={{ duration: 0.22 * ts }}
+                // 색은 CSS 전환으로: CSS 변수 색은 motion 이 보간하지 못한다.
+                style={{ backgroundColor: i === step ? "var(--brand)" : "rgba(0,0,0,.13)", transition: `background-color ${0.22 * ts}s ease` }}
+              />
             ))}
           </div>
           <div className="relative mt-3.5 h-[84px] text-center" aria-hidden>
