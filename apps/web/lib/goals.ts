@@ -2,12 +2,13 @@ import type { ShellMotion } from "@/lib/generated/scaffold";
 
 /** 기법을 쓰이는 자리로 나눈 묶음. 내 앱에 바로 넣을 수 있는 것만 담는다. */
 export const GOALS: { want: string; motions: ShellMotion[] }[] = [
-  { want: "목록", motions: ["filter-chips", "swipe-action-row", "undo-snackbar", "reorder-list", "context-menu", "magnetic-fab"] },
-  { want: "첫 안내", motions: ["onboarding-intro", "coach-mark"] },
+  { want: "목록", motions: ["container-transform", "filter-chips", "swipe-action-row", "undo-snackbar", "reorder-list", "context-menu", "magnetic-fab"] },
+  { want: "첫 안내", motions: ["onboarding-intro", "tactile-keypad", "coach-mark", "scrollytelling-bento"] },
   { want: "고르기 · 입력", motions: ["gooey-segmented", "fan-card-stack", "wheel-picker", "haptic-slider", "shake-field"] },
-  { want: "사진 · 차트", motions: ["snap-carousel", "double-tap-like", "scrubbing-chart"] },
-  { want: "기다림 · 완료", motions: ["rubber-band-refresh", "morphing-action-button", "confetti-burst", "floating-pill"] },
-  { want: "설정", motions: ["spring-toggle", "expandable-tile"] },
+  { want: "사진 · 차트", motions: ["snap-carousel", "swipe-card-deck", "parallax-card", "double-tap-like", "scrubbing-chart"] },
+  { want: "상세 화면", motions: ["pinch-zoom", "sticky-tab-sync"] },
+  { want: "기다림 · 완료", motions: ["skeleton-shimmer", "rubber-band-refresh", "morphing-action-button", "confetti-burst", "floating-pill"] },
+  { want: "내 정보 · 설정", motions: ["stacked-card-modal", "spring-toggle", "expandable-tile"] },
 ];
 
 /** 넣은 뒤 폰에서 무엇을 해 보면 되는지. {cta} 는 그 화면의 주요 버튼 이름, {delete} 는 이 앱에서 지우는 방법 */
@@ -34,4 +35,13 @@ export const TRY_IT: Record<ShellMotion, string> = {
   "fan-card-stack": "겹쳐 쌓인 카드를 눌러 부채꼴로 펼친 뒤, 하나를 골라 보세요.",
   "coach-mark": "말풍선의 [다음]을 눌러 보세요. 탭마다 무엇이 있는지 알려 줘요.",
   "onboarding-intro": "소개 화면을 옆으로 넘겨 보세요. 끝까지 보면 앱이 열려요.",
+  "skeleton-shimmer": "목록 자리에 빛이 흘러요. 다른 탭에 다녀오면 다시 볼 수 있어요.",
+  "container-transform": "검색창을 눌러 보세요.",
+  "swipe-card-deck": "카드를 옆으로 던지거나, 아래 두 버튼을 눌러 보세요.",
+  "parallax-card": "사진이 보이는 채로 화면을 위아래로 움직여 보세요.",
+  "scrollytelling-bento": "[앱 둘러보기]를 누른 뒤 아래로 내려 보세요.",
+  "pinch-zoom": "목록 한 줄을 연 뒤, 사진을 빠르게 두 번 눌러 보세요.",
+  "sticky-tab-sync": "목록 한 줄을 연 뒤, 아래로 내리거나 탭을 눌러 보세요.",
+  "stacked-card-modal": "내 이름 줄의 [수정]을 눌러 보세요.",
+  "tactile-keypad": "1234를 눌러 열어 보세요. 다르게 누르면 흔들려요.",
 };

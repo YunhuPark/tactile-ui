@@ -36,6 +36,8 @@ export type ScrollytellingBentoProps = {
   header?: ReactNode;
   footer?: ReactNode;
   backgroundColor?: string;
+  /** 단계 번호 색 */
+  color?: string;
   onStep?: (index: number) => void;
 };
 
@@ -49,7 +51,7 @@ function Tile({ index, progress, reduce, wide, children }: { index: number; prog
   return <Animated.View style={[styles.tile, wide ? styles.wide : styles.half, style]}>{children}</Animated.View>;
 }
 
-export function ScrollytellingBento({ steps, stepExtent = 360, header, footer, backgroundColor = "#fff", onStep }: ScrollytellingBentoProps) {
+export function ScrollytellingBento({ steps, stepExtent = 360, header, footer, backgroundColor = "#fff", color = "#3182F6", onStep }: ScrollytellingBentoProps) {
   const reduce = useReducedMotion();
   const [step, setStep] = useState(0);
   const [vh, setVh] = useState(0);
@@ -116,7 +118,7 @@ export function ScrollytellingBento({ steps, stepExtent = 360, header, footer, b
             ))}
           </View>
           <View style={styles.caption}>
-            <Text style={styles.counter}>
+            <Text style={[styles.counter, { color }]}>
               {step + 1} / {n}
             </Text>
             <Text style={styles.title}>{steps[step]?.title}</Text>
@@ -131,7 +133,7 @@ export function ScrollytellingBento({ steps, stepExtent = 360, header, footer, b
 const styles = StyleSheet.create({
   body: { color: "#4E5968", fontSize: 16, lineHeight: 24, marginTop: 6 },
   caption: { paddingHorizontal: 24, paddingVertical: 24 },
-  counter: { color: "#3182F6", fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "700" },
+  counter: { fontSize: 13, fontVariant: ["tabular-nums"], fontWeight: "700" },
   fill: { flex: 1 },
   grid: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 12, padding: 16 },
   half: { flexBasis: "47%", flexGrow: 1 },

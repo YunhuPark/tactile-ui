@@ -7,6 +7,8 @@
 // 뒤 화면 효과를 쓰려면 물러날 페이지를 감싼다 (Navigator 전체가 아니라 페이지 — 모달까지 작아지지 않게):
 // MaterialApp(home: StackedCardScope(child: HomePage()))
 // showStackedCardModal(context: context, builder: (context) => const EditProfile());
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -60,14 +62,19 @@ class _StackedCardScopeState extends State<StackedCardScope> {
         child: ValueListenableBuilder<double>(
           valueListenable: _progress,
           child: widget.child,
-          builder: (context, t, child) {
-            if (t <= 0) return child!;
+          builder: (context, v, child) {
+            // 닫혀 있을 때도 같은 틀을 지킨다. 틀이 바뀌면 뒤 화면이 새로 만들어져 입력·스크롤이 사라진다.
+            final t = math.max(0.0, v);
             return Transform.translate(
               offset: Offset(0, (top * 0.5) * t),
               child: Transform.scale(
                 scale: 1 - 0.07 * t,
                 alignment: Alignment.topCenter,
-                child: ClipRRect(borderRadius: BorderRadius.circular(widget.radius * t), child: child),
+                child: ClipRRect(
+                  clipBehavior: t == 0 ? Clip.none : Clip.antiAlias,
+                  borderRadius: BorderRadius.circular(widget.radius * t),
+                  child: child,
+                ),
               ),
             );
           },

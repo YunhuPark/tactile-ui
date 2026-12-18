@@ -40,6 +40,7 @@ argument-hint: "[도메인 또는 기획서 파일]"
   "persona": "bouncy",
   "personaReason": "이웃 간 거래와 채팅이 핵심인 커머스·소셜 성격",
   "brandColor": "#FF6F0F",
+  "look": "photo",
   "tabs": [
     {
       "label": "홈", "icon": "home", "kind": "dashboard",
@@ -56,6 +57,7 @@ argument-hint: "[도메인 또는 기획서 파일]"
 ```
 
 - `icon`: `home search favorite person chat shopping wallet chart settings explore play calendar list notifications` 중 하나(RN 탭바에서는 이모지로 그린다 — 아이콘 폰트 의존성 0)
+- `look`: 홈 모양. `card`(흰 카드 · 금융·예약·도구) · `photo`(큰 사진 · 여행·반려동물·쇼핑·미디어) · `bold`(진한 색 블록과 큰 숫자 · 스포츠·게임·운동·투자). 없으면 `card`
 - 문자열은 짧게(라벨 8자, 제목 16자, 항목 28자 이내). 넘치면 생성기가 자른다.
 
 - `motions`(선택): 더 넣을 기법. 앱에 실제로 필요한 것만 2–4개 고른다. 맞는 화면이 없는 기법은 생성기가 뺀다.
@@ -84,6 +86,15 @@ argument-hint: "[도메인 또는 기획서 파일]"
 | `gooey-segmented` | 탭바를 젤리처럼 늘어나는 선택 탭으로 바꿈(아이콘 대신 탭 이름) | 앱 전체 (탭바) |
 | `coach-mark` | 탭마다 짚어 주는 첫 안내 말풍선 | 앱 전체 |
 | `onboarding-intro` | 첫 실행 소개 화면 | 앱 전체 |
+| `skeleton-shimmer` | 불러오는 동안 빛이 흐르는 자리 | dashboard · feed |
+| `container-transform` | 검색창이 커지며 검색 화면이 됨 | feed (없으면 dashboard) |
+| `swipe-card-deck` | 좌우로 넘기는 추천 카드 | feed (없으면 dashboard) |
+| `parallax-card` | 스크롤하면 깊이가 생기는 사진 | feed (없으면 dashboard) |
+| `scrollytelling-bento` | 스크롤하며 보는 앱 둘러보기 | dashboard (없으면 feed) |
+| `pinch-zoom` | 벌려서 키우는 상세 사진 | 목록에서 연 상세 |
+| `sticky-tab-sync` | 스크롤과 맞물리는 상세 탭 | 목록에서 연 상세 |
+| `stacked-card-modal` | 뒤 화면이 물러나는 내 정보 수정 창 | profile |
+| `tactile-keypad` | 비밀번호 잠금 화면 | 앱 전체 |
 
 5. 실행한다.
 

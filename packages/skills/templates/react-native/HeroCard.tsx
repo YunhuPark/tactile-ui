@@ -27,6 +27,8 @@ export type HeroCardProps = {
   style?: ViewStyle;
   onOpen?: () => void;
   onClose?: () => void;
+  /** 상세를 아래로 끌어 닫기. 상세 안에 스크롤이나 확대가 있으면 false 로 끈다(닫기 버튼을 둔다). */
+  swipeToClose?: boolean;
   /** 길게 누름(메뉴 열기 등). 상세는 열리지 않는다. */
   onLongPress?: () => void;
   /** 스크린리더용 추가 동작 (예: 삭제) */
@@ -49,6 +51,7 @@ export function HeroCard({
   style,
   onOpen,
   onClose,
+  swipeToClose = true,
   onLongPress,
   accessibilityActions,
   squash = false,
@@ -94,6 +97,7 @@ export function HeroCard({
   // 상세를 아래로 끌면 따라 내려오고, 충분히 내렸거나 던지면 닫힌다.
   const pan = Gesture.Pan()
     .withTestId("tactile-hero-dismiss")
+    .enabled(swipeToClose)
     .activeOffsetY(12)
     .failOffsetX([-20, 20])
     .onUpdate((e) => {

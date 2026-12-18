@@ -199,6 +199,33 @@ test("빈칸 확인은 버튼이 처리하기 전에 한다", () => {
   assert.equal(rn.split("name.current?.validate()").length, 3);
 });
 
+test("검색창·넘기는 카드·입체 사진은 목록 탭에, 둘러보기는 홈에, 카드형 창은 내 정보에 놓는다", () => {
+  const s = normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "feed" }, { kind: "profile" }] });
+  for (const m of ["container-transform", "swipe-card-deck", "parallax-card"]) assert.deepEqual(motionTabs(s, m), [1], m);
+  assert.deepEqual(motionTabs(s, "scrollytelling-bento"), [0]);
+  assert.deepEqual(motionTabs(s, "stacked-card-modal"), [2]);
+  assert.deepEqual(motionTabs(normalizeSpec({ tabs: [{ kind: "dashboard" }, { kind: "action" }] }), "stacked-card-modal"), []);
+});
+
+test("상세를 꾸미는 기법은 목록에서 연 상세에만 들어가고, 설정 상세는 그대로다", () => {
+  const tabs = [{ kind: "feed" }, { kind: "profile" }];
+  const both = normalizeSpec({ tabs, motions: ["pinch-zoom", "sticky-tab-sync"] });
+  assert.match(generateAppShell(both), /class _ItemPage[\s\S]*class _DetailPage/);
+  assert.match(generateRNAppShell(both), /<Detail [\s\S]*<ItemDetail /);
+  // 설정 줄이 펼치는 칸이면 기본 상세를 쓰는 곳이 없다 → 남기지 않는다(unused_element 방지)
+  const tiles = normalizeSpec({ tabs, motions: ["pinch-zoom", "expandable-tile"] });
+  assert.doesNotMatch(generateAppShell(tiles), /_DetailPage/);
+  assert.doesNotMatch(generateRNAppShell(tiles), /function Detail\(/);
+});
+
+test("소개 → 잠금 → 안내 차례로 열린다", () => {
+  const s = normalizeSpec({ tabs: [{ kind: "feed" }, { kind: "profile" }], motions: ["onboarding-intro", "tactile-keypad", "coach-mark"] });
+  assert.match(generateAppShell(s), /visible: _guide && !_intro && !_locked/);
+  assert.match(generateRNAppShell(s), /visible=\{guide && !intro && !locked\}/);
+  const dart = generateAppShell(s);
+  assert.ok(dart.indexOf("if (_locked)") < dart.indexOf("if (_intro)"), "소개가 잠금 위에 그려진다");
+});
+
 test("끈적한 선택 탭은 탭바를 바꾸고, 안내 말풍선은 칸마다 짚는다", () => {
   const tabs = [
     { label: "홈", kind: "dashboard" },
@@ -250,4 +277,26 @@ test("부채꼴 카드는 실행 화면 선택 칩을 대신하고, 실행 탭�
   assert.doesNotMatch(generateAppShell(one), /FanCardStack/);
   // 고르지 않으면 기존 선택 칩 그대로다.
   assert.match(generateAppShell(normalizeSpec({ tabs })), /ChoiceChip\(/);
+});
+
+test("모양(look): 큰 사진은 사진 카드와 줄 앞 사진, 진한 색은 색 블록과 큰 숫자", () => {
+  const tabs = [{ kind: "dashboard" }, { kind: "feed" }, { kind: "profile" }];
+  assert.equal(normalizeSpec({ tabs }).look, "card");
+  assert.equal(normalizeSpec({ tabs, look: "neon" }).look, "card");
+  const photo = normalizeSpec({ tabs, look: "photo", motions: ["scrubbing-chart"] });
+  const dart = generateAppShell(photo);
+  assert.match(dart, /const _thumbs = \[/);
+  assert.match(dart, /EdgeInsets\.fromLTRB\(20, 96, 20, 20\)/);
+  assert.match(dart, /Container\(\n\s+padding: const EdgeInsets\.all\(8\),/); // 차트는 흰 칸 안
+  const rn = generateRNAppShell(photo);
+  assert.match(rn, /const THUMBS = \[/);
+  assert.match(rn, /styles\.heroCard/);
+  const bold = normalizeSpec({ tabs, look: "bold" });
+  assert.match(generateAppShell(bold), /fontSize: 40/);
+  assert.doesNotMatch(generateAppShell(bold), /_thumbs/);
+  assert.match(generateRNAppShell(bold), /heroMetric: \{ color: "#fff", fontSize: 40 \}/);
+  // 기본 모양은 그대로
+  const plain = generateAppShell(normalizeSpec({ tabs }));
+  assert.match(plain, /decoration: BoxDecoration\(color: Colors\.white, borderRadius: BorderRadius\.circular\(24\)\),\n\s+child: Column/);
+  assert.doesNotMatch(generateRNAppShell(normalizeSpec({ tabs })), /heroCard/);
 });

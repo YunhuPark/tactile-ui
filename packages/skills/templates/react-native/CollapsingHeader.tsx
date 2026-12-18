@@ -25,6 +25,8 @@ export type CollapsingHeaderScrollViewProps = Omit<ScrollViewProps, "onScroll" |
   backgroundColor?: string;
   color?: string;
   contentStyle?: ViewStyle;
+  /** 스크롤 위치를 밖에서도 쓸 때(ParallaxCard 등) 여기에 함께 적어 준다 */
+  scrollOffset?: SharedValue<number>;
   /**
    * 스크롤 뷰를 바꿔 끼울 때(예: RubberBandScrollView). scrollY 에 스크롤 위치를 적어 줘야 헤더가 접힌다.
    * headerHeight 는 위를 덮는 상단 바 높이(topInset 포함).
@@ -43,11 +45,13 @@ export function CollapsingHeaderScrollView({
   backgroundColor = "#fff",
   color = "#191F28",
   contentStyle,
+  scrollOffset,
   renderScroll,
   ...scrollProps
 }: CollapsingHeaderScrollViewProps) {
   const reduce = useReducedMotion();
-  const y = useSharedValue(0);
+  const own = useSharedValue(0);
+  const y = scrollOffset ?? own;
   const range = expandedHeight - collapsedHeight; // 이만큼 스크롤하면 완전히 접힘
 
   const onScroll = useAnimatedScrollHandler((e) => {

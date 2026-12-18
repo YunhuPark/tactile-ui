@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { haptic } from "@/lib/haptics";
 import { useSpring } from "@/lib/physics";
@@ -17,12 +17,18 @@ export function HeroTxList({
   txs,
   wrapRow,
   wrapList,
+  renderBody,
+  avatarStyle,
 }: {
   txs: Tx[];
+  /** 줄 앞 그림의 모양을 바꿀 때(사진·진한 색) */
+  avatarStyle?: (tx: Tx) => CSSProperties;
   /** 줄마다 다른 기법(밀기·길게 누르기)으로 감쌀 때 */
   wrapRow?: (tx: Tx, row: ReactNode) => ReactNode;
   /** 목록 전체를 다른 기법(순서 바꾸기)이 그릴 때. 손잡이를 주면 화살표 자리에 놓는다. */
   wrapList?: (rowOf: (tx: Tx, handle?: ReactNode) => ReactNode) => ReactNode;
+  /** 상세 내용을 직접 그릴 때(확대·탭). 커져 들어온 카드를 hero 로 받는다. 안에서 끌 수 있으니 밀어서 닫기는 끈다. */
+  renderBody?: (tx: Tx, hero: ReactNode) => ReactNode;
 }) {
   const [sel, setSel] = useState<Tx | null>(null);
   const spring = useSpring();
@@ -49,7 +55,7 @@ export function HeroTxList({
             style={{ borderRadius: 20 }}
           />
         )}
-        <Avatar tx={tx} hidden={sel?.id === tx.id} size={40} />
+        <Avatar tx={tx} hidden={sel?.id === tx.id} size={40} style={avatarStyle?.(tx)} />
         <div className="relative flex-1">
           <div className="text-[15px] font-semibold">{tx.name}</div>
           {tx.date && <div className="text-[13px] text-black/45">{tx.date}</div>}
@@ -95,12 +101,12 @@ export function HeroTxList({
           ))}
         </div>
       )}
-      <AnimatePresence>{sel && <HeroDetail key={sel.id} tx={sel} onClose={() => setSel(null)} />}</AnimatePresence>
+      <AnimatePresence>{sel && <HeroDetail key={sel.id} tx={sel} onClose={() => setSel(null)} renderBody={renderBody} />}</AnimatePresence>
     </LayoutGroup>
   );
 }
 
-function Avatar({ tx, hidden, size }: { tx: Tx; hidden?: boolean; size: number }) {
+function Avatar({ tx, hidden, size, style }: { tx: Tx; hidden?: boolean; size: number; style?: CSSProperties }) {
   const spring = useSpring();
   if (hidden) return <div style={{ width: size, height: size }} className="relative shrink-0" />;
   return (
@@ -114,6 +120,7 @@ function Avatar({ tx, hidden, size }: { tx: Tx; hidden?: boolean; size: number }
         borderRadius: size,
         background: "color-mix(in srgb, var(--brand) 12%, white)",
         fontSize: size * 0.45,
+        ...style,
       }}
     >
       {tx.emoji}
@@ -121,15 +128,36 @@ function Avatar({ tx, hidden, size }: { tx: Tx; hidden?: boolean; size: number }
   );
 }
 
-function HeroDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
+function HeroDetail({ tx, onClose, renderBody }: { tx: Tx; onClose: () => void; renderBody?: (tx: Tx, hero: ReactNode) => ReactNode }) {
   const { node } = useScreen();
   const spring = useSpring();
   if (!node) return null;
 
+  const hero = (
+    <div className="relative mx-4 mt-2 flex flex-col items-center p-7">
+      <motion.div
+        layoutId={`tx-${tx.id}-surface`}
+        transition={spring}
+        className="absolute inset-0"
+        style={{ borderRadius: 28, background: "color-mix(in srgb, var(--brand) 8%, white)" }}
+      />
+      <Avatar tx={tx} size={64} />
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0 }}
+        transition={{ delay: 0.12 }}
+        className="relative mt-3 text-center"
+      >
+        <div className="text-[17px] font-semibold">{tx.name}</div>
+        {tx.amount !== undefined && <div className="mt-1 text-[28px] font-extrabold tracking-tight">{signed(tx.amount)}</div>}
+      </motion.div>
+    </div>
+  );
   const content: ReactNode = (
     <motion.div
       className="absolute inset-0 z-50 flex flex-col"
-      drag="x"
+      drag={renderBody ? false : "x"}
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={{ left: 0, right: 0.7 }}
       dragSnapToOrigin
@@ -157,26 +185,14 @@ function HeroDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
           </svg>
         </button>
       </div>
-      <div className="relative mx-4 mt-2 flex flex-col items-center p-7">
-        <motion.div
-          layoutId={`tx-${tx.id}-surface`}
-          transition={spring}
-          className="absolute inset-0"
-          style={{ borderRadius: 28, background: "color-mix(in srgb, var(--brand) 8%, white)" }}
-        />
-        <Avatar tx={tx} size={64} />
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ delay: 0.12 }}
-          className="relative mt-3 text-center"
-        >
-          <div className="text-[17px] font-semibold">{tx.name}</div>
-          {tx.amount !== undefined && <div className="mt-1 text-[28px] font-extrabold tracking-tight">{signed(tx.amount)}</div>}
+      {renderBody ? (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="relative flex min-h-0 flex-1 flex-col">
+          {renderBody(tx, hero)}
         </motion.div>
-      </div>
-      <motion.dl
+      ) : (
+        hero
+      )}
+      {!renderBody && <motion.dl
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0 }}
@@ -200,7 +216,7 @@ function HeroDetail({ tx, onClose }: { tx: Tx; onClose: () => void }) {
           </div>
         ))}
         <p className="pt-6 text-center text-[12px] text-black/35">← 오른쪽으로 밀어서 돌아가기</p>
-      </motion.dl>
+      </motion.dl>}
     </motion.div>
   );
   return createPortal(content, node);

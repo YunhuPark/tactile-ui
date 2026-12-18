@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  LOOK_IDS,
   PERSONA_PHYSICS,
   SCREEN_KINDS,
   activeMotions,
@@ -11,6 +12,7 @@ import {
   motionTabs,
   normalizeSpec,
   type AppSpec,
+  type Look,
   type Persona,
   type ShellMotion,
 } from "@/lib/generated/scaffold";
@@ -78,9 +80,15 @@ function readDraft(): { text: string; spec: AppSpec } | null {
   }
 }
 
-type Result = { spec: AppSpec; source: Provider; model?: string; stitch?: StitchSummary; shot?: { name: string; colors: string[] } };
+/** domain: 기본 진단이 알아챈 분야. made: 이번에 [앱 만들기]로 만든 결과인지 */
+type Result = { spec: AppSpec; source: Provider; model?: string; stitch?: StitchSummary; shot?: { name: string; colors: string[] }; domain?: string; made?: boolean };
+
+/** 눌러 보면 바로 서로 다른 앱이 나오는 예시 */
+const EXAMPLES = ["승부예측 앱", "반려견 산책 기록 앱", "미용실 예약 앱", "독서 기록 앱"];
 
 // 처음 온 사람에게 보이는 말. 영어 페르소나 이름과 수치는 개발자용 탭에 둔다.
+const LOOK_KO: Record<Look, string> = { card: "흰 카드", photo: "큰 사진", bold: "진한 색" };
+
 const PERSONA_KO: Record<Persona, { title: string; short: string; feel: string }> = {
   crisp: { title: "또렷하고 믿음직한 느낌", short: "또렷하게", feel: "금융·업무 앱처럼 반응이 빠르고 흔들림이 적어요." },
   bouncy: { title: "통통 튀는 경쾌한 느낌", short: "통통 튀게", feel: "소셜·쇼핑 앱처럼 살짝 튕기며 재미있게 움직여요." },
@@ -126,6 +134,8 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
   const [result, setResult] = useState<Result>({ spec: initial, source: "local" });
   const [run, setRun] = useState(0);
   const [showCode, setShowCode] = useState(false);
+  const [own, setOwn] = useState<ShellMotion[]>([]); // 직접 넣은 기법. 새 앱을 만들어도 이어 간다.
+  const [aiOpen, setAiOpen] = useState(false);
   const first = arrived ? initial.motions.at(-1) : undefined;
   const [phoneTab, setPhoneTab] = useState(() => (first ? (motionTabs(initial, first)[0] ?? 0) : 0));
   const [tryIt, setTryIt] = useState<string | null>(() => (first && motionTabs(initial, first).length ? tryText(initial, first, motionTabs(initial, first)[0]) : null));
@@ -220,6 +230,7 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
   /** 기법을 넣고 뺀다. 넣으면 폰을 그 기법이 있는 화면으로 옮기고 무엇을 해 볼지 알려 준다. */
   function toggleMotion(m: ShellMotion) {
     const adding = !spec.motions.includes(m);
+    setOwn((x) => (adding ? [...x, m] : x.filter((y) => y !== m)));
     let motions = adding ? [...spec.motions, m] : spec.motions.filter((x) => x !== m);
     // 지우는 방법을 모두 빼면 되돌릴 것도 없으니 되돌리기도 함께 뺀다.
     if (!adding && !motions.includes("swipe-action-row") && !motions.includes("context-menu")) motions = motions.filter((x) => x !== "undo-snackbar");
@@ -233,12 +244,21 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     setTryIt(tryText(next, m, at) + together);
   }
 
-  /** 새로 만든 앱. 이미 고른 기법은 그대로 이어 간다. */
+  /** 새로 만든 앱. 그 앱에 어울리는 기법에, 직접 고른 기법을 더한다. */
   function create(next: Result) {
     setPhoneTab(0);
     setTryIt(null);
-    apply({ ...next, spec: normalizeSpec({ ...next.spec, motions: spec.motions }) });
+    apply({ ...next, made: true, spec: normalizeSpec({ ...next.spec, motions: [...new Set([...next.spec.motions, ...own])] }) });
     showPhone();
+  }
+
+  function tryExample(v: string) {
+    setText(v);
+    setFileName(null);
+    setShot(null);
+    setError(null);
+    const d = diagnoseLocally(v);
+    create({ spec: d.spec, source: "local", domain: d.domain });
   }
 
   async function diagnose() {
@@ -246,7 +266,8 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     const stitch = isHtml ? parseStitchHtml(text) : undefined;
     const shotInfo = shot ? { name: shot.name, colors: shot.colors } : undefined;
     if (provider === "local") {
-      const spec = diagnoseLocally(isHtml ? "" : text, stitch).spec;
+      const d = diagnoseLocally(isHtml ? "" : text, stitch);
+      const spec = d.spec;
       // 키 없는 로컬 진단은 이미지에서 브랜드 색만 읽는다(구조는 텍스트·기본 탭). 화면 구성까지 읽으려면 BYOK 비전 모델.
       const fromShot = !stitch && shot?.colors[0];
       create({
@@ -258,6 +279,7 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
             })
           : spec,
         source: "local",
+        domain: d.domain,
         stitch,
         shot: shotInfo,
       });
@@ -277,6 +299,10 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     } finally {
       setBusy(null);
     }
+  }
+
+  function overrideLook(look: Look) {
+    apply({ ...result, spec: normalizeSpec({ ...spec, look }) });
   }
 
   function overridePersona(persona: Persona) {
@@ -363,7 +389,14 @@ ${specJson}
               className="h-32 w-full resize-none rounded-xl border border-black/15 p-3 text-[16px] lg:text-[15px] leading-relaxed outline-none focus:border-[var(--brand)]"
               placeholder="예: 동네 중고거래 앱"
             />
-            <label className="mt-2 inline-flex h-10 cursor-pointer items-center rounded-lg px-2 text-[14px] font-medium text-black/70 hover:bg-black/[.04]">
+            <div className="mt-2 flex flex-wrap gap-1.5" aria-label="예시">
+              {EXAMPLES.map((v) => (
+                <button key={v} onClick={() => tryExample(v)} className={chip(text === v)}>
+                  {v.replace(/ 앱$/, "")}
+                </button>
+              ))}
+            </div>
+            <label className="mt-1 inline-flex h-10 cursor-pointer items-center rounded-lg px-2 text-[14px] font-medium text-black/70 hover:bg-black/[.04]">
               📎 기획서 · 화면 캡처 넣기
               <input
                 type="file"
@@ -415,7 +448,26 @@ ${specJson}
             {busy === "run" ? "AI가 앱을 만드는 중…" : "앱 만들기 →"}
           </button>
           {error && <p className="rounded-lg bg-[#FFF0F0] p-2.5 text-[13px] text-[#D92D20]">{error}</p>}
-          <details open={provider !== "local"}>
+          {result.made && (
+            <div aria-live="polite" className="rounded-xl bg-black/[.03] p-3 text-[14px] leading-relaxed">
+              <div className="flex items-center gap-2 font-semibold">
+                <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: spec.brandColor }} />
+                {result.source === "local" && <span className="rounded-md bg-black/[.08] px-1.5 py-0.5 text-[12px] font-bold text-black/60">예시</span>}
+                {result.source !== "local" ? "AI가 글을 읽고 만들었어요" : result.domain ? `${result.domain} 예시로 채웠어요` : "기본 예시로 채웠어요"}
+                <span className="font-normal text-black/50">· {PERSONA_KO[spec.persona].short}</span>
+              </div>
+              {result.source === "local" && !result.stitch && (
+                <p className="mt-1 text-[13px] text-black/60">
+                  {result.domain ? "글 속 낱말로 분야만 골랐어요. 내 글 그대로 만들려면 " : "어떤 분야인지 알아듣지 못했어요. 내 글 그대로 만들려면 "}
+                  <button onClick={() => setAiOpen(true)} className="font-semibold text-[var(--brand)] underline underline-offset-2">
+                    AI 엔진
+                  </button>
+                  을 켜세요.
+                </p>
+              )}
+            </div>
+          )}
+          <details open={provider !== "local" || aiOpen} onToggle={(e) => setAiOpen(e.currentTarget.open)}>
             <summary className="flex h-10 cursor-pointer list-none items-center px-2 text-[14px] font-medium text-black/60 [&::-webkit-details-marker]:hidden">AI 엔진 바꾸기</summary>
             <div className="mt-1">
             <div className="space-y-1">
@@ -526,6 +578,16 @@ ${specJson}
                     </section>
                   );
                 })}
+                <section>
+                  <h3 className="mb-2 text-[14px] font-semibold text-black/60">모양</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {LOOK_IDS.map((x) => (
+                      <button key={x} onClick={() => overrideLook(x)} aria-pressed={spec.look === x} className={chip(spec.look === x)}>
+                        {LOOK_KO[x]}
+                      </button>
+                    ))}
+                  </div>
+                </section>
                 <section>
                   <h3 className="mb-2 text-[14px] font-semibold text-black/60">느낌</h3>
                   <div className="flex flex-wrap gap-2">

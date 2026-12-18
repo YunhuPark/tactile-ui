@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { PullRing, usePullRefresh } from "./rubber-band-refresh";
 
 const EXPANDED = 120;
@@ -14,6 +14,7 @@ export function CollapsingScreen({
   subtitle,
   background = "#ffffff",
   onRefresh,
+  scrollerRef,
   children,
 }: {
   title: string;
@@ -21,9 +22,12 @@ export function CollapsingScreen({
   background?: string;
   /** 있으면 맨 위에서 당겨 새로고침할 수 있다 */
   onRefresh?: () => Promise<void>;
+  /** 안쪽 요소가 스크롤 위치를 함께 쓸 때(깊이감 있는 카드) */
+  scrollerRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
+  const own = useRef<HTMLDivElement>(null);
+  const scroller = scrollerRef ?? own;
   const { scrollY } = useScroll({ container: scroller });
   const { pull, refreshing, refreshNow } = usePullRefresh(scroller, onRefresh);
   const p = useTransform(scrollY, [0, RANGE], [0, 1], { clamp: true });
@@ -53,7 +57,7 @@ export function CollapsingScreen({
       </motion.header>
       <div
         ref={scroller}
-        className={`no-scrollbar absolute inset-0 overflow-y-auto ${onRefresh ? "select-none overscroll-contain" : ""}`}
+        className={`no-scrollbar absolute inset-0 overflow-y-auto overflow-x-hidden ${onRefresh ? "select-none overscroll-contain" : ""}`}
         style={{ paddingTop: EXPANDED, background }}
       >
         <motion.div style={{ y: pull }}>{children}</motion.div>

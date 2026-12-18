@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "wip/**"] # wip/ 는 배포 없이 검사만 돌릴 때 쓴다
   pull_request:
 
 concurrency:

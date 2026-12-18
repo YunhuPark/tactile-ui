@@ -15,8 +15,10 @@ import { SCREENS } from "@/components/screens";
 import { SLOP } from "@/components/slop";
 import { CodeView } from "@/components/code-view";
 import { COPY_FAILED, copyText } from "@/lib/copy";
-import { SHELL_MOTION_IDS, type ShellMotion } from "@/lib/generated/scaffold";
-import { IDEA_HANDOFF_KEY, MOTION_HANDOFF_KEY } from "@/lib/handoff";
+import { PERSONA_PHYSICS, SHELL_MOTION_IDS, motionTabs, type ShellMotion } from "@/lib/generated/scaffold";
+import { DRAFT_KEY, IDEA_HANDOFF_KEY, MOTION_HANDOFF_KEY } from "@/lib/handoff";
+import { APP_TYPES, typeById, type AppType } from "@/lib/app-types";
+import { FIRST_RUN, ShellPreview } from "@/components/shell-preview";
 import { KIT_IDEA, PLAIN, plainName } from "@/lib/plain";
 
 export function Workspace() {
@@ -42,6 +44,8 @@ function useCopy() {
 
 function Inner() {
   const [id, setId] = useState<ItemId>("fintech-wallet");
+  /** 인기 앱 유형을 보고 있으면 그 id */
+  const [type, setType] = useState<string | null>(APP_TYPES[0].id);
   const [replay, setReplay] = useState(0);
   const { p } = usePhysics();
   const { copied, copy } = useCopy();
@@ -49,9 +53,17 @@ function Inner() {
   // /explore?id=… 로 들어오면 그 항목부터, /#library 는 모션 모음부터 연다.
   useEffect(() => {
     const apply = () => {
-      const q = new URLSearchParams(window.location.search).get("id");
-      if (q && byId(q as ItemId)) setId(q as ItemId);
-      else if (window.location.hash === "#library") setId("rolling-counter");
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("id");
+      const ty = params.get("type");
+      if (ty && typeById(ty)) setType(ty);
+      else if (q && byId(q as ItemId)) {
+        setType(null);
+        setId(q as ItemId);
+      } else if (window.location.hash === "#library") {
+        setType(null);
+        setId("rolling-counter");
+      }
     };
     const t = setTimeout(apply);
     window.addEventListener("hashchange", apply);
@@ -66,46 +78,60 @@ function Inner() {
       <TopBar active="explore" />
 
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_360px] xl:grid-cols-[248px_minmax(0,1fr)_400px]">
-        <LeftNav id={id} setId={setId} />
-        {/* 고른 색은 폰 안에만. 바깥 글자와 버튼은 늘 읽히는 색으로 둔다. */}
-        <div className="flex min-w-0 flex-col" style={{ ["--brand" as string]: p.brand }}>
-          <Stage id={id} replay={replay} onReplay={() => setReplay((r) => r + 1)} />
-        </div>
-        <Inspector id={id} copied={copied} copy={copy} />
+        <LeftNav id={id} setId={(x) => { setType(null); setId(x); }} type={type} setType={setType} />
+        {type ? (
+          <TypeView key={type} type={typeById(type)!} />
+        ) : (
+          <>
+            {/* 고른 색은 폰 안에만. 바깥 글자와 버튼은 늘 읽히는 색으로 둔다. */}
+            <div className="flex min-w-0 flex-col" style={{ ["--brand" as string]: p.brand }}>
+              <Stage id={id} replay={replay} onReplay={() => setReplay((r) => r + 1)} />
+            </div>
+            <Inspector id={id} copied={copied} copy={copy} />
+          </>
+        )}
       </div>
     </div>
   );
 }
 
-function LeftNav({ id, setId }: { id: ItemId; setId: (id: ItemId) => void }) {
+function LeftNav({ id, setId, type, setType }: { id: ItemId; setId: (id: ItemId) => void; type: string | null; setType: (t: string) => void }) {
   const item = byId(id)!;
   const kits = ITEMS.filter((i) => i.kind === "kit");
   const motions = ITEMS.filter((i) => i.kind === "motion");
   const list = item.kind === "kit" ? kits : motions;
+  const at = type ? "type" : item.kind;
   return (
     <aside className="border-b border-black/[.06] bg-white px-3 py-3 text-[14px] lg:overflow-y-auto lg:border-b-0 lg:border-r lg:py-4">
       <div className="mb-3 flex rounded-xl bg-black/[.05] p-1 text-[14px] font-semibold" role="tablist" aria-label="목록 고르기">
         {([
-          ["kit", `예시 앱 ${kits.length}`, "fintech-wallet"],
+          ["type", `인기 앱 ${APP_TYPES.length}`, null],
+          ["kit", `예시 ${kits.length}`, "fintech-wallet"],
           ["motion", `움직임 ${motions.length}`, "rolling-counter"],
         ] as const).map(([k, label, first]) => (
           <button
             key={k}
             role="tab"
-            aria-selected={item.kind === k}
-            onClick={() => item.kind !== k && setId(first)}
-            className={`h-10 flex-1 rounded-lg ${item.kind === k ? "bg-white shadow-sm" : "text-black/60"}`}
+            aria-selected={at === k}
+            onClick={() => at !== k && (first ? setId(first) : setType(APP_TYPES[0].id))}
+            className={`h-10 flex-1 whitespace-nowrap rounded-lg ${at === k ? "bg-white shadow-sm" : "text-black/60"}`}
           >
             {label}
           </button>
         ))}
       </div>
       <Section>
-        {list.map((k) => (
-          <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot={k.kind === "kit"}>
-            {plainName(k.id)}
-          </NavItem>
-        ))}
+        {at === "type"
+          ? APP_TYPES.map((t) => (
+              <NavItem key={t.id} active={type === t.id} onClick={() => setType(t.id)} dot>
+                {t.name}
+              </NavItem>
+            ))
+          : list.map((k) => (
+              <NavItem key={k.id} active={id === k.id} onClick={() => setId(k.id)} dot={k.kind === "kit"}>
+                {plainName(k.id)}
+              </NavItem>
+            ))}
       </Section>
     </aside>
   );
@@ -132,6 +158,73 @@ function NavItem({ active, onClick, dot, children }: { active: boolean; onClick:
       {dot && <span className="size-2 rounded-full" style={{ background: active ? "var(--brand)" : "rgba(0,0,0,.25)" }} />}
       {children}
     </button>
+  );
+}
+
+/* ───────────── 인기 앱 유형: 디자인은 빼고 기법만 ───────────── */
+
+function TypeView({ type }: { type: AppType }) {
+  const ph = PERSONA_PHYSICS[type.spec.persona];
+  const [tab, setTab] = useState(0);
+  const [at, setAt] = useState<ShellMotion | null>(null);
+  const [replay, setReplay] = useState(0);
+  const show = (m: ShellMotion) => {
+    const tabs = motionTabs(type.spec, m);
+    setAt(m);
+    if (FIRST_RUN.includes(m)) setReplay((r) => r + 1); // 처음 켤 때 화면은 다시 켜서 보여 준다
+    if (tabs.length && !tabs.includes(tab)) setTab(tabs[0]);
+  };
+  return (
+    <PhysicsProvider initial={{ stiffness: ph.stiffness, damping: ph.damping, brand: type.spec.brandColor }}>
+      <div className="flex min-w-0 flex-col" style={{ ["--brand" as string]: type.spec.brandColor }}>
+        <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
+          <ScaledPhone>
+            <ShellPreview key={replay} spec={type.spec} tab={tab} onTab={setTab} firstRun={at && FIRST_RUN.includes(at) ? at : null} />
+          </ScaledPhone>
+          <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[14px] font-medium shadow-sm">
+            <Toggle on={false} onClick={() => setReplay((r) => r + 1)}>↻ 다시 시작</Toggle>
+          </div>
+        </main>
+      </div>
+      <aside className="flex min-h-0 flex-col border-t border-black/[.06] bg-white lg:h-auto lg:border-l lg:border-t-0">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 text-[14px]">
+          <div>
+            <h2 className="text-[26px] font-extrabold">{type.name}</h2>
+            <p className="mt-2 text-[17px] leading-relaxed text-black/70">{type.line}</p>
+          </div>
+          <div>
+            <H>이런 앱이 쓰는 기법</H>
+            <ul className="space-y-1.5">
+              {type.uses.map((u) => (
+                <li key={u.motion}>
+                  <button
+                    onClick={() => show(u.motion)}
+                    aria-pressed={at === u.motion}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left ${at === u.motion ? "border-[#191F28] bg-black/[.03]" : "border-black/[.07] hover:bg-black/[.02]"}`}
+                  >
+                    <div className="text-[15px] font-bold">{plainName(u.motion as ItemId)}</div>
+                    <div className="mt-0.5 text-[13px] text-black/60">{u.where}</div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[13px] text-black/50">누르면 그 기법이 있는 화면으로 가요. 색·모양은 일부러 뺐어요.</p>
+          </div>
+        </div>
+        <div className="shrink-0 border-t border-black/[.06] p-4">
+          <Link
+            href="/director"
+            onClick={() => {
+              sessionStorage.removeItem(IDEA_HANDOFF_KEY);
+              sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ text: `${type.name} 앱`, spec: type.spec }));
+            }}
+            className="grid h-13 w-full place-items-center rounded-xl bg-[#1F6FE5] text-[16px] font-bold text-white hover:bg-[#1B5FCB]"
+          >
+            이 기법으로 내 앱 만들기 →
+          </Link>
+        </div>
+      </aside>
+    </PhysicsProvider>
   );
 }
 

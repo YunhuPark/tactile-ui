@@ -57,7 +57,7 @@ const TXS: Tx[] = [
   { id: 6, name: "무비플러스", amount: -17000, date: "12월 7일", emoji: "🎬" },
 ];
 
-export function Press({ children, onClick, primary }: { children: React.ReactNode; onClick: () => void; primary?: boolean }) {
+export function Press({ children, onClick, primary, colors }: { children: React.ReactNode; onClick: () => void; primary?: boolean; colors?: { bg: string; ink: string } }) {
   return (
     <motion.button
       whileTap={{ scale: 0.96 }}
@@ -67,7 +67,9 @@ export function Press({ children, onClick, primary }: { children: React.ReactNod
       }}
       className="h-12 flex-1 rounded-[14px] text-[15px] font-bold"
       style={
-        primary
+        colors
+          ? { background: colors.bg, color: colors.ink }
+          : primary
           ? { background: "var(--brand)", color: "white" }
           : { background: "color-mix(in srgb, var(--brand) 10%, white)", color: "var(--brand)" }
       }
