@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tactile_harness/tactile/app_shell_every.dart' as every;
 import 'package:tactile_harness/tactile/app_shell_more.dart';
+import 'package:tactile_harness/tactile/gooey_segmented.dart';
 import 'package:tactile_harness/tactile/pinch_zoom.dart';
 import 'package:tactile_harness/tactile/scrollytelling_bento.dart';
 import 'package:tactile_harness/tactile/skeleton_shimmer.dart';
@@ -10,7 +11,7 @@ import 'package:tactile_harness/tactile/tactile_keypad.dart';
 
 import 'helpers.dart';
 
-/// 나머지 기법 9개를 켠 앱 뼈대(test/specs/more_motions.json)와 29개를 모두 켠 앱 뼈대 검사.
+/// 나머지 기법 9개를 켠 앱 뼈대(test/specs/more_motions.json)와 31개를 모두 켠 앱 뼈대 검사.
 void main() {
   Future<void> typePin(WidgetTester tester, String pin) async {
     for (final d in pin.split('')) {
@@ -157,7 +158,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('29개를 모두 켜도 모든 탭이 넘침 없이 그려진다', (tester) async {
+  testWidgets('31개를 모두 켜도 모든 탭이 넘침 없이 그려진다', (tester) async {
     await pumpPhone(tester, const every.TactileAppShell());
     await tester.pump(const Duration(seconds: 1));
     await frames(tester, 60);
@@ -167,7 +168,8 @@ void main() {
     await tester.tap(find.text('건너뛰기').hitTestable());
     await frames(tester, 90);
     for (final tab in ['피드', '실행', '나', '홈']) {
-      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+      // 모두 켜면 탭바가 끈적한 선택 탭이다.
+      await tester.tap(find.descendant(of: find.byType(GooeySegmentedControl), matching: find.text(tab)));
       await frames(tester, 40);
       await tester.drag(find.byType(CustomScrollView).hitTestable().first, const Offset(0, -500));
       await frames(tester, 60);
