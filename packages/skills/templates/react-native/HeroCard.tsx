@@ -33,6 +33,8 @@ export type HeroCardProps = {
   onLongPress?: () => void;
   /** 스크린리더용 추가 동작 (예: 삭제) */
   accessibilityActions?: { name: string; label: string; onPress: () => void }[];
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.97, scaleX 1/0.97. 감속 설정에서는 끈다. */
+  squash?: boolean;
 };
 
 // Material 3 emphasized decelerate — 출발은 빠르고 도착은 부드럽게
@@ -52,6 +54,7 @@ export function HeroCard({
   swipeToClose = true,
   onLongPress,
   accessibilityActions,
+  squash = false,
 }: HeroCardProps) {
   const reduce = useReducedMotion();
   const screen = useWindowDimensions();
@@ -145,7 +148,7 @@ export function HeroCard({
             : undefined
         }
         style={({ pressed }) => [
-          { borderRadius: radius, backgroundColor, overflow: "hidden", opacity: rect ? 0 : 1, transform: [{ scale: pressed && !reduce ? 0.97 : 1 }] },
+          { borderRadius: radius, backgroundColor, overflow: "hidden", opacity: rect ? 0 : 1, transform: pressed && !reduce ? (squash ? [{ scaleY: 0.97 }, { scaleX: 1 / 0.97 }] : [{ scale: 0.97 }]) : [{ scale: 1 }] },
           style,
         ]}
       >

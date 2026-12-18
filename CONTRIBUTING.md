@@ -24,7 +24,7 @@ npm --prefix apps/web run dev       # http://localhost:3000
 |---|---|
 | `registry.json` | 모션·키트 목록. **모든 것의 출발점** (CLI · 웹 · 검사가 모두 여기서 읽음) |
 | `packages/skills/templates/flutter/` | Flutter 템플릿 원본 |
-| `packages/skills/MOBILE_ANTI_SLOP.md` | 규칙 R1–R5 (모든 모션이 따라야 함) |
+| `packages/skills/MOBILE_ANTI_SLOP.md` | 규칙 R1–R6 (모든 모션이 따라야 함) |
 | `packages/cli/` | `npx tactile-ui` CLI |
 | `packages/flutter-harness/` | 템플릿을 CLI로 설치해 `flutter analyze` · 위젯 테스트를 돌리는 검사 프로젝트 |
 | `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native 템플릿 원본과 RN용 규칙·커맨드 |
@@ -57,7 +57,7 @@ npm --prefix apps/web run dev       # http://localhost:3000
 - `category`: `scroll` · `gesture` · `sheet` · `navigation` · `data` · `delight`
 - `status`: `planned`(아이디어만, 파일 없어도 됨) → `beta` → `stable`
 - `hapticPattern.type`: `lightImpact` · `mediumImpact` · `heavyImpact` · `selectionClick`
-- `rules`: `MOBILE_ANTI_SLOP.md`의 R1–R5, `/tactile-audit`의 T·D·A 항목
+- `rules`: `MOBILE_ANTI_SLOP.md`의 R1–R6, `/tactile-audit`의 T·D·A 항목
 
 ### 2. Flutter 템플릿 — `packages/skills/templates/flutter/<snake_case>.dart`
 

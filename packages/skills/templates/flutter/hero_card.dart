@@ -20,12 +20,15 @@ class TactilePageRoute<T> extends MaterialPageRoute<T> {
 }
 
 /// 눌림 깊이감(0.97) + 가벼운 햅틱.
+/// [squash]가 true면 Bouncy 페르소나의 부피 보존 눌림: 세로로 눌린 만큼 가로로 퍼진다
+/// (scaleY = pressedScale, scaleX = 1 / pressedScale). 감속 설정에서는 눌림 변형을 끈다.
 class TactilePressable extends StatefulWidget {
-  const TactilePressable({super.key, required this.child, this.onTap, this.pressedScale = 0.97});
+  const TactilePressable({super.key, required this.child, this.onTap, this.pressedScale = 0.97, this.squash = false});
 
   final Widget child;
   final VoidCallback? onTap;
   final double pressedScale;
+  final bool squash;
 
   @override
   State<TactilePressable> createState() => _TactilePressableState();
@@ -36,6 +39,33 @@ class _TactilePressableState extends State<TactilePressable> {
 
   void _set(bool v) {
     if (_down != v) setState(() => _down = v);
+  }
+
+  Widget _pressed(BuildContext context) {
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    final down = _down && !reduce;
+    if (!widget.squash) {
+      return AnimatedScale(
+        scale: down ? widget.pressedScale : 1,
+        duration: Duration(milliseconds: down ? 90 : 220),
+        curve: down ? Curves.easeOut : Curves.easeOutBack,
+        child: widget.child,
+      );
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: down ? 1 : 0),
+      duration: Duration(milliseconds: down ? 90 : 220),
+      curve: down ? Curves.easeOut : Curves.easeOutBack,
+      builder: (context, t, child) {
+        final sy = 1 + (widget.pressedScale - 1) * t;
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.diagonal3Values(1 / sy, sy, 1),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
   }
 
   @override
@@ -52,12 +82,7 @@ class _TactilePressableState extends State<TactilePressable> {
               widget.onTap!();
             }
           : null,
-      child: AnimatedScale(
-        scale: _down ? widget.pressedScale : 1,
-        duration: Duration(milliseconds: _down ? 90 : 220),
-        curve: _down ? Curves.easeOut : Curves.easeOutBack,
-        child: widget.child,
-      ),
+      child: _pressed(context),
     );
   }
 }
@@ -73,6 +98,7 @@ class HeroCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.radius = 20,
+    this.squash = false,
   });
 
   final Object tag;
@@ -81,10 +107,14 @@ class HeroCard extends StatelessWidget {
   final Color? color;
   final double radius;
 
+  /// Bouncy 페르소나의 부피 보존 눌림 (TactilePressable.squash).
+  final bool squash;
+
   @override
   Widget build(BuildContext context) {
     return TactilePressable(
       onTap: onTap,
+      squash: squash,
       child: HeroSurface(tag: tag, color: color, radius: radius, child: child),
     );
   }

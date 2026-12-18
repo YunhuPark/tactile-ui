@@ -22,7 +22,7 @@ execFileSync(process.execPath, [cli, "add", ...ids, "--dir", "tactile", "--cwd",
 
 // /tactile-scaffold 가 만드는 App Shell 도 같은 템플릿 옆에 생성해 타입 검사·렌더 검사한다(Flutter 하네스와 같은 스펙).
 execFileSync(process.execPath, [cli, "scaffold", "--spec", join(here, "../flutter-harness/test/specs/all_kinds.json"), "-o", "tactile/AppShell.tsx", "--no-templates", "--cwd", here], { stdio: "inherit" });
-// 골라 넣는 기법을 켠 앱 뼈대 (앞선 20개 · 나머지 9개 · 29개 모두)
+// 골라 넣는 기법을 켠 앱 뼈대 (앞선 22개 · 나머지 9개 · 31개 모두)
 for (const [spec, out] of [["all_motions", "AppShellMotions"], ["more_motions", "AppShellMore"], ["every_motion", "AppShellEvery"]]) {
   execFileSync(process.execPath, [cli, "scaffold", "--spec", join(here, `../flutter-harness/test/specs/${spec}.json`), "-o", `tactile/${out}.tsx`, "--no-templates", "--cwd", here], { stdio: "inherit" });
 }

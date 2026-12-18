@@ -24,6 +24,7 @@ argument-hint: "[파일 경로]"
 | R4a | 선형 이징 | `Curves.linear` (연속 루프 제외) | -10 |
 | R4b | 플랫폼 물리 무시 | 모든 플랫폼에 `BouncingScrollPhysics()` 고정 또는 `NeverScrollable` 남용 | -5 |
 | R5 | 데드엔드 로딩 | `CircularProgressIndicator` 단독 `Center`, 빈 `Container()` 로딩 | -15 |
+| R6 | 조용한 상태 변화 | 선택·토글·완료 상태가 색/아이콘 하나만 바뀌고 모션·햅틱·텍스트 중 두 가지 신호가 없음 | -10 |
 | T1 | 하드 라우트 | 카드→상세 `Navigator.push(MaterialPageRoute` 에 `Hero` 없음 | -10 |
 | T2 | 고정 헤더 | 메인 스크롤 화면에 `AppBar` + `ListView` (Sliver 없음) | -5 |
 | T3 | 확인 다이얼로그 결제 | `showDialog` 로 송금/결제 확정 | -10 |

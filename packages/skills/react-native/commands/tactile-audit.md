@@ -24,6 +24,7 @@ argument-hint: "[파일 경로]"
 | R4a | 선형 이징 | `Easing.linear` (연속 루프 제외) | -10 |
 | R4b | 플랫폼 물리 무시 | `bounces={false}` 고정, `overScrollMode="never"` 남용 (당김을 직접 처리하는 `RubberBandScrollView` 안은 제외) | -5 |
 | R5 | 데드엔드 로딩 | `<ActivityIndicator` 단독 화면, 로딩 중 `return null` | -15 |
+| R6 | 조용한 상태 변화 | 선택·토글·완료 상태가 색/아이콘 하나만 바뀌고 모션·햅틱·텍스트 중 두 가지 신호가 없음 | -10 |
 | T3 | 확인창 결제 | `Alert.alert` 로 송금/결제 확정 | -10 |
 | T4 | 기본 스위치 | 브랜드 화면의 RN 기본 `<Switch` | -5 |
 | D1 | 구식 터치 | 새 코드의 `TouchableOpacity`/`TouchableHighlight`, `Vibration.vibrate` | -5 (각) |

@@ -79,7 +79,9 @@ argument-hint: "[도메인 또는 기획서 파일]"
 | `snap-carousel` | 옆으로 넘기는 사진 | feed (없으면 dashboard) |
 | `filter-chips` | 여러 개를 함께 켜는 필터 버튼 | feed (없으면 dashboard) |
 | `wheel-picker` | 돌려서 고르는 날짜·시간 | action (없으면 dashboard 시트) |
+| `fan-card-stack` | 부채꼴로 펼쳐서 고르는 카드 (선택 칩 자리를 대신함, 항목 2개 이상) | action (없으면 dashboard 시트) |
 | `double-tap-like` | 사진을 두 번 눌러 좋아요 | feed (없으면 dashboard) |
+| `gooey-segmented` | 탭바를 젤리처럼 늘어나는 선택 탭으로 바꿈(아이콘 대신 탭 이름) | 앱 전체 (탭바) |
 | `coach-mark` | 탭마다 짚어 주는 첫 안내 말풍선 | 앱 전체 |
 | `onboarding-intro` | 첫 실행 소개 화면 | 앱 전체 |
 | `skeleton-shimmer` | 불러오는 동안 빛이 흐르는 자리 | dashboard · feed |

@@ -40,6 +40,8 @@ import { ReorderList, moveItem } from "@/components/motions/reorder-list";
 import { ShakeField, type ShakeFieldHandle } from "@/components/motions/shake-field";
 import { SnapCarousel } from "@/components/motions/snap-carousel";
 import { UndoSnackbar, useUndo } from "@/components/motions/undo-snackbar";
+import { GooeySegmented } from "@/components/motions/gooey-segmented";
+import { FanCardStack } from "@/components/motions/fan-card-stack";
 import { DeliveryKit, SocialKit } from "@/components/kits-social-delivery";
 import { HealthKit, MarketKit } from "@/components/kits-market-health";
 import { AiKit, MediaKit } from "@/components/kits-media-ai";
@@ -1924,6 +1926,93 @@ function IntroDemo() {
   );
 }
 
+/* ───────────── Gooey Segmented ───────────── */
+
+const GOOEY_PERIODS = ["오늘", "이번 주", "이번 달"];
+const GOOEY_STEPS = [
+  { value: "8,240보", line: "어제보다 1,120보 더 걸었어요" },
+  { value: "52,310보", line: "하루 평균 7,473보예요" },
+  { value: "214,900보", line: "하루 평균 7,163보예요" },
+];
+
+function GooeyDemo() {
+  const [tab, setTab] = useState(0);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="flex-1 px-5 pt-3" style={{ background: BG }}>
+        <h1 className="pb-5 text-[28px] font-bold tracking-tight">걸음 수</h1>
+        <XRay label="GooeySegmentedControl">
+          <GooeySegmented labels={GOOEY_PERIODS} selected={tab} onChange={setTab} />
+        </XRay>
+        <div className="mt-4 rounded-[24px] bg-white p-6" aria-live="polite">
+          <div className="text-[14px] text-black/50">{GOOEY_PERIODS[tab]} 걸음</div>
+          <div className="mt-1 text-[34px] font-extrabold tracking-[-0.02em]">{GOOEY_STEPS[tab].value}</div>
+          <div className="mt-1 text-[15px] text-black/50">{GOOEY_STEPS[tab].line}</div>
+        </div>
+        <p className="px-1 pt-4 text-[14px] leading-relaxed text-black/45">
+          맨 오른쪽 탭을 눌러 보세요. 선택 표시가 젤리처럼 늘어나고, 가운데가 가늘어졌다가 끊어지듯 안착해요.
+        </p>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
+/* ───────────── Fan Card Stack ───────────── */
+
+const FAN_CARDS = [
+  { id: "blue", label: "파랑 카드", sub: "생활비 · 1234", colors: ["#3182F6", "#1B64DA"] },
+  { id: "mint", label: "민트 카드", sub: "교통 · 5678", colors: ["#00A661", "#00784A"] },
+  { id: "coral", label: "코랄 카드", sub: "쇼핑 · 9012", colors: ["#F04452", "#C81E3A"] },
+  { id: "violet", label: "보라 카드", sub: "여행 · 3456", colors: ["#7C3AED", "#5B21B6"] },
+  { id: "amber", label: "노랑 카드", sub: "저축 · 7890", colors: ["#FF9500", "#E67700"] },
+];
+
+function FanDemo() {
+  const [picked, setPicked] = useState(2);
+  return (
+    <ScreenRoot>
+      <div style={{ background: BG }}>
+        <StatusBar />
+      </div>
+      <div className="flex-1 px-5 pt-3" style={{ background: BG }}>
+        <h1 className="pb-1 text-[28px] font-bold tracking-tight">결제 카드</h1>
+        <p className="pb-2 text-[15px] text-black/50" aria-live="polite">
+          {FAN_CARDS[picked].label}로 결제해요
+        </p>
+        <div className="flex justify-center">
+          <XRay label="FanCardStack">
+            <FanCardStack
+              items={FAN_CARDS}
+              selected={picked}
+              onSelect={setPicked}
+              renderCard={(card) => (
+                <div
+                  className="flex h-full flex-col justify-between rounded-[24px] p-5 text-white shadow-[0_16px_32px_-12px_rgba(15,23,42,.45)]"
+                  style={{ background: `linear-gradient(150deg, ${card.colors[0]}, ${card.colors[1]})` }}
+                >
+                  <div className="text-[15px] font-bold">{card.label}</div>
+                  <div>
+                    <div className="text-[13px] text-white/70">{card.sub}</div>
+                    <div className="mt-1 text-[17px] font-bold tracking-[0.14em]">•••• {card.sub.slice(-4)}</div>
+                  </div>
+                </div>
+              )}
+            />
+          </XRay>
+        </div>
+        <p className="px-1 pt-3 text-[14px] leading-relaxed text-black/45">
+          카드 더미를 눌러 부채꼴로 펼친 뒤 다른 카드를 골라 보세요. 바깥을 누르면 선택 없이 접혀요.
+        </p>
+      </div>
+      <HomeIndicator />
+    </ScreenRoot>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "secure-onboarding": AuthKit,
@@ -1967,4 +2056,6 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "double-tap-like": LikeDemo,
   "coach-mark": CoachDemo,
   "onboarding-intro": IntroDemo,
+  "gooey-segmented": GooeyDemo,
+  "fan-card-stack": FanDemo,
 };

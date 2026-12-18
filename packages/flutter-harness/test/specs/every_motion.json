@@ -84,6 +84,8 @@
     "pinch-zoom",
     "sticky-tab-sync",
     "stacked-card-modal",
-    "tactile-keypad"
+    "tactile-keypad",
+    "gooey-segmented",
+    "fan-card-stack"
   ]
 }

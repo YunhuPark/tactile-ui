@@ -46,6 +46,17 @@ test("사용하지 않는 템플릿은 import 하지 않는다 (unused_import �
   assert.match(full, /import 'snapping_sheet.dart';/);
 });
 
+test("Bouncy 페르소나는 부피 보존 눌림(squash), Crisp는 균일 눌림", () => {
+  const bouncy = generateAppShell(normalizeSpec({ persona: "bouncy", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.match(bouncy, /squash: true/);
+  const crisp = generateAppShell(normalizeSpec({ persona: "crisp", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.doesNotMatch(crisp, /squash: true/);
+  const rnBouncy = generateRNAppShell(normalizeSpec({ persona: "bouncy", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.match(rnBouncy, /scaleY: 0\.97.*scaleX: 1 \/ 0\.97/);
+  const rnCrisp = generateRNAppShell(normalizeSpec({ persona: "crisp", tabs: [{ kind: "dashboard" }, { kind: "feed" }] }));
+  assert.doesNotMatch(rnCrisp, /scaleY/);
+});
+
 test("페르소나 스프링과 브랜드 컬러가 코드에 반영된다", () => {
   const code = generateAppShell(normalizeSpec({ persona: "bouncy", brandColor: "#12ab34", tabs: [{}, {}] }));
   assert.match(code, /stiffness: 400, damping: 18/);
@@ -200,4 +211,57 @@ test("소개 → 잠금 → 안내 차례로 열린다", () => {
   assert.match(generateRNAppShell(s), /visible=\{guide && !intro && !locked\}/);
   const dart = generateAppShell(s);
   assert.ok(dart.indexOf("if (_locked)") < dart.indexOf("if (_intro)"), "소개가 잠금 위에 그려진다");
+});
+
+test("끈적한 선택 탭은 탭바를 바꾸고, 안내 말풍선은 칸마다 짚는다", () => {
+  const tabs = [
+    { label: "홈", kind: "dashboard" },
+    { label: "피드", kind: "feed" },
+    { label: "나", kind: "profile" },
+  ];
+  const s = normalizeSpec({ tabs, motions: ["gooey-segmented", "coach-mark"] });
+  assert.deepEqual(motionTabs(s, "gooey-segmented"), [0, 1, 2]);
+  const dart = generateAppShell(s);
+  assert.match(dart, /import 'gooey_segmented\.dart';/);
+  assert.match(dart, /GooeySegmentedControl\(\n\s+labels: const \['홈', '피드', '나'\],\n\s+selected: _tab,/);
+  assert.match(dart, /segmentKeys: _nav,/);
+  assert.doesNotMatch(dart, /NavigationBar\(/);
+  for (let i = 0; i < 3; i++) assert.equal(dart.split(`target: _nav[${i}]`).length, 2); // 칸마다 한 번씩 짚는다
+  const rn = generateRNAppShell(s);
+  assert.match(rn, /import \{ GooeySegmentedControl \} from "\.\/GooeySegmented";/);
+  assert.match(rn, /<GooeySegmentedControl labels=\{TABS\.map\(\(t\) => t\.label\)\} selected=\{tab\} onChange=\{setTab\} color=\{BRAND\} spring=\{SPRING\} segmentRefs=\{nav\} \/>/);
+  assert.doesNotMatch(rn, /styles\.tabItem\}/);
+  for (let i = 0; i < 3; i++) assert.equal(rn.split(`target: nav[${i}]`).length, 2);
+  // 고르지 않으면 기존 아이콘 탭바 그대로다.
+  const plain = normalizeSpec({ tabs });
+  assert.match(generateAppShell(plain), /NavigationBar\(/);
+  assert.doesNotMatch(generateRNAppShell(plain), /GooeySegmentedControl/);
+});
+
+test("부채꼴 카드는 실행 화면 선택 칩을 대신하고, 실행 탭이 없으면 홈 시트에 놓인다", () => {
+  const tabs = [
+    { label: "홈", kind: "dashboard", items: ["가", "나", "다"] },
+    { label: "실행", kind: "action", items: ["옵션 A", "옵션 B", "옵션 C"] },
+  ];
+  const s = normalizeSpec({ tabs, motions: ["fan-card-stack"] });
+  assert.deepEqual(motionTabs(s, "fan-card-stack"), [1]);
+  const dart = generateAppShell(s);
+  assert.match(dart, /import 'fan_card_stack\.dart';/);
+  assert.match(dart, /FanCardStack<_Item>\(/);
+  assert.doesNotMatch(dart, /ChoiceChip\(/);
+  const rn = generateRNAppShell(s);
+  assert.match(rn, /import \{ FanCardStack \} from "\.\/FanCardStack";/);
+  assert.match(rn, /<FanCardStack/);
+  assert.doesNotMatch(rn, /accessibilityRole="radio"/);
+  // 실행 탭이 없으면 홈 시트에서 고른다.
+  const home = normalizeSpec({ tabs: [tabs[0], { label: "피드", kind: "feed" }], motions: ["fan-card-stack"] });
+  assert.deepEqual(motionTabs(home, "fan-card-stack"), [0]);
+  assert.match(generateAppShell(home), /FanCardStack<_Item>\(/);
+  assert.match(generateRNAppShell(home), /<FanCardStack/);
+  // 항목이 한 개뿐이면 펼칠 수 없어 넣지 않는다.
+  const one = normalizeSpec({ tabs: [{ label: "실행", kind: "action", items: ["하나"] }, { label: "나", kind: "profile" }], motions: ["fan-card-stack"] });
+  assert.deepEqual(motionTabs(one, "fan-card-stack"), []);
+  assert.doesNotMatch(generateAppShell(one), /FanCardStack/);
+  // 고르지 않으면 기존 선택 칩 그대로다.
+  assert.match(generateAppShell(normalizeSpec({ tabs })), /ChoiceChip\(/);
 });

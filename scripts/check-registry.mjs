@@ -15,7 +15,7 @@ const CATEGORIES = ["scroll", "gesture", "sheet", "navigation", "data", "delight
 const STATUS = ["stable", "beta", "planned"];
 const HAPTICS = ["lightImpact", "mediumImpact", "heavyImpact", "selectionClick"];
 // MOBILE_ANTI_SLOP 규칙(R) + /tactile-audit 체크리스트(T 템플릿 · D 데드엔드 · A 접근성)
-const RULES = ["R1", "R2", "R3", "R4", "R5", "T1", "T2", "T3", "D1", "D2", "A1"];
+const RULES = ["R1", "R2", "R3", "R4", "R5", "R6", "T1", "T2", "T3", "D1", "D2", "A1"];
 const ALLOWED_IMPORT = /^(dart:|package:flutter\/|package:material_ui\/|\.{0,2}\/?[a-z0-9_]+\.dart$)/;
 
 const errors = [];

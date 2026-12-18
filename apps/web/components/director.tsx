@@ -444,16 +444,17 @@ ${specJson}
             <div aria-live="polite" className="rounded-xl bg-black/[.03] p-3 text-[14px] leading-relaxed">
               <div className="flex items-center gap-2 font-semibold">
                 <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: spec.brandColor }} />
-                {result.source !== "local" ? "AI가 글을 읽고 만들었어요" : result.domain ? `${result.domain} 앱으로 만들었어요` : "기본 화면으로 만들었어요"}
+                {result.source === "local" && <span className="rounded-md bg-black/[.08] px-1.5 py-0.5 text-[12px] font-bold text-black/60">예시</span>}
+                {result.source !== "local" ? "AI가 글을 읽고 만들었어요" : result.domain ? `${result.domain} 예시로 채웠어요` : "기본 예시로 채웠어요"}
                 <span className="font-normal text-black/50">· {PERSONA_KO[spec.persona].short}</span>
               </div>
-              {result.source === "local" && !result.domain && !result.stitch && (
+              {result.source === "local" && !result.stitch && (
                 <p className="mt-1 text-[13px] text-black/60">
-                  어떤 분야인지 알아듣지 못했어요. 무엇을 하는 앱인지 한 줄 더 적거나{" "}
+                  {result.domain ? "글 속 낱말로 분야만 골랐어요. 내 글 그대로 만들려면 " : "어떤 분야인지 알아듣지 못했어요. 내 글 그대로 만들려면 "}
                   <button onClick={() => setAiOpen(true)} className="font-semibold text-[var(--brand)] underline underline-offset-2">
                     AI 엔진
                   </button>
-                  을 켜 보세요.
+                  을 켜세요.
                 </p>
               )}
             </div>
