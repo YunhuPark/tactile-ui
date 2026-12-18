@@ -79,6 +79,8 @@ const COVERED_BY: Record<string, string[]> = { 쇼핑: ["메뉴"], 자산: ["메
 
 // 이름 끝 낱말로 쓰면 어색한 꾸밈말(…는, …한, …을 등)
 const MODIFIER = /(는|은|한|할|던|을|를|의|와|과|에|로|이|가|고|며|끼리|에서)$/;
+/** 끝 글자가 조사처럼 보여도 그 자체가 낱말인 것 (타로·고양이·요가…) */
+const NOUN = /^(타로|미로|도로|경로|고양이|아이|어린이|오이|요가|휴가|여가|화가|사진가|레고|광고|창고|최고|결과|효과|사과|학과|성과|외과|치과|안과)$/;
 const NAME_MAX = 10;
 
 /** 낱말 열의 뒤쪽에서 꾸밈말이 나오기 전까지(최대 NAME_MAX자) → 이름. "가족끼리 쓰는 공동 가계부" → "공동 가계부" */
@@ -87,7 +89,7 @@ function tailNoun(phrase: string): string | undefined {
   const picked: string[] = [];
   for (let i = words.length - 1; i >= 0; i--) {
     const w = words[i];
-    if (MODIFIER.test(w) || [...picked, w].join(" ").length > NAME_MAX) break;
+    if ((MODIFIER.test(w) && !NOUN.test(w)) || [...picked, w].join(" ").length > NAME_MAX) break;
     picked.unshift(w);
   }
   return picked.join(" ").replace("할_일", "할 일") || undefined;
