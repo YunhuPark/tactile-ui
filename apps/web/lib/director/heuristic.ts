@@ -1,6 +1,7 @@
 // API 키 없이 동작하는 로컬 규칙 진단. 키워드 점수로 페르소나를 고르고 도메인별 기본 탭을 만든다.
 import { normalizeSpec, PERSONA_PHYSICS, type AppSpec, type IconName, type Persona, type ScreenKind } from "@/lib/generated/scaffold";
 import type { StitchSummary } from "./stitch";
+import { findDomain } from "./domains";
 
 const KEYWORDS: Record<Persona, string[]> = {
   crisp: ["금융", "송금", "결제", "은행", "자산", "투자", "주식", "가계부", "정산", "보험", "대출", "카드", "포인트", "생산성", "업무", "할 일", "일정", "협업", "보안", "예약", "finance", "bank", "pay", "wallet", "invest", "productivity", "todo", "crm", "saas"],
@@ -115,7 +116,8 @@ function phrasesFromSentences(text: string, appName: string): string[] {
     .filter((x) => x.length >= 3 && x.length <= 16 && !/브랜드|컬러|색|^#/.test(x) && !x.includes(appName) && !/(앱|서비스)$/.test(x) && !/[을를]\s.*(고|요|다|며)$/.test(x)); // "음악을 듣고" 같은 서술은 목록 제목이 못 된다
 }
 
-export type Diagnosis = { spec: AppSpec; scores: Record<Persona, number>; matched: string[] };
+/** domain: 알아챈 분야 이름. 없으면 어느 앱에나 맞는 기본 화면이다. */
+export type Diagnosis = { spec: AppSpec; scores: Record<Persona, number>; matched: string[]; domain?: string };
 
 export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis {
   const corpus = [text, stitch?.title, stitch?.headings.join(" "), stitch?.navItems.join(" "), stitch?.buttons.join(" ")]
@@ -134,12 +136,16 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
       }
     }
   }
-  const persona = (Object.keys(scores) as Persona[]).reduce((a, b) => (scores[b] > scores[a] ? b : a), "crisp");
+  // 분야를 알아채면 그 분야의 화면·말투·색·움직임을 쓴다(캡처에서 읽은 탭이 있으면 그쪽이 먼저).
+  const domain = stitch && stitch.navItems.length >= 2 ? undefined : findDomain(corpus);
+  const persona = domain?.persona ?? (Object.keys(scores) as Persona[]).reduce((a, b) => (scores[b] > scores[a] ? b : a), "crisp");
   const matched = hits[persona].slice(0, 4);
   const feel = { crisp: "또렷하고 믿음직한 느낌", bouncy: "통통 튀는 경쾌한 느낌", fluid: "부드럽고 차분한 느낌" }[persona];
-  const personaReason = matched.length
-    ? `'${matched.join("', '")}' 같은 말이 있어서 ${feel}으로 만들었어요.`
-    : `어떤 분야인지 알 수 있는 말이 적어 기본값인 ${feel}으로 만들었어요. 조금 더 자세히 적으면 더 잘 맞아요.`;
+  const personaReason = domain
+    ? `${domain.name} 앱으로 보고 ${feel}으로 만들었어요.`
+    : matched.length
+      ? `'${matched.join("', '")}' 같은 말이 있어서 ${feel}으로 만들었어요.`
+      : `어떤 분야인지 알 수 있는 말이 적어 기본값인 ${feel}으로 만들었어요. 조금 더 자세히 적으면 더 잘 맞아요.`;
 
   // 앱 이름: Stitch 제목 → 글에 직접 밝힌 이름 → 마크다운 첫 제목 → 첫 줄
   const heading = text
@@ -158,7 +164,7 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
 
   // 브랜드 컬러: Stitch primary → 많이 쓰인 색 → 본문의 hex → 페르소나 기본
   const textHex = text.match(/#[0-9a-fA-F]{6}\b/)?.[0];
-  const brandColor = stitch?.primary ?? stitch?.colors[0] ?? textHex ?? PERSONA_PHYSICS[persona].color;
+  const brandColor = stitch?.primary ?? stitch?.colors[0] ?? textHex ?? domain?.color ?? PERSONA_PHYSICS[persona].color;
 
   // 목록 항목 후보: 마크다운 불릿 / Stitch 제목들
   const bullets = [...text.matchAll(/^\s*(?:[-*•]|\d+\.)\s+(.+)$/gm)]
@@ -179,6 +185,9 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
       ctaLabel: stitch.buttons[0],
       items: candidates.length ? candidates : undefined,
     }));
+  } else if (domain) {
+    // 첫 화면 제목은 앱 이름. 글에 적은 목록이 있으면 첫 화면 목록으로 쓴다.
+    tabs = domain.tabs.map((t, i) => (i === 0 ? { ...t, title: appName, ...(candidates.length >= 2 ? { items: candidates } : {}) } : t));
   } else {
     // 글에 나온 기능 순서대로 탭 두 개까지 → 홈 + 기능 탭 + 나
     const found = FEATURES.map((f) => ({ f, at: corpus.search(f.re) }))
@@ -210,13 +219,18 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
   }
 
   // 이름을 못 찾았으면 글에 먼저 나온 도메인 낱말 + 첫 기능으로 짓는다("동네" + "채팅" → "동네 채팅").
-  if (appName === "새 앱") {
+  if (appName === "새 앱" && domain) {
+    appName = domain.name;
+    tabs = (tabs as Record<string, unknown>[]).map((t, i) => (i === 0 ? { ...t, title: appName } : t));
+  } else if (appName === "새 앱") {
     // 목적어("식단을")가 있으면 그 명사, 없으면 글에 먼저 나온 도메인 낱말
-    const object = text.split(/[.!?\n]/)[0].match(/([가-힣]{2,6})(?:을|를)\s/)?.[1];
+    // "꿈을 해석해 주는 앱" → "꿈 해석"
+    const doing = text.split(/[.!?\n]/)[0].match(/([가-힣]{1,6})(?:을|를)\s*([가-힣]{2,4}?)(?:해|하|해서)/);
+    const object = doing ? `${doing[1]} ${doing[2]}` : text.split(/[.!?\n]/)[0].match(/([가-힣]{2,6})(?:을|를)\s/)?.[1];
     const word = object ?? hits[persona].map((k) => ({ k, at: corpus.indexOf(k.toLowerCase()) })).sort((a, b) => a.at - b.at)[0]?.k;
     const feature = (tabs as Record<string, unknown>[]).find((t) => t.kind !== "dashboard" && t.kind !== "profile")?.label as string | undefined;
     // 분야를 짐작할 낱말이 없으면 "내역"·"목록" 같은 탭 이름이 앱 이름이 되지 않게 그대로 둔다.
-    const name = word ? [word, feature && feature !== word ? feature : undefined].filter(Boolean).join(" ") : "";
+    const name = word ? [word, feature && feature !== word && feature !== "목록" ? feature : undefined].filter(Boolean).join(" ") : "";
     if (name) {
       appName = name;
       tabs = (tabs as Record<string, unknown>[]).map((t) => (t.title === "새 앱" ? { ...t, title: name } : t)); // 홈 제목에도 같은 이름
@@ -224,8 +238,9 @@ export function diagnoseLocally(text: string, stitch?: StitchSummary): Diagnosis
   }
 
   return {
-    spec: normalizeSpec({ appName, tagline: "", persona, personaReason, brandColor, tabs }),
+    spec: normalizeSpec({ appName, tagline: "", persona, personaReason, brandColor, tabs, motions: domain?.motions ?? [] }),
     scores,
     matched,
+    domain: domain?.name,
   };
 }

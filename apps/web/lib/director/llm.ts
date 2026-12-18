@@ -1,6 +1,6 @@
 // BYOK: 사용자의 API 키로 브라우저에서 사업자 API 를 직접 호출한다.
 // 키는 localStorage 에만 있고, 이 앱의 서버로는 절대 보내지 않는다(서버 자체가 없다).
-import { ICON_NAMES, SCREEN_KINDS } from "@/lib/generated/scaffold";
+import { ICON_NAMES, SCREEN_KINDS, SHELL_MOTION_IDS } from "@/lib/generated/scaffold";
 import { splitDataUrl } from "@/lib/director/image";
 
 export type Provider = "local" | "gemini" | "openai";
@@ -48,8 +48,11 @@ JSON shape (no extra keys, no markdown):
     "metricLabel": string (<=16, dashboard only), "metricValue": integer, "metricSuffix": string (<=4, e.g. "원", "P", "분"),
     "ctaLabel": string (<=12, the main action verb, e.g. "송금하기"),
     "items": string[] (3–6 realistic list rows for this screen, <=28 chars each)
-  }]
-}`;
+  }],
+  "motions": string[] (2–4 interactions that fit this app, from: ${SHELL_MOTION_IDS.join(", ")})
+}
+
+Make every app feel its own: pick tab names, list rows, numbers, brand color and motions that match its purpose and mood. Never reuse generic rows like "item 1" or "new item".`;
 
 function parseJson(text: string): unknown {
   const t = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
