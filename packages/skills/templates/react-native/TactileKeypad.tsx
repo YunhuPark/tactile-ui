@@ -36,11 +36,13 @@ export type PinInputProps = {
   shuffle?: boolean;
   /** Bouncy 400/18 — 점이 통통 튀어야 입력이 느껴진다. */
   spring?: Spring;
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.9, scaleX 1/0.9. 감속 설정에서는 끈다. */
+  squash?: boolean;
 };
 
 /** PIN 점 줄 + 키패드를 묶은 완성형 컴포넌트. */
 export const PinInput = forwardRef<PinInputHandle, PinInputProps>(function PinInput(
-  { length = 6, onComplete, title = "비밀번호를 입력해 주세요", color = "#3182F6", shuffle = false, spring = { stiffness: 400, damping: 18, mass: 1 } },
+  { length = 6, onComplete, title = "비밀번호를 입력해 주세요", color = "#3182F6", shuffle = false, squash = false, spring = { stiffness: 400, damping: 18, mass: 1 } },
   ref,
 ) {
   const reduce = useReduceMotion();
@@ -98,7 +100,7 @@ export const PinInput = forwardRef<PinInputHandle, PinInputProps>(function PinIn
           <PinDot key={i} filled={i < code.length} color={color} spring={spring} reduce={reduce} />
         ))}
       </Animated.View>
-      <TactileKeypad digits={digits} onDigit={input} onDelete={() => codeRef.current && set(codeRef.current.slice(0, -1))} />
+      <TactileKeypad digits={digits} onDigit={input} onDelete={() => codeRef.current && set(codeRef.current.slice(0, -1))} squash={squash} />
     </View>
   );
 });
@@ -127,10 +129,12 @@ export type TactileKeypadProps = {
   onDigit: (d: number) => void;
   onDelete: () => void;
   keyHeight?: number;
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.9, scaleX 1/0.9. 감속 설정에서는 끈다. */
+  squash?: boolean;
 };
 
 /** 3×4 숫자 키패드 단품. */
-export function TactileKeypad({ digits = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], onDigit, onDelete, keyHeight = 64 }: TactileKeypadProps) {
+export function TactileKeypad({ digits = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], onDigit, onDelete, keyHeight = 64, squash = false }: TactileKeypadProps) {
   const cells: (number | "blank" | "del")[] = [...digits.slice(0, 9), "blank", digits[9], "del"];
   return (
     <View style={styles.grid}>
@@ -144,6 +148,7 @@ export function TactileKeypad({ digits = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], onDigit
             label={c === "del" ? "⌫" : String(c)}
             accessibilityLabel={c === "del" ? "지우기" : String(c)}
             onPress={() => (c === "del" ? onDelete() : onDigit(c))}
+            squash={squash}
           />
         ),
       )}
@@ -151,14 +156,15 @@ export function TactileKeypad({ digits = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0], onDigit
   );
 }
 
-function Key({ label, accessibilityLabel, onPress, height }: { label: string; accessibilityLabel: string; onPress: () => void; height: number }) {
+function Key({ label, accessibilityLabel, onPress, height, squash }: { label: string; accessibilityLabel: string; onPress: () => void; height: number; squash: boolean }) {
+  const reduce = useReduceMotion();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPressIn={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
       onPress={onPress}
-      style={({ pressed }) => [styles.cell, styles.key, { height, transform: [{ scale: pressed ? 0.9 : 1 }], backgroundColor: pressed ? "#F2F4F6" : "transparent" }]}
+      style={({ pressed }) => [styles.cell, styles.key, { height, transform: pressed && !(squash && reduce) ? (squash ? [{ scaleY: 0.9 }, { scaleX: 1 / 0.9 }] : [{ scale: 0.9 }]) : [{ scale: 1 }], backgroundColor: pressed ? "#F2F4F6" : "transparent" }]}
     >
       <Text style={styles.keyText}>{label}</Text>
     </Pressable>

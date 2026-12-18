@@ -176,6 +176,8 @@ export type HapticStepperProps = {
   format?: (v: number) => string;
   color?: string;
   accessibilityLabel?: string;
+  /** Bouncy 페르소나의 부피 보존 눌림: scaleY 0.92, scaleX 1/0.92. 감속 설정에서는 끈다. */
+  squash?: boolean;
   spring?: Spring;
 };
 
@@ -189,6 +191,7 @@ export function HapticStepper({
   format = plain,
   color = "#3182F6",
   accessibilityLabel,
+  squash = false,
   spring = { stiffness: 400, damping: 18, mass: 1 },
 }: HapticStepperProps) {
   const reduce = useReduceMotion();
@@ -217,7 +220,7 @@ export function HapticStepper({
         accessibilityState={{ disabled: atEnd }}
         hitSlop={6}
         onPress={() => go(dir)}
-        style={({ pressed }) => [styles.stepBtn, { opacity: atEnd ? 0.3 : 1, transform: [{ scale: pressed && !atEnd ? 0.92 : 1 }] }]}
+        style={({ pressed }) => [styles.stepBtn, { opacity: atEnd ? 0.3 : 1, transform: pressed && !atEnd && !(squash && reduce) ? (squash ? [{ scaleY: 0.92 }, { scaleX: 1 / 0.92 }] : [{ scale: 0.92 }]) : [{ scale: 1 }] }]}
       >
         <Text style={[styles.stepIcon, { color }]}>{dir === 1 ? "+" : "−"}</Text>
       </Pressable>
