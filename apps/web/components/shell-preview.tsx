@@ -612,12 +612,13 @@ function Profile({ t, on }: ScreenProps) {
   );
 }
 
-const FIRST_RUN: ShellMotion[] = ["onboarding-intro", "tactile-keypad", "coach-mark"];
+export const FIRST_RUN: ShellMotion[] = ["onboarding-intro", "tactile-keypad", "coach-mark"];
 
 /** 앱을 처음 켠 사람이 보는 것: 소개 화면 → 비밀번호 잠금 → 탭마다 안내 말풍선. 실제 앱은 봤는지를 저장해 두고 처음 한 번만 보여 준다. */
-function FirstRun({ spec, on, tabOf }: { spec: AppSpec; on: ScreenProps["on"]; tabOf: (j: number) => Element | null }) {
+function FirstRun({ spec, on, tabOf, only }: { spec: AppSpec; on: ScreenProps["on"]; tabOf: (j: number) => Element | null; only?: ShellMotion | null }) {
   const [motions, setMotions] = useState(spec.motions);
-  const [seen, setSeen] = useState<ShellMotion[]>([]);
+  // only: 처음 화면 중 이것만 보여 준다(null 이면 하나도 안 보여 준다)
+  const [seen, setSeen] = useState<ShellMotion[]>(() => (only === undefined ? [] : FIRST_RUN.filter((m) => m !== only)));
   if (motions !== spec.motions) {
     setMotions(spec.motions);
     // 방금 넣은 기법을 바로 해 볼 수 있게: 처음 보는 화면을 넣었으면 그것부터 다시 열고(뒤 차례는 그대로), 다른 기법을 넣었으면 모두 치운다.
@@ -660,7 +661,8 @@ function FirstRun({ spec, on, tabOf }: { spec: AppSpec; on: ScreenProps["on"]; t
 }
 
 /** tab·onTab 을 주면 바깥에서 보고 있는 탭을 정한다(고른 기법이 있는 화면으로 데려갈 때). */
-export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?: number; onTab?: (i: number) => void }) {
+/** firstRun: 처음 켤 때 화면(소개·잠금·안내) 중 보여 줄 것. 없으면 모두, null 이면 없이 */
+export function ShellPreview({ spec, tab: outer, onTab, firstRun }: { spec: AppSpec; tab?: number; onTab?: (i: number) => void; firstRun?: ShellMotion | null }) {
   const [inner, setInner] = useState(0);
   const i = Math.min(outer ?? inner, spec.tabs.length - 1);
   const t = spec.tabs[i];
@@ -734,7 +736,7 @@ export function ShellPreview({ spec, tab: outer, onTab }: { spec: AppSpec; tab?:
       </div>
       <HomeIndicator />
       {/* 끈적한 선택 탭도 segmentRefs 로 칸마다 짚는다(생성 코드와 같음) */}
-      <FirstRun spec={spec} on={on} tabOf={(j) => (gooey ? segments.current[j] ?? null : nav.current?.children[j] ?? null)} />
+      <FirstRun spec={spec} on={on} only={firstRun} tabOf={(j) => (gooey ? segments.current[j] ?? null : nav.current?.children[j] ?? null)} />
     </ScreenRoot>
   );
 }
