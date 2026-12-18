@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { BREATHE, FAN_CARD, FAN_COUNT, FIELD, FLIP, filterGroups, HEARTS, LIVE, liveDiff, liveFmt, liveNext, liveRows, ringGoal, ringLabel, STREAM, TRACK, WIZARD, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { BREATHE, COMPARE, PAGE, PIN, PLAYER, SCAN, FAN_CARD, FAN_COUNT, FIELD, FLIP, filterGroups, HEARTS, LIVE, liveDiff, liveFmt, liveNext, liveRows, ringGoal, ringLabel, STREAM, TRACK, WIZARD, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
@@ -17,6 +17,11 @@ import { FanCardStack } from "@/components/motions/fan-card-stack";
 import { BreathingCircle } from "@/components/motions/breathing-circle";
 import { FlipCard } from "@/components/motions/flip-card";
 import { FloatingHearts } from "@/components/motions/floating-hearts";
+import { DragPin } from "@/components/motions/drag-pin";
+import { HoldCompare } from "@/components/motions/hold-compare";
+import { MiniPlayer } from "@/components/motions/mini-player";
+import { PageTurn } from "@/components/motions/page-turn";
+import { ScanFrame } from "@/components/motions/scan-frame";
 import { StreamingText } from "@/components/motions/streaming-text";
 import { ValueFlash } from "@/components/motions/value-flash";
 import { LiveTracker } from "@/components/motions/live-tracker";
@@ -294,6 +299,11 @@ function AboveList({ spec, t, brand, on, list, scroller }: Pick<ScreenProps, "sp
       {on("container-transform") && <SearchBar rows={list.all} background={BG} />}
       {on("scrollytelling-bento") && <Story spec={spec} background={BG} icon={(x, size) => <TabIcon name={x.icon} size={size} />} />}
       {on("flip-card") && <Flip t={t} />}
+      {on("mini-player") && (
+        <XRay label="MiniPlayer" className="mb-6">
+          <MiniPlayer title={PLAYER.track(t)} subtitle={PLAYER.sub(t)} color="var(--brand)" />
+        </XRay>
+      )}
       {on("swipe-card-deck") && <Deck t={t} brand={brand} />}
       <Photos t={t} brand={brand} on={on} />
       {on("parallax-card") && <DepthPhoto t={t} brand={brand} scroller={scroller} />}
@@ -445,6 +455,13 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
   const [breathing, setBreathing] = useState(false);
   const [breaths, setBreaths] = useState(0);
   const [cheers, setCheers] = useState(HEARTS.base);
+  const [spot, setSpot] = useState(PIN.start);
+  const [scan, setScan] = useState(0); // 0 기다림 · 1 찾는 중 · 2 찾음
+  useEffect(() => {
+    if (scan !== 1) return;
+    const id = setTimeout(() => setScan(2), SCAN.ms);
+    return () => clearTimeout(id);
+  }, [scan]);
   const rows = liveRows(t);
   const [live, setLive] = useState(() => rows.map((r) => r.value));
   const liveOn = on("value-flash");
@@ -570,6 +587,49 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
                   </div>
                   <FloatingHearts count={cheers} onTap={() => setCheers((n) => n + 1)} label={HEARTS.label} color="var(--brand)" height={90} />
                 </div>
+              </XRay>
+            )}
+            {on("drag-pin") && (
+              <XRay label="DragPin" className="mb-6">
+                <HomeCard title={PIN.title}>
+                  <DragPin spots={PIN.spots} value={spot} onChange={setSpot} color="var(--brand)" />
+                </HomeCard>
+              </XRay>
+            )}
+            {on("scan-frame") && (
+              <XRay label="ScanFrame" className="mb-6">
+                <HomeCard title={SCAN.title}>
+                  <ScanFrame found={scan === 2} hint={scan === 1 ? SCAN.wait : SCAN.hint} foundLabel={SCAN.found(t)} height={220} color="var(--brand)" />
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    disabled={scan === 1}
+                    onClick={() => setScan((n) => (n === 2 ? 0 : 1))}
+                    className="mt-3 h-12 w-full rounded-[14px] text-[15px] font-bold text-white disabled:opacity-50"
+                    style={{ background: "var(--brand)" }}
+                  >
+                    {scan === 2 ? SCAN.again : scan === 1 ? SCAN.wait : SCAN.shoot}
+                  </motion.button>
+                </HomeCard>
+              </XRay>
+            )}
+            {on("hold-compare") && (
+              <XRay label="HoldCompare" className="mb-6">
+                <HomeCard title={COMPARE.title}>
+                  <HoldCompare
+                    label={COMPARE.label(t)}
+                    height={200}
+                    before={<div className="h-full w-full" style={{ background: "linear-gradient(135deg, #8B95A1, #4E5968)" }} />}
+                    after={<div className="h-full w-full" style={{ background: "linear-gradient(135deg, var(--brand), #FF8A65)" }} />}
+                  />
+                </HomeCard>
+              </XRay>
+            )}
+            {on("page-turn") && (
+              <XRay label="PageTurn" className="mb-6">
+                <HomeCard title={PAGE.title}>
+                  <PageTurn pages={PAGE.pages(t)} label={PAGE.label(t)} height={240} />
+                </HomeCard>
               </XRay>
             )}
             <AboveList spec={spec} t={t} brand={brand} on={on} list={list} scroller={scroller} />

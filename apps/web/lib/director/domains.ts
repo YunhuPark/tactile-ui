@@ -20,7 +20,7 @@ const me = (items: string[], label = "나", title = "내 정보"): Tab => ({ lab
 export const DOMAINS: Domain[] = [
   {
     name: "식물", look: "photo", re: /식물|화분|가드닝|텃밭|다육|plant|garden/i, persona: "fluid", color: "#3F9D5B",
-    motions: ["container-transform", "spring-toggle", "double-tap-like"],
+    motions: ["scan-frame", "container-transform", "double-tap-like"],
     tabs: [
       home("오늘 물 줄 화분", 2, "개", "물 주기", "내 식물", ["몬스테라 · 오늘 물 주기", "스투키 · 5일 뒤", "바질 · 햇빛 필요", "새 잎이 났어요"]),
       list("도감", "search", "많이 키우는 식물", ["몬스테라", "고무나무", "다육이", "허브"]),
@@ -30,7 +30,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "자동차", look: "bold", re: /자동차|차계부|주유|정비|세차|주차|전기차|충전소|\bcars?\b|\bparking\b/i, persona: "crisp", color: "#1D4ED8",
-    motions: ["container-transform", "expandable-tile", "scrubbing-chart"],
+    motions: ["scan-frame", "expandable-tile", "scrubbing-chart"],
     tabs: [
       home("이번 달 주유비", 184000, "원", "기록하기", "다가오는 관리", ["엔진오일 교체 · 800km 남음", "자동차 보험 갱신", "타이어 점검", "지난 정비 기록"]),
       list("기록", "list", "최근 기록", ["주유 52,000원", "세차 15,000원", "주차 6,000원", "정비 128,000원"]),
@@ -110,7 +110,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "독서", re: /독서|읽은 책|책 기록|북클럽|서평|reading|book/i, persona: "fluid", color: "#8B5E3C",
-    motions: ["snap-carousel", "context-menu", "reorder-list"],
+    motions: ["page-turn", "snap-carousel", "reorder-list"],
     tabs: [
       home("올해 읽은 책", 14, "권", "읽기 기록", "읽고 있는 책", ["바다의 시간 · 64%", "작은 습관의 힘 · 30%", "밤의 도서관 · 다 읽음", "다음에 읽을 책"]),
       list("서재", "list", "내 서재", ["읽고 있는 책", "다 읽은 책", "읽고 싶은 책", "밑줄 모음"]),
@@ -120,7 +120,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "음악", look: "photo", re: /음악|노래|플레이리스트|팟캐스트|music|podcast|playlist/i, persona: "fluid", color: "#E11D48",
-    motions: ["snap-carousel", "reorder-list", "double-tap-like"],
+    motions: ["mini-player", "reorder-list", "double-tap-like"],
     tabs: [
       list("홈", "home", "오늘의 추천", ["출근길에 듣는 노래", "비 오는 날", "집중할 때", "새로 나온 앨범"], ""),
       list("둘러보기", "explore", "분위기별", ["잔잔한", "신나는", "새벽 감성", "운동할 때"]),
@@ -130,7 +130,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "영상", look: "photo", re: /영상|드라마|영화|동영상|ott|video|movie/i, persona: "fluid", color: "#F43F5E",
-    motions: ["skeleton-shimmer", "snap-carousel", "context-menu"],
+    motions: ["mini-player", "skeleton-shimmer", "snap-carousel"],
     tabs: [
       list("홈", "home", "지금 많이 보는", ["새벽의 추적자", "우리 동네 요리왕", "바다 건너 일주일", "이어 보기"], ""),
       list("찾기", "search", "장르", ["드라마", "예능", "다큐", "애니메이션"]),
@@ -257,7 +257,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "집 구하기", look: "photo", re: /부동산|매물|전세|월세|원룸 구|방 구하|집 구하|자취방|아파트|이사|real estate/i, persona: "crisp", color: "#0F766E",
-    motions: ["filter-chips", "pinch-zoom", "snap-carousel"],
+    motions: ["drag-pin", "filter-chips", "pinch-zoom"],
     tabs: [
       home("관심 매물", 6, "개", "매물 찾기", "새로 나온 매물", ["역 5분 원룸 · 월세", "남향 투룸 · 전세", "신축 오피스텔", "반려동물 가능"]),
       list("지도", "explore", "내 주변", ["가까운 매물", "학교 근처", "공원 근처", "새로 나온 매물"]),
@@ -326,7 +326,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "뷰티", look: "photo", re: /뷰티|화장품|메이크업|스킨케어|피부|향수|\bbeauty\b|\bmakeup\b|skincare/i, persona: "fluid", color: "#D6336C",
-    motions: ["filter-chips", "spring-toggle", "pinch-zoom"],
+    motions: ["hold-compare", "filter-chips", "pinch-zoom"],
     tabs: [
       home("오늘 피부 점수", 82, "점", "기록하기", "내 루틴", ["아침 · 토너 → 크림", "저녁 · 클렌징 → 세럼", "주 2회 · 팩", "선크림 잊지 않기"]),
       list("제품", "shopping", "많이 찾는 제품", ["수분 크림", "선크림", "클렌징 오일", "립밤"]),
@@ -336,7 +336,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "인테리어", look: "photo", re: /인테리어|가구|집 꾸미기|홈스타일링|방 꾸미기|\binterior\b|\bfurniture\b/i, persona: "fluid", color: "#A9733A",
-    motions: ["pinch-zoom", "double-tap-like", "parallax-card"],
+    motions: ["hold-compare", "pinch-zoom", "parallax-card"],
     tabs: [
       home("저장한 집 사진", 128, "장", "사진 올리기", "오늘의 집", ["원룸 수납 아이디어", "따뜻한 거실 조명", "작은 베란다 정원", "책상 꾸미기"]),
       list("둘러보기", "explore", "공간별", ["거실", "침실", "주방", "작업실"]),
@@ -366,7 +366,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "사진", look: "photo", re: /카메라|사진 편집|보정|앨범|사진첩|포토|필름 카메라|\bphotos?\b|\bcamera\b/i, persona: "fluid", color: "#495057",
-    motions: ["pinch-zoom", "context-menu", "snap-carousel"],
+    motions: ["hold-compare", "pinch-zoom", "snap-carousel"],
     tabs: [
       home("이번 달 사진", 342, "장", "사진 찍기", "최근 앨범", ["주말 바다", "가족 저녁", "고양이", "출근길 하늘"]),
       list("앨범", "list", "내 앨범", ["여행", "음식", "사람", "풍경"]),
@@ -376,7 +376,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "지도", re: /지도|길찾기|내비|위치 공유|\bmaps?\b|\bnavigation\b/i, persona: "crisp", color: "#0B7285",
-    motions: ["container-transform", "floating-pill", "expandable-tile"],
+    motions: ["drag-pin", "floating-pill", "expandable-tile"],
     tabs: [
       home("오늘 이동", 12, "km", "길찾기", "자주 가는 곳", ["집", "회사", "헬스장", "단골 카페"]),
       list("주변", "explore", "내 주변", ["주유소", "약국", "편의점", "주차장"]),
@@ -396,7 +396,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "이동", look: "bold", re: /택시|카풀|킥보드|공유 자전거|대리운전|탈것|\btaxi\b|\bride\b/i, persona: "bouncy", color: "#F59F00",
-    motions: ["haptic-slider", "floating-pill", "morphing-action-button"],
+    motions: ["drag-pin", "haptic-slider", "morphing-action-button"],
     tabs: [
       home("이번 달 이동", 14, "번", "호출하기", "자주 가는 곳", ["집 → 회사", "회사 → 헬스장", "역 → 집", "공항"]),
       act("호출", "explore", "호출하기", "어떻게 갈까요?", ["일반", "큰 차", "조용히 가기", "반려동물 동승"]),
@@ -546,7 +546,7 @@ export const DOMAINS: Domain[] = [
   },
   {
     name: "번역", re: /번역|통역|외국어 대화|\btranslat/i, persona: "crisp", color: "#228BE6",
-    motions: ["streaming-text", "container-transform", "context-menu"],
+    motions: ["streaming-text", "scan-frame", "container-transform"],
     tabs: [
       home("이번 주 번역", 48, "번", "번역하기", "최근 번역", ["화장실이 어디예요?", "이거 얼마예요?", "예약했어요", "천천히 말해 주세요"]),
       list("회화", "chat", "상황별 문장", ["공항", "식당", "호텔", "길 묻기"]),

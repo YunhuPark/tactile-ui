@@ -87,13 +87,19 @@ export const SHELL_MOTIONS = {
   "value-flash": ["dashboard"],
   "breathing-circle": ["dashboard"],
   "floating-hearts": ["dashboard"],
+  // 목록 위: 작은 재생 막대. 홈 카드: 지도 핀 · 카메라 찾기 틀 · 누르고 비교 · 책장 넘기기
+  "mini-player": ["dashboard", "feed"],
+  "drag-pin": ["dashboard"],
+  "scan-frame": ["dashboard"],
+  "hold-compare": ["dashboard"],
+  "page-turn": ["dashboard"],
 } as const satisfies Record<string, readonly ScreenKind[]>;
 export type ShellMotion = keyof typeof SHELL_MOTIONS;
 export const SHELL_MOTION_IDS = Object.keys(SHELL_MOTIONS) as ShellMotion[];
 
 const FIRST_KIND_ONLY: readonly ShellMotion[] = [
   "magnetic-fab", "snap-carousel", "filter-chips", "wheel-picker", "double-tap-like",
-  "container-transform", "swipe-card-deck", "parallax-card", "scrollytelling-bento", "fan-card-stack", "flip-card",
+  "container-transform", "swipe-card-deck", "parallax-card", "scrollytelling-bento", "fan-card-stack", "flip-card", "mini-player",
 ];
 
 /** 이 기법이 들어가는 탭 번호들. 비어 있으면 이 앱에는 놓을 화면이 없다. */
@@ -206,6 +212,55 @@ export const BREATHE = { title: "숨 고르기", start: "시작", stop: "멈추�
 
 /** 떠오르는 하트 카드 */
 export const HEARTS = { title: "함께 응원해요", label: "응원하기", base: 1280 };
+
+/** 목록 한 줄의 이름만. "몬스테라 · 오늘 물 주기" → "몬스테라" */
+const head = (t: Pick<TabSpec, "items">, fallback: string) => (t.items[0] ?? "").split(" · ")[0].trim() || fallback;
+
+/** 작은 재생 막대: 목록 첫 줄을 재생 중인 것으로 둔다 */
+export const PLAYER = {
+  track: (t: Pick<TabSpec, "items">) => head(t, "지금 재생 중"),
+  sub: (t: Pick<TabSpec, "sectionLabel">) => t.sectionLabel,
+};
+
+/** 지도 핀: 지도(한 변 520) 위 고를 수 있는 장소. 실제 앱: 지도 SDK 와 주변 장소 */
+export const PIN = {
+  title: "위치 고르기",
+  start: 1,
+  spots: [
+    { x: 140, y: 100, label: "역 1번 출구 앞" },
+    { x: 300, y: 228, label: "공원 정문" },
+    { x: 430, y: 372, label: "도서관 건너편" },
+    { x: 180, y: 380, label: "시장 입구" },
+  ],
+};
+
+/** 카메라 찾기 틀: 찍기를 누르면 찾는 중 → ms 뒤 찾음. 실제 앱: 카메라와 인식 결과 */
+export const SCAN = {
+  title: "사진으로 찾기",
+  hint: "틀 안에 맞춰 주세요",
+  wait: "찾는 중…",
+  found: (t: Pick<TabSpec, "items">) => `${head(t, "찾는 것")} 같아요`,
+  shoot: "찍기",
+  again: "다시 찍기",
+  ms: 1800,
+};
+
+/** 누르고 있으면 원본 */
+export const COMPARE = {
+  title: "바꾸기 전과 비교",
+  label: (t: Pick<TabSpec, "items">) => `${head(t, "적용한")} 모습`,
+};
+
+/** 책장 넘기기: 목록 첫 줄을 읽던 것으로 두고 세 장을 넘긴다 */
+export const PAGE = {
+  title: "이어 읽기",
+  label: (t: Pick<TabSpec, "items">) => head(t, "읽던 글"),
+  pages: (t: Pick<TabSpec, "items">) => [
+    `「${head(t, "읽던 글")}」 첫 장이에요. 오른쪽을 누르거나 왼쪽으로 밀면 다음 장으로 넘어가요.`,
+    "둘째 장이에요. 왼쪽을 누르면 앞 장으로 돌아가요.",
+    "마지막 장이에요. 다음에 열어도 읽던 곳부터 보여 드려요.",
+  ],
+};
 
 export const FAN_COUNT = 5;
 export const FAN_CARD = { width: 150, height: 190 };
@@ -435,7 +490,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     !picked.has("gooey-segmented") ||
     s.tabs.some((t, i) => t.kind === "action" && !on("fan-card-stack", i));
   const imports = [
-    ...(s.tabs.some((_, i) => on("live-tracker", i) || on("value-flash", i)) ? ["import 'dart:async';", ""] : []),
+    ...(s.tabs.some((_, i) => on("live-tracker", i) || on("value-flash", i) || on("scan-frame", i)) ? ["import 'dart:async';", ""] : []),
     opts.materialImport === "flutter"
       ? "import 'package:flutter/material.dart';"
       : "import 'package:material_ui/material_ui.dart';",
@@ -509,6 +564,9 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     const flip = on("flip-card", i)
       ? topBox(`FlipCard(\n  semanticLabel: ${dartStr(FLIP.front(t))},\n  height: 150,\n  spring: kSpring,\n  front: const _FlipFront(title: ${dartStr(FLIP.front(t))}),\n  back: const _FlipBack(label: ${dartStr(t.sectionLabel)}, title: ${dartStr(FLIP.back(t))}),\n)`)
       : "";
+    const player = on("mini-player", i)
+      ? topBox(`MiniPlayer(\n  title: ${dartStr(PLAYER.track(t))},\n  subtitle: ${dartStr(PLAYER.sub(t))},\n  color: kBrand,\n  expandedHeight: 400,\n)`)
+      : "";
     const cards = deck
       ? topBox(
           `Column(\n  children: [\n    SizedBox(\n      height: 260,\n      child: _seenAll\n          ? _DeckEnd(onAgain: () => setState(() => _seenAll = false))\n          : SwipeCardDeck<_Photo>(\n              key: _deck,\n              items: _photos,\n              spring: kSpring,\n              builder: (context, photo) => ClipRRect(borderRadius: BorderRadius.circular(24), child: photo),\n              onSwipe: (photo, direction) {}, // 실제 앱: 어느 쪽으로 넘겼는지 저장한다\n              onEmpty: () => setState(() => _seenAll = true),\n            ),\n    ),\n    const SizedBox(height: 44), // 뒤 카드가 아래로 살짝 보이는 자리\n    Row(\n      mainAxisAlignment: MainAxisAlignment.center,\n      children: [\n        _RoundButton(\n          icon: Icons.close_rounded,\n          color: const Color(0xFFF04452),\n          label: '패스',\n          onTap: () => _deck.currentState?.swipe(SwipeDirection.left),\n        ),\n        const SizedBox(width: 24),\n        _RoundButton(\n          icon: Icons.favorite_rounded,\n          color: const Color(0xFF16C784),\n          label: '좋아요',\n          onTap: () => _deck.currentState?.swipe(SwipeDirection.right),\n        ),\n      ],\n    ),\n  ],\n)`,
@@ -529,7 +587,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     const faded = (sliver: string) =>
       filter ? `FilterFade.sliver(\n            trigger: _picked.join(','),\n            spring: kSpring,\n            sliver: ${indent(sliver, 2).trimStart()},\n          )` : sliver;
     const listSliver = (height: number) =>
-      search + story + flip + cards + carousel + parallax +
+      search + story + flip + player + cards + carousel + parallax +
       `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),\n          sliver: SliverToBoxAdapter(\n            child: Text(${dartStr(t.sectionLabel)}, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),\n          ),\n        ),\n${filterBar}        SliverPadding(\n          padding: const EdgeInsets.symmetric(horizontal: 16),\n          sliver: ${faded(
         on("reorder-list", i)
           ? reorderList(height)
@@ -550,6 +608,10 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     const live = on("value-flash", i);
     const breathe = on("breathing-circle", i);
     const hearts = on("floating-hearts", i);
+    const pin = on("drag-pin", i);
+    const scan = on("scan-frame", i);
+    const compare = on("hold-compare", i);
+    const page = on("page-turn", i);
     const fields = [
       photoField,
       filter
@@ -574,12 +636,19 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
         : "",
       breathe ? `  bool _breathing = false;\n  int _breaths = 0;\n` : "",
       hearts ? `  int _cheers = ${HEARTS.base};\n` : "",
+      pin
+        ? `  // 지도 위 장소. 실제 앱: 지도 SDK 와 주변 장소\n  static const _spots = [\n${PIN.spots.map((p) => `    PinSpot(Offset(${p.x}, ${p.y}), ${dartStr(p.label)}),\n`).join("")}  ];\n  int _spot = ${PIN.start};\n`
+        : "",
+      scan ? `  int _scan = 0; // 0 기다림 · 1 찾는 중 · 2 찾음\n  Timer? _scanning;\n` : "",
     ].join("");
     const methods = [
       filter
         ? `  List<_Item> get _shown => _picked.isEmpty\n      ? ${all}\n      : [\n          for (final item in ${all})\n            if (_picked.any((f) => _filters.values.elementAt(f).contains(item.id))) item,\n        ];\n`
         : "",
-      pill || undo || tracker || live ? `  @override\n  void dispose() {\n${pill ? "    _pill.dispose();\n" : ""}${undo ? "    _undo.dispose();\n" : ""}${tracker ? "    _tracking?.cancel();\n" : ""}${live ? "    _ticking?.cancel();\n" : ""}    super.dispose();\n  }\n` : "",
+      pill || undo || tracker || live || scan ? `  @override\n  void dispose() {\n${pill ? "    _pill.dispose();\n" : ""}${undo ? "    _undo.dispose();\n" : ""}${tracker ? "    _tracking?.cancel();\n" : ""}${live ? "    _ticking?.cancel();\n" : ""}${scan ? "    _scanning?.cancel();\n" : ""}    super.dispose();\n  }\n` : "",
+      scan
+        ? `  /// 찍으면 ${SCAN.ms / 1000}초 동안 찾다가 결과를 보여 준다. 실제 앱: 카메라로 찍고 인식 결과를 기다린다\n  void _shoot() {\n    if (_scan == 1) return;\n    if (_scan == 2) {\n      setState(() => _scan = 0);\n      return;\n    }\n    setState(() => _scan = 1);\n    _scanning = Timer(const Duration(milliseconds: ${SCAN.ms}), () {\n      if (mounted) setState(() => _scan = 2);\n    });\n  }\n`
+        : "",
       live
         ? `  void _tick() {\n    if (!mounted) return;\n    setState(() {\n      _ticks++;\n      _live = [for (var j = 0; j < _live.length; j++) ((_live[j] + _liveSteps[(_ticks + j) % _liveSteps.length]) * 10).round() / 10];\n    });\n  }\n`
         : "",
@@ -669,6 +738,38 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       const whiteCard = (title: string, body: string, cross = "stretch") =>
         `Container(\n  padding: const EdgeInsets.all(20),\n  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n  child: Column(\n    crossAxisAlignment: CrossAxisAlignment.${cross},\n    children: [\n      Text(${dartStr(title)}, style: TextStyle(fontSize: 14, color: Colors.black.withValues(alpha: 0.5))),\n      const SizedBox(height: 10),\n${indent(body, 6)}    ],\n  ),\n)`;
       const homeCards = [
+        pin
+          ? topBox(
+              whiteCard(
+                PIN.title,
+                `DragPin(\n  spots: _spots,\n  value: _spot,\n  color: kBrand,\n  onChanged: (j) => setState(() => _spot = j),\n),\n`,
+              ),
+            )
+          : "",
+        scan
+          ? topBox(
+              whiteCard(
+                SCAN.title,
+                `ScanFrame(\n  found: _scan == 2,\n  hint: _scan == 1 ? ${dartStr(SCAN.wait)} : ${dartStr(SCAN.hint)},\n  foundLabel: ${dartStr(SCAN.found(t))},\n  height: 220,\n  color: kBrand,\n),\nconst SizedBox(height: 12),\nFilledButton(\n  style: FilledButton.styleFrom(backgroundColor: kBrand, minimumSize: const Size.fromHeight(48)),\n  onPressed: _scan == 1 ? null : _shoot,\n  child: Text(_scan == 2 ? ${dartStr(SCAN.again)} : _scan == 1 ? ${dartStr(SCAN.wait)} : ${dartStr(SCAN.shoot)}),\n),\n`,
+              ),
+            )
+          : "",
+        compare
+          ? topBox(
+              whiteCard(
+                COMPARE.title,
+                `HoldCompare(\n  semanticLabel: ${dartStr(COMPARE.label(t))},\n  height: 200,\n  // 사진이 들어갈 자리. 실제 앱: 원본 사진과 바꾼 사진\n  before: const DecoratedBox(\n    decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8B95A1), Color(0xFF4E5968)])),\n  ),\n  after: const DecoratedBox(\n    decoration: BoxDecoration(gradient: LinearGradient(colors: [kBrand, Color(0xFFFF8A65)])),\n  ),\n),\n`,
+              ),
+            )
+          : "",
+        page
+          ? topBox(
+              whiteCard(
+                PAGE.title,
+                `PageTurn(\n  pages: const [\n${PAGE.pages(t).map((x) => `    ${dartStr(x)},\n`).join("")}  ],\n  semanticLabel: ${dartStr(PAGE.label(t))},\n  height: 240,\n),\n`,
+              ),
+            )
+          : "",
         stream
           ? `        if (_asked > 0)\n${topBox(whiteCard(STREAM.title(t), `StreamingText(\n  key: ValueKey(_asked),\n  text: ${dartStr(STREAM.text(t))},\n  style: const TextStyle(fontSize: 15, height: 1.55),\n),\n`))}`
           : "",
@@ -1696,6 +1797,11 @@ const RN_MOTION_IMPORT: Record<ShellMotion, string> = {
   "value-flash": `import { ValueFlash } from "./ValueFlash";`,
   "breathing-circle": `import { BreathingCircle } from "./BreathingCircle";`,
   "floating-hearts": `import { FloatingHearts } from "./FloatingHearts";`,
+  "mini-player": `import { MiniPlayer } from "./MiniPlayer";`,
+  "drag-pin": `import { DragPin } from "./DragPin";`,
+  "scan-frame": `import { ScanFrame } from "./ScanFrame";`,
+  "hold-compare": `import { HoldCompare } from "./HoldCompare";`,
+  "page-turn": `import { PageTurn } from "./PageTurn";`,
   "swipe-action-row": `import { SwipeActionRow } from "./SwipeActionRow";`,
   "context-menu": `import { TactileContextMenu, type TactileContextMenuHandle } from "./ContextMenu";`,
   "rubber-band-refresh": `import { RubberBandScrollView } from "./RubberBandRefresh";`,
@@ -1977,6 +2083,12 @@ ${indent(likable(`Tab${i}_PHOTOS[0]`, "0"), 10)}
         </View>
 `
       : "";
+    const playerCard = on("mini-player", i)
+      ? `        <View style={styles.playerWrap}>
+          <MiniPlayer title={${jsStr(PLAYER.track(t))}} subtitle={${jsStr(PLAYER.sub(t))}} color={BRAND} />
+        </View>
+`
+      : "";
     const storyCard = on("scrollytelling-bento", i) ? `        <StoryCard topInset={topInset} />\n` : "";
     const flipCard = on("flip-card", i)
       ? `        <View style={styles.flip}>
@@ -2033,7 +2145,7 @@ ${indent(card("p").replace("styles.photo,", "styles.photo, styles.deckCard,"), 1
     const listView = `<View style={styles.list}>
 ${body}
           </View>`;
-    return `${searchBar}${storyCard}${flipCard}${cards}${photo}${parallax}        <Text style={styles.section} accessibilityRole="header">
+    return `${searchBar}${storyCard}${flipCard}${playerCard}${cards}${photo}${parallax}        <Text style={styles.section} accessibilityRole="header">
           {${jsStr(t.sectionLabel)}}
         </Text>
 ${filterBar}        {loading ? (
@@ -2091,6 +2203,43 @@ ${indent(counter, 4)}            </View>
 `
         : counter;
       const homeCards =
+        (on("drag-pin", i)
+          ? `        <View style={[styles.card, styles.homeCard]}>
+          <Text style={styles.muted}>{${jsStr(PIN.title)}}</Text>
+          <DragPin spots={PIN_SPOTS} value={spot} onChange={setSpot} color={BRAND} />
+        </View>
+`
+          : "") +
+        (on("scan-frame", i)
+          ? `        <View style={[styles.card, styles.homeCard]}>
+          <Text style={styles.muted}>{${jsStr(SCAN.title)}}</Text>
+          <ScanFrame found={scan === 2} hint={scan === 1 ? ${jsStr(SCAN.wait)} : ${jsStr(SCAN.hint)}} foundLabel={${jsStr(SCAN.found(t))}} height={220} color={BRAND} />
+          <Press label={scan === 2 ? ${jsStr(SCAN.again)} : ${jsStr(SCAN.shoot)}} onPress={() => setScan((n) => (n === 2 ? 0 : 1))} style={[styles.button, { backgroundColor: BRAND, marginTop: 4, opacity: scan === 1 ? 0.5 : 1 }]}>
+            <Text style={styles.buttonText}>{scan === 2 ? ${jsStr(SCAN.again)} : scan === 1 ? ${jsStr(SCAN.wait)} : ${jsStr(SCAN.shoot)}}</Text>
+          </Press>
+        </View>
+`
+          : "") +
+        (on("hold-compare", i)
+          ? `        <View style={[styles.card, styles.homeCard]}>
+          <Text style={styles.muted}>{${jsStr(COMPARE.title)}}</Text>
+          {/* 사진이 들어갈 자리. 실제 앱: 원본 사진과 바꾼 사진 */}
+          <HoldCompare
+            label={${jsStr(COMPARE.label(t))}}
+            height={200}
+            before={<View style={[styles.layer, { backgroundColor: "#6B7684" }]} />}
+            after={<View style={[styles.layer, { backgroundColor: BRAND }]} />}
+          />
+        </View>
+`
+          : "") +
+        (on("page-turn", i)
+          ? `        <View style={[styles.card, styles.homeCard]}>
+          <Text style={styles.muted}>{${jsStr(PAGE.title)}}</Text>
+          <PageTurn pages={${name}_PAGES} label={${jsStr(PAGE.label(t))}} height={240} />
+        </View>
+`
+          : "") +
         (on("streaming-text", i)
           ? `        {asked > 0 ? (
           <View style={[styles.card, styles.homeCard]}>
@@ -2147,8 +2296,10 @@ ${indent(counter, 4)}            </View>
       const liveData = on("value-flash", i)
         ? `/** 실시간 숫자. 실제 앱: 서버가 보내 주는 값 */\nconst ${name}_LIVE = [${liveRows(t).map((r) => jsStr(r.name)).join(", ")}];\nconst ${name}_LIVE_START = [${liveRows(t).map((r) => r.value.toFixed(1)).join(", ")}];\n\n`
         : "";
+      const pageData = on("page-turn", i) ? `/** 읽던 글. 실제 앱: 저장해 둔 본문과 읽던 쪽 */\nconst ${name}_PAGES = [\n${PAGE.pages(t).map((x) => `  ${jsStr(x)},\n`).join("")}];\n\n` : "";
       return (
         liveData +
+        pageData +
         (on("progress-ring", i) ? `/** 목표. 실제 앱: 사용자가 정한 값 */\nconst ${name}_GOAL = ${ringGoal(t.metricValue)};\n\n` : "") +
         data + open +
         `  const [value, setValue] = useState(${t.metricValue});
@@ -2161,7 +2312,14 @@ ${on("haptic-slider", i) ? "  const [amount, setAmount] = useState(3);\n" : ""}$
     const t = setTimeout(() => setStage((n) => n + 1), ${TRACK.everyMs});
     return () => clearTimeout(t);
   }, [stage]);
-` : ""}${on("streaming-text", i) ? "  const [asked, setAsked] = useState(0); // 주요 버튼을 끝낸 횟수. 끝낼 때마다 답을 새로 쓴다\n" : ""}${on("breathing-circle", i) ? "  const [breathing, setBreathing] = useState(false);\n  const [breaths, setBreaths] = useState(0);\n" : ""}${on("floating-hearts", i) ? `  const [cheers, setCheers] = useState(${HEARTS.base});\n` : ""}${on("value-flash", i) ? `  const [live, setLive] = useState(${name}_LIVE_START);
+` : ""}${on("streaming-text", i) ? "  const [asked, setAsked] = useState(0); // 주요 버튼을 끝낸 횟수. 끝낼 때마다 답을 새로 쓴다\n" : ""}${on("breathing-circle", i) ? "  const [breathing, setBreathing] = useState(false);\n  const [breaths, setBreaths] = useState(0);\n" : ""}${on("floating-hearts", i) ? `  const [cheers, setCheers] = useState(${HEARTS.base});\n` : ""}${on("drag-pin", i) ? `  const [spot, setSpot] = useState(${PIN.start});\n` : ""}${on("scan-frame", i) ? `  const [scan, setScan] = useState(0); // 0 기다림 · 1 찾는 중 · 2 찾음
+  // 찍으면 ${SCAN.ms / 1000}초 동안 찾다가 결과를 보여 준다. 실제 앱: 카메라로 찍고 인식 결과를 기다린다
+  useEffect(() => {
+    if (scan !== 1) return;
+    const t = setTimeout(() => setScan(2), ${SCAN.ms});
+    return () => clearTimeout(t);
+  }, [scan]);
+` : ""}${on("value-flash", i) ? `  const [live, setLive] = useState(${name}_LIVE_START);
   useEffect(() => {
     let n = 0;
     const id = setInterval(() => {
@@ -2449,6 +2607,7 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
   const helpers = refreshScroll + itemRow;
   const extraParts = [
     picked.has("value-flash") ? `/** 실시간 숫자가 한 번에 바뀌는 폭 */\nconst LIVE_STEPS = [${LIVE.steps.join(", ")}];\n\n` : "",
+    picked.has("drag-pin") ? `/** 지도(한 변 520) 위 고를 수 있는 장소. 실제 앱: 지도 SDK 와 주변 장소 */\nconst PIN_SPOTS = [\n${PIN.spots.map((p) => `  { x: ${p.x}, y: ${p.y}, label: ${jsStr(p.label)} },\n`).join("")}];\n\n` : "",
     picked.has("live-tracker") ? `/** 진행 단계. 실제 앱: 서버가 알려 주는 단계 이름과 남은 시간 */\nconst TRACK_STEPS = [${TRACK.steps.map(jsStr).join(", ")}];\nconst TRACK_ETA = [${TRACK.eta.map(jsStr).join(", ")}];\n\n` : "",
     picked.has("flip-card")
       ? `/** 뒤집는 카드의 앞면. 실제 앱에서는 카드 뒷무늬 그림으로 바꿔도 된다. */
@@ -2517,11 +2676,13 @@ function FlipBack({ label, title }: { label: string; title: string }) {
     picked.has("spring-toggle") ? `  switchRow: { backgroundColor: "#fff", borderRadius: 16 },\n` : "",
     picked.has("progress-ring") ? `  ringRow: { alignItems: "center", flexDirection: "row", gap: 12 },\n  grow: { flex: 1, gap: 6 },\n  ringPct: { color: "#191F28", fontSize: 15, fontWeight: "700" },\n` : "",
     picked.has("live-tracker") ? `  trackCard: { gap: 10, marginTop: 16 },\n` : "",
-    ["streaming-text", "breathing-circle", "value-flash"].some((m) => picked.has(m as ShellMotion)) ? `  homeCard: { gap: 10, marginTop: 16 },\n` : "",
+    ["streaming-text", "breathing-circle", "value-flash", "drag-pin", "scan-frame", "hold-compare", "page-turn"].some((m) => picked.has(m as ShellMotion)) ? `  homeCard: { gap: 10, marginTop: 16 },\n` : "",
     picked.has("streaming-text") ? `  answer: { color: "#191F28", fontSize: 15, lineHeight: 23 },\n` : "",
     picked.has("breathing-circle") ? `  center: { alignItems: "center", gap: 8 },\n` : "",
     picked.has("value-flash") ? `  liveRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },\n  liveName: { color: "#191F28", flex: 1, fontSize: 16 },\n  liveValue: { fontSize: 16, fontWeight: "700" },\n` : "",
     picked.has("floating-hearts") ? `  heartsCard: { alignItems: "flex-end", flexDirection: "row", marginTop: 16, paddingRight: 12, paddingVertical: 12 },\n  cheers: { color: "#191F28", fontSize: 22, fontWeight: "800" },\n` : "",
+    picked.has("mini-player") ? `  playerWrap: { marginHorizontal: 16, marginTop: 16 },\n` : "",
+    picked.has("hold-compare") ? `  layer: { ...StyleSheet.absoluteFillObject },\n` : "",
     picked.has("floating-hearts") && !picked.has("progress-ring") ? `  grow: { flex: 1, gap: 6 },\n` : "",
     picked.has("flip-card")
       ? `  flip: { height: 150, marginHorizontal: 16, marginTop: 16 },\n  flipFront: { alignItems: "center", backgroundColor: BRAND, borderRadius: 24, flex: 1, gap: 4, justifyContent: "center" },\n  flipStar: { color: "#fff", fontSize: 30 },\n  flipTitle: { color: "#fff", fontSize: 17, fontWeight: "700" },\n  flipHint: { color: "rgba(255,255,255,0.75)", fontSize: 13 },\n  flipBack: { backgroundColor: "#fff", borderRadius: 24, flex: 1, gap: 6, justifyContent: "center", padding: 20 },\n  flipLabel: { color: "#6B7684", fontSize: 13 },\n  flipValue: { color: "#191F28", fontSize: 22, fontWeight: "800", lineHeight: 29 },\n`

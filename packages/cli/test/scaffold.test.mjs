@@ -363,3 +363,38 @@ test("한 글자씩 답·실시간 숫자·숨쉬기 원·떠오르는 하트는
   const plain = generateAppShell(normalizeSpec({ tabs }));
   assert.doesNotMatch(plain, /dart:async|_ticking|StreamingText|BreathingCircle|FloatingHearts|ValueFlash/);
 });
+
+test("작은 재생 막대·지도 핀·카메라 찾기 틀·누르고 비교·책장 넘기기는 홈 카드로 놓인다", () => {
+  const tabs = [
+    { label: "홈", kind: "dashboard", metricLabel: "이번 주", metricValue: 12, ctaLabel: "담기", sectionLabel: "최근 들은 곡", items: ["새벽 산책", "몬스테라", "읽던 소설"] },
+    { label: "나", kind: "profile", items: ["설정"] },
+  ];
+  const motions = ["mini-player", "drag-pin", "scan-frame", "hold-compare", "page-turn"];
+  const s = normalizeSpec({ tabs, motions });
+  for (const m of motions) assert.deepEqual(motionTabs(s, m), [0], m);
+  const dart = generateAppShell(s);
+  for (const f of ["mini_player", "drag_pin", "scan_frame", "hold_compare", "page_turn"]) assert.match(dart, new RegExp(`import '${f}\\.dart';`));
+  assert.match(dart, /import 'dart:async';/);
+  assert.match(dart, /MiniPlayer\(\n\s+title: '새벽 산책',\n\s+subtitle: '최근 들은 곡',/);
+  assert.match(dart, /PinSpot\(Offset\(300, 228\), '공원 정문'\),/);
+  assert.match(dart, /int _spot = 1;/);
+  assert.match(dart, /foundLabel: '새벽 산책 같아요',/);
+  assert.match(dart, /_scanning = Timer\(const Duration\(milliseconds: 1800\)/);
+  assert.match(dart, /_scanning\?\.cancel\(\);/);
+  assert.match(dart, /HoldCompare\(\n\s+semanticLabel: '새벽 산책 모습',/);
+  assert.match(dart, /PageTurn\(\n\s+pages: const \[\n\s+'「새벽 산책」 첫 장이에요/);
+  const rn = generateRNAppShell(s);
+  for (const c of ["MiniPlayer", "DragPin", "ScanFrame", "HoldCompare", "PageTurn"]) assert.match(rn, new RegExp(`import \\{ ${c} \\} from "\\./${c}";`));
+  assert.match(rn, /const PIN_SPOTS = \[\n\s+\{ x: 140, y: 100, label: "역 1번 출구 앞" \},/);
+  assert.match(rn, /const \[spot, setSpot\] = useState\(1\);/);
+  assert.match(rn, /setTimeout\(\(\) => setScan\(2\), 1800\)/);
+  assert.match(rn, /const Tab0_PAGES = \[/);
+  assert.match(rn, /<PageTurn pages=\{Tab0_PAGES\}/);
+  // 고르지 않으면 없다.
+  const plain = generateAppShell(normalizeSpec({ tabs }));
+  assert.doesNotMatch(plain, /dart:async|MiniPlayer|DragPin|ScanFrame|HoldCompare|PageTurn/);  // 홈이 없는 앱(음악·영상)은 작은 재생 막대가 목록 탭마다 위에 놓인다(탭을 옮겨도 재생 막대는 남는다).
+  const feedOnly = normalizeSpec({ tabs: [{ label: "둘러보기", kind: "feed", items: ["새벽 산책"] }, { label: "보관함", kind: "feed", items: ["b"] }], motions: ["mini-player"] });
+  assert.deepEqual(motionTabs(feedOnly, "mini-player"), [0, 1]);
+  assert.match(generateAppShell(feedOnly), /MiniPlayer\(\n\s+title: '새벽 산책',/);
+  assert.match(generateRNAppShell(feedOnly), /<MiniPlayer title=\{"새벽 산책"\}/);
+});

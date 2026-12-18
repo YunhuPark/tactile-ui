@@ -50,6 +50,11 @@ import { StreamingText } from "@/components/motions/streaming-text";
 import { ValueFlash } from "@/components/motions/value-flash";
 import { BreathingCircle } from "@/components/motions/breathing-circle";
 import { FloatingHearts } from "@/components/motions/floating-hearts";
+import { MiniPlayer } from "@/components/motions/mini-player";
+import { DragPin } from "@/components/motions/drag-pin";
+import { ScanFrame } from "@/components/motions/scan-frame";
+import { HoldCompare } from "@/components/motions/hold-compare";
+import { PageTurn } from "@/components/motions/page-turn";
 import { DeliveryKit, SocialKit } from "@/components/kits-social-delivery";
 import { HealthKit, MarketKit } from "@/components/kits-market-health";
 import { AiKit, MediaKit } from "@/components/kits-media-ai";
@@ -2304,6 +2309,106 @@ function HeartsDemo() {
   );
 }
 
+/* ───────────── Mini Player ───────────── */
+
+function PlayerDemo() {
+  return (
+    <DemoPage title="지금 듣는 곡" hint="재생 버튼을 누른 뒤 막대를 눌러 펼쳐 보세요. 다시 누르면 접혀요.">
+      <div className="flex min-h-[420px] flex-col justify-end">
+        <XRay label="MiniPlayer">
+          <MiniPlayer title="새벽 산책" subtitle="잔잔한 밴드" />
+        </XRay>
+      </div>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Drag Map Pin ───────────── */
+
+const PIN_SPOTS = [
+  { x: 140, y: 100, label: "역 1번 출구 앞" },
+  { x: 300, y: 228, label: "공원 정문" },
+  { x: 430, y: 372, label: "도서관 건너편" },
+  { x: 180, y: 380, label: "시장 입구" },
+];
+
+function PinDemo() {
+  const [at, setAt] = useState(1);
+  return (
+    <DemoPage title="어디서 탈까요" hint="지도를 끌었다 놓아 보세요. 핀이 들렸다가 가까운 장소에 맞춰 내려앉아요.">
+      <XRay label="DragPin">
+        <DragPin spots={PIN_SPOTS} value={at} onChange={setAt} height={320} />
+      </XRay>
+      <Tap onClick={() => {}} className="mt-4 h-12 w-full rounded-[14px] text-[15px] font-bold text-white" style={{ background: "var(--brand)" }}>
+        {PIN_SPOTS[at].label}에서 타기
+      </Tap>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Scan Frame ───────────── */
+
+function ScanDemo() {
+  const [state, setState] = useState<"idle" | "scan" | "found">("idle");
+  useEffect(() => {
+    if (state !== "scan") return;
+    const id = setTimeout(() => setState("found"), 1800);
+    return () => clearTimeout(id);
+  }, [state]);
+  return (
+    <DemoPage title="잎 사진으로 찾기" hint="[찍기]를 눌러 보세요. 잠시 찾다가 틀이 조여지며 진동이 와요.">
+      <XRay label="ScanFrame">
+        <ScanFrame found={state === "found"} hint={state === "idle" ? "잎을 틀 안에 맞춰 주세요" : "찾는 중…"} foundLabel="몬스테라 같아요" height={320}>
+          <div className="absolute inset-0 grid place-items-center text-[110px] opacity-80">🌿</div>
+        </ScanFrame>
+      </XRay>
+      <Tap
+        onClick={() => setState(state === "found" ? "idle" : "scan")}
+        className="mt-4 h-12 w-full rounded-[14px] text-[15px] font-bold text-white"
+        style={{ background: "var(--brand)" }}
+      >
+        {state === "found" ? "다시 찍기" : state === "scan" ? "찾는 중…" : "찍기"}
+      </Tap>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Hold to Compare ───────────── */
+
+function CompareDemo() {
+  return (
+    <DemoPage title="보정한 사진" hint="사진을 누르고 있어 보세요. 손을 떼면 다시 바뀐 모습이 보여요.">
+      <XRay label="HoldCompare">
+        <HoldCompare
+          label="보정한 사진"
+          height={340}
+          before={<div className="h-full w-full" style={{ background: "linear-gradient(160deg, #9AA3AD, #5B636C)" }} />}
+          after={<div className="h-full w-full" style={{ background: "linear-gradient(160deg, #FFB86B, #E8577A 55%, #5B3FD9)" }} />}
+        />
+      </XRay>
+    </DemoPage>
+  );
+}
+
+/* ───────────── Page Turn ───────────── */
+
+const BOOK = [
+  "아침마다 같은 길을 걸었다. 다른 것은 날씨와 내 마음뿐이었는데, 그 둘이 모든 것을 바꾸어 놓곤 했다.",
+  "모퉁이 빵집은 늘 같은 시간에 문을 열었다. 나는 그 냄새로 하루가 시작되었다는 것을 알았다.",
+  "어느 날 빵집 앞에 작은 의자가 하나 놓였다. 누가 앉으라고 둔 것인지는 끝내 알 수 없었다.",
+  "그래서 나는 그 의자에 앉아 보았다. 길은 그대로였지만, 처음으로 그 길이 나를 보는 것 같았다.",
+];
+
+function PageDemo() {
+  return (
+    <DemoPage title="읽던 책" hint="오른쪽을 눌러 넘겨 보세요. 왼쪽으로 밀어도 넘어가요.">
+      <XRay label="PageTurn">
+        <PageTurn pages={BOOK} height={360} label="아침 산책" />
+      </XRay>
+    </DemoPage>
+  );
+}
+
 export const SCREENS: Record<ItemId, ComponentType> = {
   "fintech-wallet": FintechKit,
   "secure-onboarding": AuthKit,
@@ -2357,4 +2462,9 @@ export const SCREENS: Record<ItemId, ComponentType> = {
   "value-flash": FlashDemo,
   "breathing-circle": BreathDemo,
   "floating-hearts": HeartsDemo,
+  "mini-player": PlayerDemo,
+  "drag-pin": PinDemo,
+  "scan-frame": ScanDemo,
+  "hold-compare": CompareDemo,
+  "page-turn": PageDemo,
 };

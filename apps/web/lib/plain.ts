@@ -55,6 +55,11 @@ export const PLAIN: Record<ItemId, { title: string; line: string; color?: string
   "value-flash": { title: "실시간 숫자 깜빡임", line: "숫자가 오르면 빨강, 내리면 파랑으로 잠깐 번쩍이고 화살표가 붙어요." },
   "breathing-circle": { title: "숨쉬기 원", line: "들이쉴 때 커지고 내쉴 때 작아지는 원을 따라 숨을 쉬어요. 박자마다 진동이 와요." },
   "floating-hearts": { title: "떠오르는 하트", line: "누를 때마다 하트가 떠올라 흔들리며 사라져요. 빨리 누를수록 많이 올라가요." },
+  "mini-player": { title: "작은 재생 막대", line: "아래 작은 막대로 재생을 이어 가고, 누르면 큰 재생 화면으로 펼쳐져요." },
+  "drag-pin": { title: "지도 끌어 위치 고르기", line: "지도를 끌면 가운데 핀이 들리고, 놓으면 가까운 장소에 맞춰 내려앉아요." },
+  "scan-frame": { title: "카메라 찾기 틀", line: "찾는 동안 모서리가 숨 쉬고 빛줄이 오르내려요. 찾으면 틀이 조여져요." },
+  "hold-compare": { title: "누르고 있으면 원본", line: "사진을 누르고 있는 동안만 바꾸기 전 모습이 보여요." },
+  "page-turn": { title: "책장 넘기기", line: "오른쪽을 누르거나 밀면 종이가 입체적으로 넘어가요." },
 };
 
 export const plainName = (id: ItemId) => PLAIN[id]?.title || id;

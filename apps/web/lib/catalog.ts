@@ -52,7 +52,12 @@ export type ItemId =
   | "streaming-text"
   | "value-flash"
   | "breathing-circle"
-  | "floating-hearts";
+  | "floating-hearts"
+  | "mini-player"
+  | "drag-pin"
+  | "scan-frame"
+  | "hold-compare"
+  | "page-turn";
 
 export type CatalogItem = {
   id: ItemId;
@@ -777,6 +782,66 @@ export const ITEMS: CatalogItem[] = [
     haptics: [{ at: "누름", type: "lightImpact" }],
     rules: ["R1", "R3", "A1"],
     try: "하트 버튼을 빠르게 여러 번 눌러 보세요.",
+  },
+  {
+    id: "mini-player",
+    kind: "motion",
+    name: "Mini Player",
+    short: "MiniPlayer",
+    desc: "화면 아래에 붙는 작은 재생 막대. 누르면 같은 자리에서 큰 재생 화면으로 스프링 확장하고 다시 누르면 접힌다. 재생 중에는 아래 막대가 차오른다.",
+    file: "mini_player.dart",
+    widget: "MiniPlayer",
+    haptics: [{ at: "재생·멈춤", type: "lightImpact" }, { at: "펼침·접힘", type: "selectionClick" }],
+    rules: ["R1", "R3", "R6", "A1"],
+    try: "재생 버튼을 누른 뒤 막대를 눌러 펼쳐 보세요. 다시 누르면 접혀요.",
+  },
+  {
+    id: "drag-pin",
+    kind: "motion",
+    name: "Drag Map Pin",
+    short: "DragPin",
+    desc: "핀은 가운데 고정하고 지도를 끈다. 끄는 동안 핀이 들려 그림자가 커지고, 놓으면 가장 가까운 장소가 핀 아래로 스프링 이동한 뒤 핀이 내려앉는다. 스크린리더·키보드는 장소를 하나씩 옮긴다.",
+    file: "drag_pin.dart",
+    widget: "DragPin",
+    haptics: [{ at: "끌기 시작", type: "lightImpact" }, { at: "자리 맞춤", type: "mediumImpact" }],
+    rules: ["R1", "R3", "R4", "A1"],
+    try: "지도를 끌었다 놓아 보세요. 핀이 들렸다가 가까운 장소에 맞춰 내려앉아요.",
+  },
+  {
+    id: "scan-frame",
+    kind: "motion",
+    name: "Scan Frame",
+    short: "ScanFrame",
+    desc: "카메라 위에 얹는 찾기 틀. 찾는 동안 네 모서리가 숨 쉬듯 오므렸다 펴지고 빛줄이 오르내린다. 찾으면 모서리가 스프링으로 조여지며 색이 바뀌고 진동으로 알린다.",
+    file: "scan_frame.dart",
+    widget: "ScanFrame",
+    haptics: [{ at: "찾음", type: "mediumImpact" }],
+    rules: ["R1", "R3", "R6", "A1"],
+    try: "[찍기]를 눌러 보세요. 잠시 찾다가 틀이 조여지며 진동이 와요.",
+  },
+  {
+    id: "hold-compare",
+    kind: "motion",
+    name: "Hold to Compare",
+    short: "HoldCompare",
+    desc: "누르고 있는 동안만 원본(전)을 보여 주고, 손을 떼면 바뀐 모습(후)으로 돌아온다. 필터·보정·꾸미기 결과를 비교할 때 쓴다. 스크린리더는 버튼 하나로 켜고 끈다.",
+    file: "hold_compare.dart",
+    widget: "HoldCompare",
+    haptics: [{ at: "누름", type: "lightImpact" }],
+    rules: ["R1", "R3", "A1"],
+    try: "사진을 누르고 있어 보세요. 손을 떼면 다시 바뀐 모습이 보여요.",
+  },
+  {
+    id: "page-turn",
+    kind: "motion",
+    name: "Page Turn",
+    short: "PageTurn",
+    desc: "오른쪽을 누르거나 왼쪽으로 밀면 왼쪽 모서리를 축으로 종이가 원근을 준 채 넘어가고, 왼쪽은 앞 장으로. 첫·마지막 장에서 더 넘기면 살짝 버티다 돌아온다.",
+    file: "page_turn.dart",
+    widget: "PageTurn",
+    haptics: [{ at: "넘김", type: "selectionClick" }, { at: "첫·마지막 장", type: "lightImpact" }],
+    rules: ["R1", "R3", "A1"],
+    try: "오른쪽을 눌러 넘겨 보세요. 왼쪽으로 밀어도 넘어가요.",
   },
 ];
 

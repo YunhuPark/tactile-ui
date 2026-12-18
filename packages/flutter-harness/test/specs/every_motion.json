@@ -94,7 +94,12 @@
     "streaming-text",
     "value-flash",
     "breathing-circle",
-    "floating-hearts"
+    "floating-hearts",
+    "mini-player",
+    "drag-pin",
+    "scan-frame",
+    "hold-compare",
+    "page-turn"
   ],
   "look": "bold"
 }
