@@ -4207,6 +4207,1101 @@ const fs = StyleSheet.create({
 `,
   );
 
+/* ───────────── 대화 분야 공통 ───────────── */
+
+const HEAD = `
+function FHead({ name, sub, color }: { name: string; sub: string; color: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "rgba(0,0,0,0.05)", backgroundColor: "#fff" }}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: color }} />
+      <View>
+        <Text style={{ fontSize: 16, fontWeight: "700", color: "#191F28" }}>{name}</Text>
+        <Text style={{ fontSize: 12, color: "rgba(0,0,0,0.45)" }}>{sub}</Text>
+      </View>
+    </View>
+  );
+}
+`;
+
+/** 오른쪽으로 밀면 답장, 꾹 누르면 반응 고르기 */
+const BUBBLE = `
+type FMsg = { id: number; me: boolean; text: string; reply?: string; react?: string };
+const F_REACTS = ["❤️", "😂", "😮", "😢", "👍", "🙏"];
+
+function FBubble({ m, color, onReply, onReact }: { m: FMsg; color: string; onReply: (() => void) | null; onReact: ((e: string) => void) | null }) {
+  const x = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(0)).current;
+  const [menu, setMenu] = useState(false);
+  const now = useRef({ onReply, armed: false });
+  now.current.onReply = onReply;
+  useEffect(() => {
+    if (!m.react) return;
+    pop.setValue(0);
+    Animated.spring(pop, { toValue: 1, useNativeDriver: true, stiffness: 600, damping: 12, mass: 1 }).start();
+  }, [m.react, pop]);
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => !!now.current.onReply && g.dx > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+      onPanResponderMove: (_, g) => {
+        const v = Math.max(0, Math.min(90, g.dx * 0.7));
+        if (v >= 60 && !now.current.armed) {
+          now.current.armed = true;
+          Haptics.selectionAsync();
+        }
+        if (v < 60) now.current.armed = false;
+        x.setValue(v);
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dx * 0.7 >= 60) now.current.onReply?.();
+        now.current.armed = false;
+        Animated.spring(x, { toValue: 0, useNativeDriver: true, ...SPRING }).start();
+      },
+    }),
+  ).current;
+  return (
+    <View style={{ alignItems: m.me ? "flex-end" : "flex-start", marginVertical: 6 }}>
+      {menu && (
+        <View style={{ flexDirection: "row", backgroundColor: "#fff", borderRadius: 99, padding: 6, marginBottom: 6, elevation: 6, shadowOpacity: 0.18, shadowRadius: 12 }}>
+          {F_REACTS.map((r) => (
+            <Pressable
+              key={r}
+              accessibilityRole="button"
+              accessibilityLabel={\`\${r} 반응\`}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onReact?.(r);
+                setMenu(false);
+              }}
+              style={({ pressed }) => ({ paddingHorizontal: 4, transform: [{ scale: pressed ? 1.4 : 1 }] })}
+            >
+              <Text style={{ fontSize: 22 }}>{r}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <Animated.Text style={{ position: "absolute", left: 4, top: "40%", fontSize: 18, color: "rgba(0,0,0,0.4)", opacity: x.interpolate({ inputRange: [0, 60], outputRange: [0, 1], extrapolate: "clamp" }) }}>↩</Animated.Text>
+      <Animated.View {...pan.panHandlers} style={{ maxWidth: "76%", transform: [{ translateX: x }] }}>
+        <Pressable
+          accessibilityLabel={\`\${m.me ? "내 말" : "받은 말"}: \${m.text}\`}
+          accessibilityHint={onReact ? "꾹 누르면 반응" : undefined}
+          delayLongPress={450}
+          onLongPress={
+            onReact
+              ? () => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  setMenu(true);
+                }
+              : undefined
+          }
+          onPress={menu ? () => setMenu(false) : undefined}
+        >
+          {m.reply && (
+            <Text numberOfLines={1} style={{ alignSelf: m.me ? "flex-end" : "flex-start", backgroundColor: "rgba(0,0,0,0.05)", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 2, fontSize: 12, color: "rgba(0,0,0,0.5)" }}>
+              ↩ {m.reply}
+            </Text>
+          )}
+          <View style={{ backgroundColor: m.me ? color : "#F2F4F6", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 }}>
+            <Text style={{ fontSize: 15, lineHeight: 21, color: m.me ? "#fff" : "#191F28" }}>{m.text}</Text>
+          </View>
+          {m.react && (
+            <Animated.View style={{ position: "absolute", bottom: -12, ...(m.me ? { left: 0 } : { right: 0 }), backgroundColor: "#fff", borderRadius: 99, paddingHorizontal: 6, elevation: 2, shadowOpacity: 0.15, shadowRadius: 3, transform: [{ scale: pop }] }}>
+              <Text style={{ fontSize: 14 }}>{m.react}</Text>
+            </Animated.View>
+          )}
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+`;
+
+/** 상대가 쓰는 중: 점 세 개가 차례로 튄다 */
+const TYPING = `
+function FTyping() {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 800, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [t]);
+  return (
+    <View accessibilityLabel="입력 중" style={{ alignSelf: "flex-start", flexDirection: "row", gap: 4, backgroundColor: "#F2F4F6", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, marginVertical: 6 }}>
+      {[0, 1, 2].map((j) => (
+        <Animated.View
+          key={j}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: 3,
+            backgroundColor: "rgba(0,0,0,0.4)",
+            transform: [{ translateY: t.interpolate({ inputRange: [0, j * 0.18, j * 0.18 + 0.25, j * 0.18 + 0.5, 1], outputRange: [0, 0, -4, 0, 0] }) }],
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+`;
+
+/** 글 쓰는 줄: 쓰면 보내기 버튼에 색이 든다. 답장할 말이 있으면 위에 붙는다 */
+const COMPOSER = `
+function FComposer({ color, hint, reply, onClearReply, onSend }: { color: string; hint: string; reply: string | null; onClearReply: (() => void) | null; onSend: (t: string) => void }) {
+  const [text, setText] = useState("");
+  const go = () => {
+    const t = text.trim();
+    if (!t) return;
+    onSend(t);
+    setText("");
+  };
+  return (
+    <View style={{ borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.05)", backgroundColor: "#fff", paddingHorizontal: 12, paddingVertical: 8 }}>
+      {reply && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#F2F4F6", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 8 }}>
+          <Text style={{ color, fontWeight: "700", fontSize: 13 }}>답장</Text>
+          <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, color: "rgba(0,0,0,0.55)" }}>
+            {reply}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="답장 취소" onPress={() => onClearReply?.()} hitSlop={8}>
+            <Text style={{ color: "rgba(0,0,0,0.4)" }}>✕</Text>
+          </Pressable>
+        </View>
+      )}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={go} returnKeyType="send" placeholder={hint} accessibilityLabel={hint} style={{ flex: 1, height: 40, borderRadius: 20, backgroundColor: "#F2F4F6", paddingHorizontal: 16, fontSize: 15 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="보내기" onPress={go} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? color : "#D1D6DB", transform: [{ scale: pressed ? 0.85 : 1 }] })}>
+          <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>↑</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+`;
+
+/** 대화 목록: 보내면 잠시 뒤 상대가 쓰는 중 → 답 */
+const CHAT = `
+function fUseChat(start: FMsg[], answers: string[]) {
+  const [msgs, setMsgs] = useState(start);
+  const [typing, setTyping] = useState(false);
+  const n = useRef(100);
+  const k = useRef(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    const t = timers.current;
+    return () => t.forEach(clearTimeout);
+  }, []);
+  const push = (m: Omit<FMsg, "id">) => setMsgs((l) => [...l, { ...m, id: n.current++ }]);
+  const send = (text: string, reply?: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    push({ me: true, text, reply });
+    timers.current.push(
+      setTimeout(() => setTyping(true), 500),
+      setTimeout(() => {
+        setTyping(false);
+        Haptics.selectionAsync();
+        push({ me: false, text: answers[k.current++ % answers.length] });
+      }, 1700),
+    );
+  };
+  const react = (id: number, e: string) => setMsgs((l) => l.map((m) => (m.id === id ? { ...m, react: m.react === e ? undefined : e } : m)));
+  return { msgs, typing, send, react, push };
+}
+`;
+
+/* ───────────── 채팅: 밀어서 답장, 꾹 눌러 반응, 당겨서 지난 대화 ───────────── */
+
+const chat = () =>
+  frame(
+    ["rubber-band-refresh"],
+    [react("useEffect", "useRef", "useState"), rn("Animated", "PanResponder", "Pressable", "ScrollView", "StyleSheet", "Text", "TextInput", "View")],
+    `${HEAD}${BUBBLE}${TYPING}${COMPOSER}${CHAT}
+const F_START: FMsg[] = [
+  { id: 1, me: false, text: "이번 주말에 시간 돼?" },
+  { id: 2, me: true, text: "토요일 오후는 괜찮아!" },
+  { id: 3, me: false, text: "그럼 2시에 공원 앞에서 보자" },
+  { id: 4, me: false, text: "돗자리는 내가 챙길게 🧺" },
+  { id: 5, me: true, text: "좋아 나는 간식 챙겨 갈게" },
+];
+const F_COLOR = "#3182F6";
+
+/** 분야 화면 — 첫 탭. 밀어서 답장, 꾹 눌러 반응, 당겨서 지난 대화 */
+function Frame({ topInset }: { topInset: number }) {
+  const c = fUseChat(F_START, ["오 좋아!", "ㅋㅋㅋ 그러자", "그럼 그때 봐 👋"]);
+  const [reply, setReply] = useState<string | null>(null);
+  const [older, setOlder] = useState(false);
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <FHead name="민지" sub="방금 전 활동" color="#FDA4AF" />
+      <RubberBandScrollView
+        style={fs.flex}
+        contentContainerStyle={fs.list}
+        spring={SPRING}
+        onRefresh={async () => {
+          await new Promise((r) => setTimeout(r, 700));
+          setOlder(true);
+        }}
+      >
+        {older && (
+          <>
+            <Text style={fs.day}>어제</Text>
+            <FBubble m={{ id: 0, me: false, text: "어제 보낸 사진 봤어?" }} color={F_COLOR} onReply={() => setReply("어제 보낸 사진 봤어?")} onReact={null} />
+          </>
+        )}
+        <Text style={fs.day}>오늘</Text>
+        {c.msgs.map((m) => (
+          <FBubble key={m.id} m={m} color={F_COLOR} onReply={() => setReply(m.text)} onReact={(e) => c.react(m.id, e)} />
+        ))}
+        {c.typing && <FTyping />}
+        <Text style={fs.hint}>말풍선을 오른쪽으로 밀면 답장 · 꾹 누르면 반응</Text>
+      </RubberBandScrollView>
+      <FComposer
+        color={F_COLOR}
+        hint="메시지 보내기"
+        reply={reply}
+        onClearReply={() => setReply(null)}
+        onSend={(t) => {
+          c.send(t, reply ?? undefined);
+          setReply(null);
+        }}
+      />
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  flex: { flex: 1 },
+  list: { paddingHorizontal: 16, paddingVertical: 8 },
+  day: { color: "rgba(0,0,0,0.35)", fontSize: 12, marginVertical: 6, textAlign: "center" },
+  hint: { color: "rgba(0,0,0,0.3)", fontSize: 12, marginTop: 8, textAlign: "center" },
+});
+`,
+  );
+
+/* ───────────── AI 비서: 생각하는 동안 빛 흐르는 줄 → 한 글자씩 답, 꾹 눌러 다시 쓰기 ───────────── */
+
+const ai = () =>
+  frame(
+    ["skeleton-shimmer", "streaming-text", "context-menu"],
+    [react("useEffect", "useRef", "useState"), rn("Pressable", "ScrollView", "StyleSheet", "Text", "TextInput", "View")],
+    `${COMPOSER}
+const F_ANSWERS: Record<string, string[]> = {
+  "주말 나들이 코스 짜 줘": [
+    "토요일 하루 코스예요.\\n1. 오전 10시 강변 자전거 길 (1시간)\\n2. 점심은 시장 국숫집\\n3. 오후엔 작은 미술관과 카페\\n해 질 녘 다리 위 노을로 마무리하면 좋아요.",
+    "느긋한 코스로 다시 짰어요.\\n1. 늦은 아침 브런치\\n2. 식물원 온실 산책\\n3. 책방에서 한 시간\\n걷는 거리가 짧아서 편해요.",
+  ],
+  "이메일 공손하게 고쳐 줘": [
+    '이렇게 바꿔 보면 어떨까요?\\n"안녕하세요. 요청하신 자료를 첨부해 드립니다. 확인해 주시면 감사하겠습니다."',
+    '조금 더 부드럽게:\\n"바쁘신 중에 죄송합니다. 말씀하신 자료를 보내 드려요. 편하실 때 봐 주세요."',
+  ],
+  "냉장고 재료로 저녁 메뉴": ["달걀, 대파, 밥이 있다면 대파 달걀볶음밥 어때요? 10분이면 돼요.", "두부와 김치가 있다면 김치 두부 조림도 좋아요. 밥 한 공기 뚝딱이에요."],
+};
+const F_COLOR = "#7C3AED";
+
+/** 분야 화면 — 첫 탭. 생각하는 동안 빛 흐르는 줄 → 한 글자씩 답, 꾹 눌러 다시 쓰기 */
+function Frame({ topInset }: { topInset: number }) {
+  const [items, setItems] = useState<{ id: number; q: string; v: number; thinking: boolean }[]>([]);
+  const n = useRef(1);
+  const box = useRef<ScrollView>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    const t = timers.current;
+    return () => t.forEach(clearTimeout);
+  }, []);
+  const think = (id: number) => timers.current.push(setTimeout(() => setItems((l) => l.map((x) => (x.id === id ? { ...x, thinking: false } : x))), 1100));
+  const ask = (q: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const id = n.current++;
+    setItems((l) => [...l, { id, q, v: 0, thinking: true }]);
+    think(id);
+  };
+  const again = (id: number) => {
+    Haptics.selectionAsync();
+    setItems((l) => l.map((x) => (x.id === id ? { ...x, v: x.v + 1, thinking: true } : x)));
+    think(id);
+  };
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <ScrollView ref={box} style={fs.flex} contentContainerStyle={fs.list} onContentSizeChange={() => box.current?.scrollToEnd({ animated: true })}>
+        {!items.length && (
+          <View style={fs.hello}>
+            <View style={fs.orb} />
+            <Text style={fs.helloText}>무엇을 도와드릴까요?</Text>
+          </View>
+        )}
+        {items.map((it) => {
+          const list = F_ANSWERS[it.q] ?? [\`"\${it.q}"에 대해 정리해 볼게요. 핵심은 세 가지예요: 지금 할 일, 나중에 할 일, 하지 않아도 될 일.\`];
+          const a = list[it.v % list.length];
+          return (
+            <View key={it.id} style={fs.turn}>
+              <View style={fs.q}>
+                <Text style={fs.qText}>{it.q}</Text>
+              </View>
+              {it.thinking ? (
+                <View style={fs.skeleton}>
+                  <Shimmer accessibilityLabel="답을 생각하는 중">
+                    <SkeletonText lines={3} />
+                  </Shimmer>
+                </View>
+              ) : (
+                <TactileContextMenu
+                  actions={[
+                    { label: "다시 쓰기", icon: <Text>↻</Text>, onPress: () => again(it.id) },
+                    { label: "복사", icon: <Text>⧉</Text>, onPress: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light) },
+                  ]}
+                >
+                  <View style={fs.a}>
+                    <StreamingText key={\`\${it.id}-\${it.v}\`} text={a} style={fs.aText} />
+                  </View>
+                </TactileContextMenu>
+              )}
+            </View>
+          );
+        })}
+        {items.length > 0 && <Text style={fs.hint}>답을 꾹 누르면 다시 쓰기</Text>}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={fs.chipsBox} contentContainerStyle={fs.chips}>
+        {Object.keys(F_ANSWERS).map((q) => (
+          <Pressable key={q} accessibilityRole="button" onPress={() => ask(q)} style={({ pressed }) => [fs.chip, pressed && { transform: [{ scale: 0.95 }] }]}>
+            <Text style={fs.chipText}>{q}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <FComposer color={F_COLOR} hint="무엇이든 물어보세요" reply={null} onClearReply={null} onSend={ask} />
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  flex: { flex: 1 },
+  list: { gap: 16, padding: 16 },
+  hello: { alignItems: "center", gap: 16, paddingTop: 40 },
+  orb: { backgroundColor: "#8B5CF6", borderRadius: 28, height: 56, width: 56 },
+  helloText: { color: "#191F28", fontSize: 20, fontWeight: "800" },
+  turn: { gap: 12 },
+  q: { alignSelf: "flex-end", backgroundColor: F_COLOR, borderRadius: 18, maxWidth: "80%", paddingHorizontal: 14, paddingVertical: 8 },
+  qText: { color: "#fff", fontSize: 15 },
+  skeleton: { paddingRight: 40 },
+  a: { backgroundColor: "#F5F3FF", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 },
+  aText: { color: "#191F28", fontSize: 15, lineHeight: 23 },
+  hint: { color: "rgba(0,0,0,0.3)", fontSize: 12, textAlign: "center" },
+  chipsBox: { flexGrow: 0 },
+  chips: { gap: 8, paddingBottom: 8, paddingHorizontal: 12 },
+  chip: { borderColor: "rgba(0,0,0,0.1)", borderRadius: 99, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 },
+  chipText: { color: "#191F28", fontSize: 13, fontWeight: "600" },
+});
+`,
+  );
+
+/* ───────────── 중고거래: 물건 카드를 위에 둔 대화, 밀어서 보내기 ───────────── */
+
+const market = () =>
+  frame(
+    ["slide-to-act"],
+    [react("useEffect", "useRef", "useState"), rn("Animated", "PanResponder", "Pressable", "ScrollView", "StyleSheet", "Text", "TextInput", "View")],
+    `${HEAD}${BUBBLE}${TYPING}${COMPOSER}${CHAT}
+const F_COLOR = "#FF6F0F";
+
+/** 분야 화면 — 첫 탭. 물건 카드를 위에 둔 대화, 밀어서 보내기 */
+function Frame({ topInset }: { topInset: number }) {
+  const c = fUseChat(
+    [
+      { id: 1, me: true, text: "안녕하세요! 자전거 아직 있나요?" },
+      { id: 2, me: false, text: "네 있어요 😊 오늘 저녁 가능해요" },
+      { id: 3, me: false, text: "역 2번 출구 앞에서 7시 어때요?" },
+      { id: 4, me: true, text: "좋아요! 그때 뵐게요" },
+    ],
+    ["네 확인했어요!", "감사합니다 🙏"],
+  );
+  const [paid, setPaid] = useState(false);
+  const pop = useRef(new Animated.Value(1)).current;
+  const box = useRef<ScrollView>(null);
+  useEffect(() => {
+    pop.setValue(0.6);
+    Animated.spring(pop, { toValue: 1, useNativeDriver: true, stiffness: 500, damping: 10, mass: 1 }).start();
+  }, [paid, pop]);
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <FHead name="자전거 판매자" sub="매너 온도 38.2℃" color="#FDBA74" />
+      <View style={fs.item}>
+        <View style={fs.thumb} />
+        <View style={fs.flex}>
+          <View style={fs.row}>
+            <Animated.Text style={[fs.badge, paid ? fs.badgeDone : fs.badgeOn, { transform: [{ scale: pop }] }]}>{paid ? "거래 완료" : "예약 중"}</Animated.Text>
+            <Text numberOfLines={1} style={fs.itemName}>
+              출퇴근용 접이식 자전거
+            </Text>
+          </View>
+          <Text style={fs.itemPrice}>30,000원</Text>
+        </View>
+      </View>
+      <ScrollView ref={box} style={fs.flex} contentContainerStyle={fs.list} onContentSizeChange={() => box.current?.scrollToEnd({ animated: true })}>
+        {c.msgs.map((m) => (
+          <FBubble key={m.id} m={m} color={F_COLOR} onReply={null} onReact={(e) => c.react(m.id, e)} />
+        ))}
+        {c.typing && <FTyping />}
+      </ScrollView>
+      <View style={fs.pay}>
+        {paid ? (
+          <View style={fs.paid}>
+            <Text style={fs.paidText}>30,000원을 보냈어요</Text>
+          </View>
+        ) : (
+          <SlideToAct
+            label="밀어서 30,000원 보내기"
+            doneLabel="보냈어요"
+            color={F_COLOR}
+            spring={SPRING}
+            onComplete={() => {
+              setPaid(true);
+              c.push({ me: true, text: "💸 30,000원 보냈어요" });
+            }}
+          />
+        )}
+      </View>
+      <FComposer color={F_COLOR} hint="메시지 보내기" reply={null} onClearReply={null} onSend={(t) => c.send(t)} />
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  flex: { flex: 1 },
+  row: { alignItems: "center", flexDirection: "row", gap: 6 },
+  item: { alignItems: "center", borderBottomColor: "rgba(0,0,0,0.05)", borderBottomWidth: 1, flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  thumb: { backgroundColor: "#64748B", borderRadius: 8, height: 48, width: 48 },
+  badge: { borderRadius: 4, fontSize: 11, fontWeight: "700", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 2 },
+  badgeOn: { backgroundColor: "#E7F5EC", color: "#2F9E44" },
+  badgeDone: { backgroundColor: "#191F28", color: "#fff" },
+  itemName: { color: "#191F28", flex: 1, fontSize: 14, fontWeight: "600" },
+  itemPrice: { color: "#191F28", fontSize: 14, fontWeight: "800" },
+  list: { paddingHorizontal: 16, paddingVertical: 8 },
+  pay: { paddingBottom: 8, paddingHorizontal: 16 },
+  paid: { alignItems: "center", backgroundColor: "#F2F4F6", borderRadius: 28, height: 56, justifyContent: "center" },
+  paidText: { color: "rgba(0,0,0,0.5)", fontSize: 15, fontWeight: "700" },
+});
+`,
+  );
+
+/* ───────────── 모임: 관심사 카드 → 가입 → 그 자리에서 대화방 ───────────── */
+
+const club = () =>
+  frame(
+    ["snap-carousel", "morphing-action-button"],
+    [react("useEffect", "useRef", "useState"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "View")],
+    `${CHOICE}
+const F_CLUBS = [
+  { name: "토요일 아침 달리기", tag: "운동", n: 38, c: "#16A34A" },
+  { name: "한 달 한 권 책 모임", tag: "독서", n: 21, c: "#D97706" },
+  { name: "동네 보드게임", tag: "게임", n: 54, c: "#4F46E5" },
+  { name: "필름 사진 산책", tag: "사진", n: 17, c: "#DB2777" },
+];
+const F_TAGS = ["전체", "운동", "독서", "게임", "사진"];
+const F_WELCOME = ["새로 오신 분 환영해요! 🎉", "이번 주 토요일 7시에 만나요", "처음엔 가볍게 와서 인사만 해도 돼요"];
+
+/** 가입한 카드가 그대로 펼쳐지는 대화방 */
+function FRoom({ j, onClose }: { j: number; onClose: () => void }) {
+  const s = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(s, { toValue: 1, useNativeDriver: true, ...SPRING }).start();
+  }, [s]);
+  const c = F_CLUBS[j];
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, fs.room, { opacity: s, transform: [{ scale: s.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}>
+      <View style={[fs.roomHead, { backgroundColor: c.c }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="닫기"
+          onPress={() => {
+            Haptics.selectionAsync();
+            onClose();
+          }}
+          hitSlop={10}
+        >
+          <Text style={fs.back}>‹</Text>
+        </Pressable>
+        <Text style={fs.roomName}>{c.name}</Text>
+        <Text style={fs.roomSub}>방금 가입했어요 · {c.n + 1}명</Text>
+      </View>
+      <View style={fs.welcome}>
+        {F_WELCOME.map((t, k) => (
+          <Animated.View key={t} style={[fs.say, { opacity: s.interpolate({ inputRange: [0, 0.3 + k * 0.2, 1], outputRange: [0, 0, 1], extrapolate: "clamp" }) }]}>
+            <Text style={fs.sayText}>{t}</Text>
+          </Animated.View>
+        ))}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 관심사 카드 → 가입 → 그 자리에서 대화방 */
+function Frame({ topInset }: { topInset: number }) {
+  const [tag, setTag] = useState("전체");
+  const [room, setRoom] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const list = F_CLUBS.filter((c) => tag === "전체" || c.tag === tag);
+  return (
+    <View style={[fs.page, { paddingTop: topInset + 8 }]}>
+      <ScrollView contentContainerStyle={fs.body}>
+        <Text style={fs.title}>관심 있는 모임</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={fs.tags}>
+          {F_TAGS.map((t) => (
+            <FChoice key={t} label={t} on={t === tag} onPress={() => setTag(t)} />
+          ))}
+        </ScrollView>
+        <SnapCarousel
+          key={tag}
+          data={list}
+          keyOf={(c) => c.name}
+          height={380}
+          itemFraction={0.78}
+          accessibilityLabel="모임"
+          spring={SPRING}
+          renderItem={(c) => (
+            <View style={[fs.card, { backgroundColor: c.c }]}>
+              <Text style={fs.tag}>{c.tag}</Text>
+              <Text style={fs.name}>{c.name}</Text>
+              <Text style={fs.sub}>멤버 {c.n}명 · 이번 주 모임 있음</Text>
+              <View style={fs.join}>
+                <MorphingActionButton
+                  label="가입하기"
+                  doneLabel="가입했어요"
+                  color="#191F28"
+                  height={48}
+                  spring={SPRING}
+                  onPress={async () => {
+                    await new Promise((r) => setTimeout(r, 900));
+                    // 가입이 끝나면 카드가 그대로 대화방으로 펼쳐진다
+                    timer.current = setTimeout(() => setRoom(F_CLUBS.indexOf(c)), 600);
+                  }}
+                />
+              </View>
+            </View>
+          )}
+        />
+      </ScrollView>
+      {room !== null && <FRoom j={room} onClose={() => setRoom(null)} />}
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  body: { gap: 12, paddingBottom: 24 },
+  title: { color: "#191F28", fontSize: 22, fontWeight: "800", paddingHorizontal: 16 },
+  tags: { gap: 6, paddingHorizontal: 16 },
+  card: { borderRadius: 24, flex: 1, justifyContent: "flex-end", padding: 20 },
+  tag: { alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 99, color: "#fff", fontSize: 12, fontWeight: "700", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4 },
+  name: { color: "#fff", fontSize: 24, fontWeight: "800", marginTop: 8 },
+  sub: { color: "rgba(255,255,255,0.8)", fontSize: 13 },
+  join: { marginTop: 16 },
+  room: { backgroundColor: "#fff" },
+  roomHead: { gap: 2, paddingBottom: 16, paddingHorizontal: 16, paddingTop: 12 },
+  back: { color: "#fff", fontSize: 26 },
+  roomName: { color: "#fff", fontSize: 20, fontWeight: "800" },
+  roomSub: { color: "rgba(255,255,255,0.8)", fontSize: 13 },
+  welcome: { gap: 10, padding: 16 },
+  say: { alignSelf: "flex-start", backgroundColor: "#F2F4F6", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
+  sayText: { color: "#191F28", fontSize: 15 },
+});
+`,
+  );
+
+/* ───────────── 데이팅: 카드를 넘기고, 서로 좋아하면 축하 ───────────── */
+
+const dating = () =>
+  frame(
+    ["swipe-card-deck", "expandable-tile", "confetti-burst"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "View", "type StyleProp", "type ViewStyle")],
+    `${GRAD}${BTN}
+const F_PEOPLE = [
+  { name: "서연", age: 28, tags: ["등산", "커피", "고양이"], c: ["#FDA4AF", "#BE123C"], bio: "주말마다 낮은 산을 올라요. 내려와서 마시는 커피가 제일 좋아요.", match: false },
+  { name: "지후", age: 30, tags: ["요리", "여행"], c: ["#93C5FD", "#1D4ED8"], bio: "냉장고 털어서 요리하는 걸 좋아해요. 같이 먹을 사람 구해요.", match: true },
+  { name: "하은", age: 27, tags: ["사진", "전시"], c: ["#C4B5FD", "#6D28D9"], bio: "필름 카메라 들고 골목 걷는 게 취미예요.", match: false },
+  { name: "도윤", age: 31, tags: ["달리기", "음악"], c: ["#86EFAC", "#15803D"], bio: "아침 달리기 하고 하루를 시작해요.", match: false },
+];
+
+/** 두 사람 사진이 양쪽에서 날아와 맞닿는다 */
+function FMatch({ p, onClose }: { p: (typeof F_PEOPLE)[number]; onClose: () => void }) {
+  const s = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(s, { toValue: 1, useNativeDriver: true, stiffness: 260, damping: 14, mass: 1 }).start();
+  }, [s]);
+  const face = (from: number) => ({ transform: [{ translateX: s.interpolate({ inputRange: [0, 1], outputRange: [from, 0] }) }, { rotate: s.interpolate({ inputRange: [0, 1], outputRange: [\`\${from / 6}deg\`, \`\${from / 15}deg\`] }) }] });
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, fs.match, { opacity: s.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: "clamp" }) }]}>
+      <View style={fs.faces}>
+        <Animated.View style={[fs.face, { backgroundColor: "#F59E0B" }, face(-120)]} />
+        <Animated.View style={[fs.face, { backgroundColor: p.c[1] }, face(120)]} />
+      </View>
+      <Text style={fs.matchTitle}>서로 좋아해요!</Text>
+      <Text style={fs.matchSub}>{p.name}님도 회원님을 좋아해요</Text>
+      <View style={fs.matchBtn}>
+        <FBtn label="메시지 보내기" bg="#fff" ink="#E11D48" height={52} onPress={onClose} />
+      </View>
+      <Pressable accessibilityRole="button" onPress={onClose} style={fs.later}>
+        <Text style={fs.laterText}>계속 둘러보기</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 카드를 넘기고, 서로 좋아하면 축하 */
+function Frame({ topInset }: { topInset: number }) {
+  const deck = useRef<SwipeCardDeckHandle>(null);
+  const confetti = useRef<ConfettiBurstHandle>(null);
+  const [seen, setSeen] = useState(0);
+  const [round, setRound] = useState(0);
+  const [match, setMatch] = useState<(typeof F_PEOPLE)[number] | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const top = F_PEOPLE[seen];
+  return (
+    <ConfettiBurst ref={confetti}>
+      <View style={[fs.page, { paddingTop: topInset + 8 }]}>
+        <ScrollView contentContainerStyle={fs.body}>
+          <Text style={fs.title}>오늘의 소개</Text>
+          <View style={fs.deck}>
+            {top ? (
+              <SwipeCardDeck
+                key={round}
+                ref={deck}
+                items={F_PEOPLE}
+                keyOf={(p) => p.name}
+                inScroll
+                spring={SPRING}
+                onSwipe={(p, dir) => {
+                  setSeen((n) => n + 1);
+                  if (dir === "right" && p.match) {
+                    timer.current = setTimeout(() => {
+                      setMatch(p);
+                      confetti.current?.burst(); // 터질 때 heavyImpact 가 함께 울린다
+                    }, 250);
+                  }
+                }}
+                renderCard={(p) => (
+                  <FGrad a={p.c[0]} b={p.c[1]} style={fs.card}>
+                    <Text style={fs.name}>
+                      {p.name} <Text style={fs.age}>{p.age}</Text>
+                    </Text>
+                    <View style={fs.tags}>
+                      {p.tags.map((t) => (
+                        <Text key={t} style={fs.tag}>
+                          {t}
+                        </Text>
+                      ))}
+                    </View>
+                  </FGrad>
+                )}
+              />
+            ) : (
+              <View style={fs.done}>
+                <Text style={fs.muted}>오늘 소개를 다 봤어요</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setSeen(0);
+                    setRound((r) => r + 1);
+                  }}
+                >
+                  <Text style={fs.again}>다시 보기</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+          {top && (
+            <>
+              <ExpandableTile key={top.name} title={\`\${top.name} 소개 더 보기\`} spring={SPRING}>
+                <Text style={fs.bio}>{top.bio}</Text>
+              </ExpandableTile>
+              <View style={fs.btns}>
+                <Pressable accessibilityRole="button" accessibilityLabel="패스" onPress={() => deck.current?.swipe("left")} style={({ pressed }) => [fs.round, pressed && fs.pressed]}>
+                  <Text style={fs.roundText}>✕</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="좋아요" onPress={() => deck.current?.swipe("right")} style={({ pressed }) => [fs.round, fs.like, pressed && fs.pressed]}>
+                  <Text style={[fs.roundText, fs.white]}>♥</Text>
+                </Pressable>
+              </View>
+            </>
+          )}
+        </ScrollView>
+        {match && <FMatch p={match} onClose={() => setMatch(null)} />}
+      </View>
+    </ConfettiBurst>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  body: { gap: 12, paddingBottom: 16, paddingHorizontal: 16 },
+  title: { color: "#191F28", fontSize: 22, fontWeight: "800" },
+  deck: { height: 420 },
+  card: { borderRadius: 24, height: 420, justifyContent: "flex-end", padding: 20 },
+  name: { color: "#fff", fontSize: 26, fontWeight: "800" },
+  age: { color: "rgba(255,255,255,0.8)", fontSize: 22, fontWeight: "600" },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
+  tag: { backgroundColor: "rgba(255,255,255,0.2)", borderRadius: 99, color: "#fff", fontSize: 12, fontWeight: "600", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4 },
+  done: { alignItems: "center", flex: 1, gap: 8, justifyContent: "center" },
+  muted: { color: "rgba(0,0,0,0.5)" },
+  again: { color: "#E11D48", fontWeight: "700" },
+  bio: { color: "rgba(0,0,0,0.6)", fontSize: 14, lineHeight: 21 },
+  btns: { flexDirection: "row", gap: 24, justifyContent: "center" },
+  round: { alignItems: "center", backgroundColor: "#fff", borderRadius: 28, elevation: 4, height: 56, justifyContent: "center", shadowOpacity: 0.12, shadowRadius: 12, width: 56 },
+  like: { backgroundColor: "#E11D48" },
+  pressed: { transform: [{ scale: 0.85 }] },
+  roundText: { color: "#191F28", fontSize: 22 },
+  white: { color: "#fff" },
+  match: { alignItems: "stretch", backgroundColor: "rgba(225,29,72,0.95)", justifyContent: "center", paddingHorizontal: 32 },
+  faces: { flexDirection: "row", justifyContent: "center" },
+  face: { borderColor: "#fff", borderRadius: 48, borderWidth: 4, height: 96, marginHorizontal: -6, width: 96 },
+  matchTitle: { color: "#fff", fontSize: 30, fontWeight: "800", marginTop: 24, textAlign: "center" },
+  matchSub: { color: "rgba(255,255,255,0.85)", fontSize: 15, marginTop: 8, textAlign: "center" },
+  matchBtn: { marginTop: 32 },
+  later: { alignItems: "center", padding: 12 },
+  laterText: { color: "rgba(255,255,255,0.8)", fontSize: 14, fontWeight: "600" },
+});
+`,
+  );
+
+/* ───────────── 설문·투표: 한 화면 한 질문 → 결과 막대 ───────────── */
+
+const survey = () =>
+  frame(
+    ["progress-ring"],
+    [react("useEffect", "useRef", "useState"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "View")],
+    `
+const F_QS = [
+  { q: "점심 메뉴는?", a: ["국밥", "샐러드", "김밥", "짜장면"], r: [38, 17, 21, 24] },
+  { q: "회식은 언제가 좋아요?", a: ["금요일 저녁", "수요일 점심", "안 해도 돼요"], r: [31, 22, 47] },
+  { q: "사무실 온도는?", a: ["더 시원하게", "지금 딱 좋아요", "더 따뜻하게"], r: [29, 44, 27] },
+];
+
+/** 결과 막대가 0에서 쭉 늘어난다 */
+function FBar({ label, pct, mine, delay }: { label: string; pct: number; mine: boolean; delay: number }) {
+  const w = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(w, { toValue: pct, delay, useNativeDriver: false, stiffness: 120, damping: 20, mass: 1 }).start();
+  }, [pct, delay, w]);
+  return (
+    <View style={fs.bar}>
+      <Animated.View style={[fs.barFill, { backgroundColor: mine ? "#3182F6" : "#D1D6DB", width: w.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }) }]} />
+      <View style={fs.barRow}>
+        <Text numberOfLines={1} style={[fs.barText, mine && fs.white]}>
+          {label}
+          {mine ? " · 내 선택" : ""}
+        </Text>
+        <Text style={[fs.barPct, mine && fs.white]}>{pct}%</Text>
+      </View>
+    </View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 한 화면 한 질문 → 결과 막대 */
+function Frame({ topInset }: { topInset: number }) {
+  const [k, setK] = useState(0);
+  const [picks, setPicks] = useState<number[]>([]);
+  const prog = useRef(new Animated.Value(0)).current;
+  const slide = useRef(new Animated.Value(1)).current;
+  const done = k >= F_QS.length;
+  useEffect(() => {
+    Animated.spring(prog, { toValue: Math.min(k, F_QS.length) / F_QS.length, useNativeDriver: false, ...SPRING }).start();
+    slide.setValue(0);
+    Animated.spring(slide, { toValue: 1, useNativeDriver: true, stiffness: 400, damping: 34, mass: 1 }).start();
+  }, [k, prog, slide]);
+  const pick = (j: number) => {
+    Haptics.selectionAsync();
+    setPicks((p) => [...p, j]);
+    setTimeout(() => setK((x) => x + 1), 220);
+  };
+  return (
+    <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 12 }]}>
+      <View style={fs.track}>
+        <Animated.View style={[fs.trackFill, { width: prog.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }]} />
+      </View>
+      <Text style={fs.step}>{done ? "결과" : \`\${k + 1} / \${F_QS.length}\`}</Text>
+      <Animated.View style={{ opacity: slide, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }}>
+        {!done ? (
+          <View style={fs.gap}>
+            <Text style={fs.q}>{F_QS[k].q}</Text>
+            {F_QS[k].a.map((a, j) => (
+              <Pressable key={a} accessibilityRole="button" onPress={() => pick(j)} style={({ pressed }) => [fs.answer, pressed && fs.answerOn]}>
+                <Text style={fs.answerText}>{a}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <View style={fs.gap}>
+            <View style={fs.head}>
+              <ProgressRing progress={0.68} size={72} label="참여율 68%">
+                <Text style={fs.ring}>68%</Text>
+              </ProgressRing>
+              <View>
+                <Text style={fs.headTitle}>팀 34명 중 23명 참여</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setK(0);
+                    setPicks([]);
+                  }}
+                >
+                  <Text style={fs.again}>다시 하기</Text>
+                </Pressable>
+              </View>
+            </View>
+            {F_QS.map((q, qi) => (
+              <View key={q.q} style={fs.result}>
+                <Text style={fs.rq}>{q.q}</Text>
+                {q.a.map((a, j) => (
+                  <FBar key={a} label={a} pct={q.r[j]} mine={picks[qi] === j} delay={qi * 150 + j * 50} />
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+      </Animated.View>
+    </ScrollView>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  body: { gap: 8, paddingBottom: 24, paddingHorizontal: 20 },
+  track: { backgroundColor: "#F2F4F6", borderRadius: 3, height: 6, overflow: "hidden" },
+  trackFill: { backgroundColor: "#3182F6", borderRadius: 3, height: 6 },
+  step: { color: "rgba(0,0,0,0.4)", fontSize: 13, fontWeight: "600", marginBottom: 8 },
+  gap: { gap: 10 },
+  q: { color: "#191F28", fontSize: 26, fontWeight: "800", marginBottom: 14 },
+  answer: { borderColor: "rgba(0,0,0,0.1)", borderRadius: 16, borderWidth: 1, height: 56, justifyContent: "center", paddingHorizontal: 20 },
+  answerOn: { borderColor: "#3182F6", transform: [{ scale: 0.97 }] },
+  answerText: { color: "#191F28", fontSize: 17, fontWeight: "600" },
+  head: { alignItems: "center", flexDirection: "row", gap: 16 },
+  ring: { color: "#191F28", fontSize: 16, fontWeight: "800" },
+  headTitle: { color: "#191F28", fontSize: 18, fontWeight: "800" },
+  again: { color: "#3182F6", fontSize: 14, fontWeight: "600", marginTop: 4 },
+  result: { gap: 6, marginTop: 8 },
+  rq: { color: "#191F28", fontSize: 15, fontWeight: "700" },
+  bar: { backgroundColor: "#F2F4F6", borderRadius: 10, height: 36, justifyContent: "center", overflow: "hidden" },
+  barFill: { bottom: 0, left: 0, position: "absolute", top: 0 },
+  barRow: { alignItems: "center", flexDirection: "row", paddingHorizontal: 12 },
+  barText: { color: "#191F28", flex: 1, fontSize: 14, fontWeight: "600" },
+  barPct: { color: "rgba(0,0,0,0.5)", fontSize: 14, fontWeight: "600" },
+  white: { color: "#fff" },
+});
+`,
+  );
+
+/* ───────────── 취업: 공고 카드 넘기기 → 한 번에 지원 → 진행 단계 ───────────── */
+
+const jobs = () =>
+  frame(
+    ["swipe-card-deck", "morphing-action-button", "live-tracker"],
+    [react("useEffect", "useRef", "useState"), rn("ScrollView", "StyleSheet", "Text", "View")],
+    `
+const F_JOBS = [
+  { co: "동네 빵집 연구소", role: "모바일 앱 디자이너", pay: "연 4,200만", where: "판교 · 경력 2년+", c: "#F59E0B" },
+  { co: "초록 물류", role: "프런트엔드 개발자", pay: "연 5,000만", where: "성수 · 경력 3년+", c: "#10B981" },
+  { co: "하늘 여행사", role: "서비스 기획자", pay: "연 4,600만", where: "을지로 · 신입 가능", c: "#3B82F6" },
+];
+
+/** 분야 화면 — 첫 탭. 공고 카드 넘기기 → 한 번에 지원 → 진행 단계 */
+function Frame({ topInset }: { topInset: number }) {
+  const deck = useRef<SwipeCardDeckHandle>(null);
+  const [seen, setSeen] = useState(0);
+  const [applied, setApplied] = useState<number | null>(null);
+  const [step, setStep] = useState(0);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    const t = timers.current;
+    return () => t.forEach(clearTimeout);
+  }, []);
+  const apply = async () => {
+    const j = seen;
+    await new Promise((r) => setTimeout(r, 900));
+    setApplied(j);
+    setStep(1);
+    timers.current.push(
+      setTimeout(() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        setStep(2);
+      }, 1700),
+      // 지원한 카드는 저장 쪽으로 날아가고 다음 공고가 올라온다
+      setTimeout(() => deck.current?.swipe("right"), 1200),
+    );
+  };
+  const left = seen < F_JOBS.length;
+  return (
+    <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 8 }]}>
+      <Text style={fs.title}>나에게 맞는 공고</Text>
+      <View style={fs.deck}>
+        {left ? (
+          <SwipeCardDeck
+            ref={deck}
+            items={F_JOBS}
+            keyOf={(j) => j.co}
+            likeLabel="저장"
+            passLabel="넘기기"
+            inScroll
+            spring={SPRING}
+            onSwipe={() => setSeen((n) => n + 1)}
+            renderCard={(j) => (
+              <View style={fs.card}>
+                <View style={[fs.logo, { backgroundColor: j.c }]}>
+                  <Text style={fs.logoText}>{j.co[0]}</Text>
+                </View>
+                <Text style={fs.co}>{j.co}</Text>
+                <Text style={fs.role}>{j.role}</Text>
+                <Text style={fs.meta}>
+                  {j.where} · {j.pay}
+                </Text>
+              </View>
+            )}
+          />
+        ) : (
+          <View style={[fs.card, fs.center]}>
+            <Text style={fs.meta}>새 공고가 오면 알려 드릴게요</Text>
+          </View>
+        )}
+      </View>
+      {left && <MorphingActionButton label="이력서로 바로 지원" doneLabel="지원 완료" color="#191F28" resetAfter={1600} spring={SPRING} onPress={apply} />}
+      {applied !== null && (
+        <View style={fs.track}>
+          <Text style={fs.trackTitle}>
+            {F_JOBS[applied].co} · {F_JOBS[applied].role}
+          </Text>
+          <LiveTracker steps={["지원", "서류 확인", "면접", "결과"]} current={step} color="#20C997" spring={SPRING} />
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#F7F8FA", flex: 1 },
+  body: { gap: 12, paddingBottom: 24, paddingHorizontal: 16 },
+  title: { color: "#191F28", fontSize: 22, fontWeight: "800" },
+  deck: { height: 260 },
+  card: { backgroundColor: "#fff", borderRadius: 22, elevation: 4, height: 250, padding: 20, shadowOpacity: 0.07, shadowRadius: 24 },
+  center: { alignItems: "center", justifyContent: "center" },
+  logo: { alignItems: "center", borderRadius: 12, height: 44, justifyContent: "center", width: 44 },
+  logoText: { color: "#fff", fontSize: 18, fontWeight: "800" },
+  co: { color: "rgba(0,0,0,0.5)", fontSize: 13, marginTop: 12 },
+  role: { color: "#191F28", fontSize: 21, fontWeight: "800" },
+  meta: { color: "rgba(0,0,0,0.6)", fontSize: 14, marginTop: 8 },
+  track: { backgroundColor: "#fff", borderRadius: 20, gap: 12, marginTop: 8, padding: 16 },
+  trackTitle: { color: "#191F28", fontSize: 15, fontWeight: "700" },
+});
+`,
+  );
+
+/* ───────────── 학교·학원: 알림장을 눌러 확인 도장 ───────────── */
+
+const school = () =>
+  frame(
+    ["expandable-tile"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "View", "type StyleProp", "type ViewStyle")],
+    `${GRAD}${BTN}
+const F_NOTES = [
+  { t: "내일 현장 체험 학습", d: "도시락과 물을 챙겨 주세요. 8시 40분까지 등교해요.", who: "3학년 2반 담임" },
+  { t: "수학 학원 보강 안내", d: "목요일 수업이 토요일 오전 10시로 바뀌었어요.", who: "수학 학원" },
+  { t: "급식 알레르기 조사", d: "금요일까지 알레르기 정보를 보내 주세요.", who: "보건실" },
+];
+
+/** 쾅 찍히는 확인 도장 */
+function FStamp() {
+  const s = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(s, { toValue: 1, useNativeDriver: true, stiffness: 500, damping: 18, mass: 1 }).start();
+  }, [s]);
+  return (
+    <Animated.View
+      style={[
+        fs.stamp,
+        {
+          opacity: s,
+          transform: [{ scale: s.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }, { rotate: s.interpolate({ inputRange: [0, 1], outputRange: ["-30deg", "-14deg"] }) }],
+        },
+      ]}
+    >
+      <Text style={fs.stampText}>확인</Text>
+    </Animated.View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 알림장을 눌러 확인 도장 */
+function Frame({ topInset }: { topInset: number }) {
+  const [ok, setOk] = useState<number[]>([]);
+  return (
+    <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 8 }]}>
+      <View style={fs.head}>
+        <FGrad a="#FDE68A" b="#F59E0B" style={fs.avatar} />
+        <View>
+          <Text style={fs.title}>하늘이의 알림장</Text>
+          <Text style={fs.muted}>새 알림 {F_NOTES.length - ok.length}개</Text>
+        </View>
+      </View>
+      {F_NOTES.map((n, j) => (
+        <View key={n.t} style={fs.note}>
+          <Text style={fs.who}>{n.who}</Text>
+          <Text style={fs.noteTitle}>{n.t}</Text>
+          <Text style={fs.noteText}>{n.d}</Text>
+          {!ok.includes(j) ? (
+            <View style={fs.ok}>
+              <FBtn
+                label="확인했어요"
+                bg="#FFF4E5"
+                ink="#E8590C"
+                height={40}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  setOk((l) => [...l, j]);
+                }}
+              />
+            </View>
+          ) : (
+            <FStamp />
+          )}
+        </View>
+      ))}
+      <ExpandableTile title="오늘 시간표" backgroundColor="#fff" spring={SPRING}>
+        {["국어", "수학", "과학", "체육", "음악"].map((s, j) => (
+          <Text key={s} style={fs.noteText}>
+            {j + 1}교시 · {s}
+          </Text>
+        ))}
+      </ExpandableTile>
+    </ScrollView>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#F7F8FA", flex: 1 },
+  body: { gap: 12, paddingBottom: 24, paddingHorizontal: 16 },
+  head: { alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 4 },
+  avatar: { borderRadius: 22, height: 44, width: 44 },
+  title: { color: "#191F28", fontSize: 18, fontWeight: "800" },
+  muted: { color: "rgba(0,0,0,0.5)", fontSize: 13 },
+  note: { backgroundColor: "#fff", borderRadius: 18, gap: 2, overflow: "hidden", padding: 16 },
+  who: { color: "rgba(0,0,0,0.45)", fontSize: 12, fontWeight: "600" },
+  noteTitle: { color: "#191F28", fontSize: 17, fontWeight: "700", paddingRight: 72 },
+  noteText: { color: "rgba(0,0,0,0.6)", fontSize: 14, lineHeight: 21 },
+  ok: { alignSelf: "flex-start", marginTop: 10, width: 120 },
+  stamp: { alignItems: "center", borderColor: "#E03131", borderRadius: 32, borderWidth: 3, height: 64, justifyContent: "center", position: "absolute", right: 16, top: 16, width: 64 },
+  stampText: { color: "#E03131", fontSize: 15, fontWeight: "800" },
+});
+`,
+  );
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -4240,6 +5335,14 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   fashion,
   beauty,
   hotspot,
+  chat,
+  ai,
+  market,
+  club,
+  dating,
+  survey,
+  jobs,
+  school,
 };
 
 export const RN_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];
