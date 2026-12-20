@@ -5922,7 +5922,9 @@ const hotspot = () =>
                       ],
                     ),
                   ),
-                  PinchZoom(
+                  SizedBox(
+                    height: 420,
+                    child: PinchZoom(
                     semanticLabel: '집 사진',
                     spring: kSpring,
                     child: SizedBox(
@@ -5962,6 +5964,7 @@ const hotspot = () =>
                       ),
                     ),
                   ),
+),
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text('+ 를 누르면 물건 정보 · 꾹 누르면 꾸미기 전', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black38)),
@@ -7757,6 +7760,1458 @@ const school = () =>
 ${GRAD}${BOUNCY}`),
   );
 
+/* ───────────── 미디어 분야 ───────────── */
+
+const PHYSICS = "import 'package:flutter/physics.dart';";
+
+/* ───────────── 영상: 끌어서 작은 창으로, 둘러보는 동안 계속 재생 ───────────── */
+
+const video = () =>
+  frame(
+    ["skeleton-shimmer"],
+    [ASYNC, PHYSICS],
+    stateful(
+      `  static const _videos = [
+    ('새벽의 추적자 1화', '드라마 채널', '52:10', Color(0xFF1E3A8A), Color(0xFF0F172A)),
+    ('우리 동네 요리왕 · 김치찌개 편', '예능 채널', '18:42', Color(0xFFEA580C), Color(0xFF7C2D12)),
+    ('바다 건너 일주일 · 첫날', '여행 채널', '24:05', Color(0xFF0891B2), Color(0xFF164E63)),
+    ('5분 만에 끝내는 스트레칭', '운동 채널', '5:12', Color(0xFF16A34A), Color(0xFF14532D)),
+    ('고양이가 상자를 좋아하는 이유', '동물 채널', '9:30', Color(0xFFCA8A04), Color(0xFF713F12)),
+  ];
+  // 0 = 크게, 1 = 작은 창
+  late final AnimationController _p = AnimationController.unbounded(vsync: this)..addListener(() => setState(() {}));
+  bool _loading = true;
+  bool _mini = false;
+  int? _cur;
+  int _sec = 0;
+  Timer? _load;
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _load = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _loading = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _load?.cancel();
+    _tick?.cancel();
+    _p.dispose();
+    super.dispose();
+  }
+
+  void _to(bool m, [double v = 0]) {
+    if (m != _mini) HapticFeedback.selectionClick();
+    _mini = m;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _p.value = m ? 1 : 0;
+    } else {
+      _p.animateWith(SpringSimulation(kSpring, _p.value, m ? 1 : 0, v));
+    }
+  }
+
+  void _open(int j) {
+    HapticFeedback.lightImpact();
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _sec++);
+    });
+    _p.value = 0;
+    setState(() {
+      _cur = j;
+      _sec = 0;
+      _mini = false;
+    });
+  }
+
+  void _close() {
+    HapticFeedback.selectionClick();
+    _tick?.cancel();
+    setState(() => _cur = null);
+  }
+
+  Widget _skeleton() => const Padding(
+        padding: EdgeInsets.only(bottom: 20),
+        child: Shimmer(
+          semanticLabel: '불러오는 중',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(aspectRatio: 16 / 9, child: SkeletonBox(radius: 0)),
+              SizedBox(height: 12),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: 36, height: 36, circle: true),
+                    SizedBox(width: 12),
+                    Expanded(child: SkeletonText(lines: 2)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _card(int j) {
+    final x = _videos[j];
+    return Semantics(
+      button: true,
+      label: '\${x.$1}, \${x.$2}, \${x.$3}',
+      excludeSemantics: true,
+      onTap: () => _open(j),
+      child: GestureDetector(
+        onTap: () => _open(j),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Container(
+                  decoration: _fGrad(x.$4, x.$5, 0),
+                  alignment: Alignment.bottomRight,
+                  padding: const EdgeInsets.all(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.8), borderRadius: BorderRadius.circular(4)),
+                    child: Text(x.$3, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(width: 36, height: 36, decoration: BoxDecoration(color: x.$4, shape: BoxShape.circle)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(x.$1, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                          Text('\${x.$2} · 조회수 \${(j + 3) * 7}만회', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFF0F0F0F),
+      child: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            final h = box.maxHeight;
+            const mw = 168.0;
+            const mh = 94.0;
+            final full = w * 9 / 16;
+            final p = _p.value;
+            final v = _cur == null ? null : _videos[_cur!];
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: ListView(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    children: [
+                      SizedBox(
+                        height: 48,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          children: [
+                            for (final (j, c) in const ['전체', '드라마', '예능', '여행', '운동'].indexed)
+                              Container(
+                                margin: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(color: j == 0 ? Colors.white : Colors.white12, borderRadius: BorderRadius.circular(8)),
+                                child: Text(c, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: j == 0 ? Colors.black : Colors.white)),
+                              ),
+                          ],
+                        ),
+                      ),
+                      for (var j = 0; j < _videos.length; j++) _loading ? _skeleton() : _card(j),
+                    ],
+                  ),
+                ),
+                if (v != null) ...[
+                  // 큰 화면 아래 설명. 작아질수록 아래로 빠지며 흐려진다
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: full + p * h,
+                    height: h - full,
+                    child: IgnorePointer(
+                      ignoring: _mini,
+                      child: Opacity(
+                        opacity: (1 - p / 0.6).clamp(0.0, 1.0),
+                        child: ColoredBox(
+                          color: const Color(0xFF0F0F0F),
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                            children: [
+                              Text(v.$1, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                              Text('\${v.$2} · 아래로 끌면 작게 볼 수 있어요', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                              const SizedBox(height: 20),
+                              const Text('다음 영상', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 8),
+                              for (var j = 0; j < _videos.length; j++)
+                                if (j != _cur)
+                                  Semantics(
+                                    button: true,
+                                    label: _videos[j].$1,
+                                    excludeSemantics: true,
+                                    onTap: () => _open(j),
+                                    child: GestureDetector(
+                                      onTap: () => _open(j),
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(bottom: 12),
+                                        child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Container(width: 140, height: 79, decoration: _fGrad(_videos[j].$4, _videos[j].$5, 6)),
+                                            const SizedBox(width: 12),
+                                            Expanded(child: Text(_videos[j].$1, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // 영상 창: 끌어 내리면 오른쪽 아래 작은 창으로, 놓으면 스프링으로 붙는다
+                  Positioned(
+                    left: p * (w - mw - 10),
+                    top: p * (h - mh - 10),
+                    width: w - p * (w - mw),
+                    height: full - p * (full - mh),
+                    child: Semantics(
+                      label: '\${v.$1} 재생 중, \${_mini ? '작은 창' : '크게'}',
+                      hint: _mini ? '누르면 크게' : '아래로 끌면 작은 창',
+                      onTap: _mini ? () => _to(false) : null,
+                      child: GestureDetector(
+                        onTap: _mini ? () => _to(false) : null,
+                        onVerticalDragStart: (_) => _p.stop(),
+                        onVerticalDragUpdate: (d) => _p.value = (_p.value + d.delta.dy / (h * 0.7)).clamp(0.0, 1.0),
+                        onVerticalDragEnd: (d) {
+                          final vy = d.velocity.pixelsPerSecond.dy / (h * 0.7);
+                          _to(vy.abs() > 0.8 ? vy > 0 : _p.value > 0.4, vy);
+                        },
+                        child: Container(
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [v.$4, v.$5], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                            borderRadius: BorderRadius.circular(p * 12),
+                            boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 24, offset: Offset(0, 8))],
+                          ),
+                          child: Stack(
+                            children: [
+                              const Center(child: Text('▶', style: TextStyle(color: Colors.white70, fontSize: 28))),
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: 3,
+                                child: ColoredBox(
+                                  color: Colors.white24,
+                                  child: FractionallySizedBox(
+                                    alignment: Alignment.centerLeft,
+                                    widthFactor: (_sec % 60) / 60,
+                                    child: const ColoredBox(color: Color(0xFFFF0033)),
+                                  ),
+                                ),
+                              ),
+                              if (_mini)
+                                Positioned(
+                                  right: 4,
+                                  top: 4,
+                                  child: Semantics(
+                                    button: true,
+                                    label: '닫기',
+                                    excludeSemantics: true,
+                                    onTap: _close,
+                                    child: GestureDetector(
+                                      onTap: _close,
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        alignment: Alignment.center,
+                                        decoration: const BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
+                                        child: const Text('✕', style: TextStyle(color: Colors.white, fontSize: 13)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+${GRAD}`,
+      "SingleTickerProviderStateMixin",
+    ),
+  );
+
+/* ───────────── 웹툰: 세로로 내려 보다가 끝에서 당기면 다음 화 ───────────── */
+
+const toon = () =>
+  frame(
+    ["double-tap-like"],
+    [],
+    stateful(`  static const _cuts = [
+    (Color(0xFFFDE68A), Color(0xFFFCA5A5), '오늘따라 이상하게 조용하네…', 360.0),
+    (Color(0xFFBFDBFE), Color(0xFFA5B4FC), '저기 누구 있어요?', 300.0),
+    (Color(0xFF1F2937), Color(0xFF111827), '……', 420.0),
+    (Color(0xFFFBCFE8), Color(0xFFF9A8D4), '깜짝이야! 너였구나!', 340.0),
+    (Color(0xFFBBF7D0), Color(0xFF86EFAC), '다음 이야기에 계속', 280.0),
+  ];
+  final _scroll = ScrollController();
+  int _ep = 12;
+  bool _bar = true;
+  double _last = 0;
+  double _pull = 0;
+  final Set<int> _liked = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final y = _scroll.offset;
+      if ((y - _last).abs() > 8) {
+        final show = y < _last || y < 40;
+        _last = y;
+        if (show != _bar) setState(() => _bar = show);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _ep++;
+      _pull = 0;
+      _liked.clear();
+    });
+    if (_scroll.hasClients) _scroll.animateTo(0, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.white,
+      child: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.only(top: 48),
+                children: [
+                  for (var j = 0; j < _cuts.length; j++)
+                    DoubleTapLike(
+                      key: ValueKey('$_ep-$j'),
+                      liked: _liked.contains(j),
+                      semanticLabel: '\${j + 1}번째 컷 좋아요',
+                      onChanged: (v) => setState(() => v ? _liked.add(j) : _liked.remove(j)),
+                      child: Container(
+                        height: _cuts[j].$4,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_cuts[j].$1, _cuts[j].$2]),
+                        ),
+                        padding: const EdgeInsets.all(24),
+                        child: Stack(
+                          children: [
+                            Center(child: Container(width: 96, height: 96, decoration: const BoxDecoration(color: Color(0x66FFFFFF), shape: BoxShape.circle))),
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: j == 2 ? Colors.black : Colors.white,
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6)],
+                                ),
+                                child: Text(_cuts[j].$3, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: j == 2 ? Colors.white : const Color(0xFF191F28))),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  // 끝에서 위로 당기면 원이 차오르고, 다 차면 놓아서 다음 화
+                  Semantics(
+                    button: true,
+                    label: '\${_ep + 1}화 보기',
+                    excludeSemantics: true,
+                    onTap: _next,
+                    child: GestureDetector(
+                      onTap: _next,
+                      onVerticalDragUpdate: (d) {
+                        final v = (_pull - d.delta.dy / 140).clamp(0.0, 1.0);
+                        if (v >= 1 && _pull < 1) HapticFeedback.selectionClick();
+                        setState(() => _pull = v);
+                      },
+                      onVerticalDragEnd: (_) => _pull >= 1 ? _next() : setState(() => _pull = 0),
+                      child: Container(
+                        height: 200,
+                        color: const Color(0xFFF7F8FA),
+                        alignment: Alignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 56,
+                              height: 56,
+                              child: CircularProgressIndicator(
+                                value: _pull,
+                                strokeWidth: 5,
+                                strokeCap: StrokeCap.round,
+                                color: const Color(0xFF00C473),
+                                backgroundColor: const Color(0xFFE5E8EB),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(_pull >= 1 ? '놓으면 다음 화' : '위로 당겨서 \${_ep + 1}화', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 내릴 땐 숨고 올릴 땐 나오는 머리
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              left: 0,
+              right: 0,
+              top: _bar ? 0 : -56,
+              height: 48,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: const BoxDecoration(color: Color(0xF2FFFFFF), border: Border(bottom: BorderSide(color: Color(0x0F000000)))),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('골목 끝 고양이 · $_ep화', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                    Text('♥ \${_liked.length}', style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+`),
+  );
+
+/* ───────────── 독서: 표지를 누르면 그 자리에서 커지며 책이 열린다 ───────────── */
+
+const book = () =>
+  frame(
+    ["page-turn"],
+    [],
+    stateful(`  static const _books = [
+    ('달빛 정원', '한여름', Color(0xFF4338CA), Color(0xFF1E1B4B), 0.42),
+    ('작은 섬의 하루', '윤바다', Color(0xFF0E7490), Color(0xFF164E63), 0.15),
+    ('느리게 걷는 법', '숲길', Color(0xFFB45309), Color(0xFF78350F), 0.78),
+    ('고양이의 서랍', '도토리', Color(0xFFBE185D), Color(0xFF831843), 0.0),
+    ('겨울 기차', '이눈', Color(0xFF475569), Color(0xFF1E293B), 0.0),
+    ('여름 레몬', '새콤', Color(0xFFCA8A04), Color(0xFF713F12), 0.0),
+  ];
+  static const _pages = [
+    '창문을 열자 밤공기가 방 안으로 천천히 들어왔다. 정원 끝 오래된 벤치 위에 달빛이 고여 있었다.',
+    '그녀는 신발을 신지 않은 채 잔디를 밟았다. 이슬이 발등을 적셨지만, 이상하게 차갑지 않았다.',
+    '벤치에 앉자 어디선가 낮은 노랫소리가 들렸다. 오래전에 잊었다고 생각한 노래였다.',
+    '노래는 정원 한가운데 우물에서 올라오고 있었다. 그녀는 한 걸음, 또 한 걸음 다가갔다.',
+  ];
+  final _keys = List.generate(6, (_) => GlobalKey());
+  final _stack = GlobalKey();
+  int? _open;
+  Rect? _from;
+
+  void _show(int j) {
+    HapticFeedback.lightImpact();
+    final b = _keys[j].currentContext?.findRenderObject() as RenderBox?;
+    final s = _stack.currentContext?.findRenderObject() as RenderBox?;
+    setState(() {
+      _open = j;
+      _from = b != null && s != null ? b.localToGlobal(Offset.zero, ancestor: s) & b.size : null;
+    });
+  }
+
+  void _close() {
+    HapticFeedback.selectionClick();
+    setState(() => _open = null);
+  }
+
+  Widget _cover(int j) {
+    final x = _books[j];
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [x.$3, x.$4]),
+        borderRadius: const BorderRadius.only(topLeft: Radius.circular(4), bottomLeft: Radius.circular(4), topRight: Radius.circular(10), bottomRight: Radius.circular(10)),
+        boxShadow: const [BoxShadow(color: Color(0x38000000), blurRadius: 14, offset: Offset(2, 6))],
+      ),
+      padding: const EdgeInsets.fromLTRB(10, 12, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(x.$1, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800, height: 1.2)),
+          const Spacer(),
+          Text(x.$2, style: const TextStyle(color: Colors.white70, fontSize: 10)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = _open;
+    return ColoredBox(
+      color: const Color(0xFFFAF7F2),
+      child: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final whole = Offset.zero & box.biggest;
+            return Stack(
+              key: _stack,
+              children: [
+                Positioned.fill(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    children: [
+                      const Text('내 서재', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 12),
+                      const Text('이어 읽기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black54)),
+                      const SizedBox(height: 8),
+                      GridView.count(
+                        crossAxisCount: 3,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: 3 / 4.9,
+                        children: [
+                          for (var j = 0; j < _books.length; j++)
+                            Semantics(
+                              button: true,
+                              label: '\${_books[j].$1} 열기',
+                              excludeSemantics: true,
+                              onTap: () => _show(j),
+                              child: GestureDetector(
+                                onTap: () => _show(j),
+                                child: Column(
+                                  children: [
+                                    Expanded(child: SizedBox(key: _keys[j], width: double.infinity, child: Opacity(opacity: o == j ? 0 : 1, child: _cover(j)))),
+                                    const SizedBox(height: 6),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(2),
+                                      child: LinearProgressIndicator(value: _books[j].$5, minHeight: 4, color: const Color(0xFF191F28), backgroundColor: Colors.black12),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                // 누른 표지 자리에서 화면 전체로 커진다 (컨테이너 변신)
+                if (o != null)
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey(o),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 460),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, _) {
+                      final r = Rect.lerp(_from ?? whole, whole, t)!;
+                      return Positioned.fromRect(
+                        rect: r,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10 * (1 - t)),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Opacity(opacity: (1 - t * 1.6).clamp(0.0, 1.0), child: _cover(o)),
+                              Opacity(
+                                opacity: ((t - 0.35) / 0.65).clamp(0.0, 1.0),
+                                child: ColoredBox(
+                                  color: const Color(0xFFFFFDF8),
+                                  child: t < 0.35
+                                      ? const SizedBox.shrink()
+                                      : OverflowBox(
+                                          alignment: Alignment.topCenter,
+                                          minWidth: whole.width,
+                                          maxWidth: whole.width,
+                                          minHeight: whole.height,
+                                          maxHeight: whole.height,
+                                          child: Column(
+                                            children: [
+                                              Padding(
+                                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                                child: Row(
+                                                  children: [
+                                                    IconButton(tooltip: '닫기', onPressed: _close, icon: const Icon(Icons.arrow_back_ios_new, size: 20)),
+                                                    Expanded(child: Text(_books[o].$1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+                                                    const SizedBox(width: 48),
+                                                  ],
+                                                ),
+                                              ),
+                                              Padding(
+                                                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                                                child: PageTurn(pages: _pages, height: 420, semanticLabel: _books[o].$1, spring: kSpring),
+                                              ),
+                                              const SizedBox(height: 16),
+                                              const Text('오른쪽을 누르거나 밀면 다음 쪽', style: TextStyle(fontSize: 12, color: Colors.black38)),
+                                            ],
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+`),
+  );
+
+/* ───────────── 뉴스: 카드로 넘기고 이모지로 반응 ───────────── */
+
+const news = () =>
+  frame(
+    ["skeleton-shimmer", "swipe-card-deck"],
+    [ASYNC],
+    stateful(`  static const _news = [
+    ('경제', '동네 시장 상인들, 함께 쓰는 배달 앱 만들었다', '작은 가게 열두 곳이 모여 수수료 없는 배달을 시작했다.', Color(0xFF3B82F6)),
+    ('과학', '올겨울 유성우, 자정 넘어 가장 잘 보인다', '도심을 벗어나 북동쪽 하늘을 보면 시간당 수십 개를 볼 수 있다.', Color(0xFF8B5CF6)),
+    ('생활', '버스 도착 알림, 다음 달부터 한 정거장 전에', '정류장 앞에서 기다리는 시간을 줄이려는 시도다.', Color(0xFF10B981)),
+    ('스포츠', '마지막 1분 역전골, 동네 축구팀 첫 우승', '창단 7년 만의 우승에 경기장이 들썩였다.', Color(0xFFF59E0B)),
+    ('문화', '폐교가 작은 미술관으로 돌아왔다', '교실마다 마을 사람들이 그린 그림이 걸렸다.', Color(0xFFEC4899)),
+  ];
+  static const _emoji = ['👍', '😮', '😢', '😡'];
+  final List<int> _count = [12, 4, 2, 1];
+  final List<(int, int)> _floats = [];
+  final List<Timer> _timers = [];
+  bool _loading = true;
+  int _seen = 0;
+  int _round = 0;
+  int _n = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timers.add(Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _loading = false);
+    }));
+  }
+
+  @override
+  void dispose() {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    super.dispose();
+  }
+
+  void _react(int j) {
+    HapticFeedback.lightImpact();
+    final id = _n++;
+    setState(() {
+      _count[j]++;
+      _floats.add((id, j));
+    });
+    _timers.add(Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _floats.removeWhere((f) => f.$1 == id));
+    }));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = _news.length - _seen;
+    return ColoredBox(
+      color: const Color(0xFFF2F4F6),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const Expanded(child: Text('오늘의 뉴스', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+                  Text('$left개 남음', style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: _loading
+                    ? Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                        child: const Shimmer(
+                          semanticLabel: '불러오는 중',
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SkeletonBox(width: 64, height: 20),
+                              SizedBox(height: 12),
+                              SkeletonText(lines: 2, lineHeight: 26),
+                              SizedBox(height: 24),
+                              SkeletonBox(height: 160),
+                            ],
+                          ),
+                        ),
+                      )
+                    : left > 0
+                        ? SwipeCardDeck<(String, String, String, Color)>(
+                            key: ValueKey(_round),
+                            items: _news,
+                            likeLabel: '저장',
+                            passLabel: '넘기기',
+                            spring: kSpring,
+                            onSwipe: (x, dir) => setState(() => _seen++),
+                            builder: (context, x) => Container(
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 30, offset: Offset(0, 8))],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(color: x.$4, borderRadius: BorderRadius.circular(99)),
+                                    child: Text(x.$1, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(x.$2, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.35)),
+                                  const SizedBox(height: 12),
+                                  Text(x.$3, style: const TextStyle(fontSize: 15, height: 1.6, color: Colors.black54)),
+                                  const Spacer(),
+                                  Container(height: 112, decoration: _fGrad(x.$4, const Color(0xFFF2F4F6), 16)),
+                                ],
+                              ),
+                            ),
+                          )
+                        : Container(
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('✓', style: TextStyle(fontSize: 36)),
+                                const SizedBox(height: 8),
+                                const Text('오늘 뉴스를 다 봤어요', style: TextStyle(fontWeight: FontWeight.w700)),
+                                TextButton(
+                                  onPressed: () => setState(() {
+                                    _seen = 0;
+                                    _round++;
+                                  }),
+                                  child: const Text('처음부터 다시', style: TextStyle(fontWeight: FontWeight.w600)),
+                                ),
+                              ],
+                            ),
+                          ),
+              ),
+              const SizedBox(height: 12),
+              // 누르면 이모지가 떠오르며 사라진다
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (var j = 0; j < _emoji.length; j++)
+                          Semantics(
+                            button: true,
+                            label: '\${_emoji[j]} 반응, \${_count[j]}',
+                            excludeSemantics: true,
+                            onTap: () => _react(j),
+                            child: GestureDetector(
+                              onTap: () => _react(j),
+                              child: Row(
+                                children: [
+                                  Text(_emoji[j], style: const TextStyle(fontSize: 22)),
+                                  const SizedBox(width: 6),
+                                  Text('\${_count[j]}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black54)),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    for (final f in _floats)
+                      Positioned(
+                        key: ValueKey(f.$1),
+                        left: f.$2 * 70.0 + 4,
+                        top: -6,
+                        child: IgnorePointer(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: 0, end: 1),
+                            duration: const Duration(milliseconds: 900),
+                            builder: (context, v, child) => Opacity(
+                              opacity: 1 - v,
+                              child: Transform.translate(offset: Offset(0, -120 * v), child: Transform.scale(scale: 0.6 + 0.8 * v, child: child)),
+                            ),
+                            child: Text(_emoji[f.$2], style: const TextStyle(fontSize: 26)),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+${GRAD}`),
+  );
+
+/* ───────────── 사진: 필터를 넘기고, 누르고 있으면 원본 ───────────── */
+
+/** 노을 진 산. 필터마다 색이 달라진다 */
+const SCENE = `
+class _FScene extends StatelessWidget {
+  const _FScene({required this.c});
+  // 하늘 위, 하늘 아래, 해, 산
+  final (Color, Color, Color, Color) c;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.$1, c.$2])),
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          children: [
+            Positioned(
+              left: box.maxWidth / 2 - box.maxWidth * 0.14,
+              top: box.maxHeight * 0.38,
+              child: Container(width: box.maxWidth * 0.28, height: box.maxWidth * 0.28, decoration: BoxDecoration(color: c.$3, shape: BoxShape.circle)),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: box.maxHeight * 0.38,
+              child: ClipPath(clipper: const _FHills(), child: ColoredBox(color: c.$4)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FHills extends CustomClipper<Path> {
+  const _FHills();
+
+  @override
+  Path getClip(Size s) {
+    const pts = [(0.0, 0.4), (0.18, 0.1), (0.35, 0.35), (0.55, 0.0), (0.75, 0.3), (1.0, 0.08)];
+    final p = Path()..moveTo(0, s.height * pts.first.$2);
+    for (final (x, y) in pts.skip(1)) {
+      p.lineTo(s.width * x, s.height * y);
+    }
+    return p
+      ..lineTo(s.width, s.height)
+      ..lineTo(0, s.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_FHills oldClipper) => false;
+}
+`;
+
+const photo = () =>
+  frame(
+    ["pinch-zoom", "hold-compare"],
+    [],
+    stateful(`  static const _filters = [
+    ('원본', (Color(0xFFF9A86B), Color(0xFF7A5BA8), Color(0xFFFFE29A), Color(0xFF1F2A4A))),
+    ('따뜻하게', (Color(0xFFFFA45C), Color(0xFFA0527A), Color(0xFFFFD27A), Color(0xFF3A2A3A))),
+    ('선명하게', (Color(0xFFFF9248), Color(0xFF6A3FC0), Color(0xFFFFEA7A), Color(0xFF14204A))),
+    ('흑백', (Color(0xFFBDBDBD), Color(0xFF6E6E6E), Color(0xFFEDEDED), Color(0xFF2E2E2E))),
+    ('시원하게', (Color(0xFFE8B09A), Color(0xFF5B6FB8), Color(0xFFFFF0C0), Color(0xFF1A2E5A))),
+    ('필름', (Color(0xFFE8B48C), Color(0xFF8A7398), Color(0xFFF5E2B0), Color(0xFF3B4058))),
+  ];
+  int _fx = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  Text('취소', style: TextStyle(color: Colors.white70, fontSize: 15)),
+                  Expanded(child: Text('편집', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700))),
+                  Text('저장', style: TextStyle(color: Color(0xFFFFD60A), fontSize: 15, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: PinchZoom(
+                        semanticLabel: '사진',
+                        spring: kSpring,
+                        child: HoldCompare(
+                          semanticLabel: '사진 보정',
+                          before: _FScene(c: _filters[0].$2),
+                          after: _FScene(c: _filters[_fx].$2),
+                          beforeLabel: '원본',
+                          afterLabel: _filters[_fx].$1,
+                          height: 420,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('꾹 누르면 원본 · 두 번 누르면 확대', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 112,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                children: [
+                  for (var j = 0; j < _filters.length; j++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: Semantics(
+                        button: true,
+                        selected: j == _fx,
+                        label: _filters[j].$1,
+                        excludeSemantics: true,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _fx = j);
+                        },
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _fx = j);
+                          },
+                          child: Column(
+                            children: [
+                              AnimatedScale(
+                                scale: j == _fx ? 1.06 : 1,
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.elasticOut,
+                                child: Container(
+                                  width: 68,
+                                  height: 68,
+                                  clipBehavior: Clip.antiAlias,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: j == _fx ? const Color(0xFFFFD60A) : Colors.transparent, width: 2),
+                                  ),
+                                  child: _FScene(c: _filters[j].$2),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(_filters[j].$1, style: TextStyle(fontSize: 11, fontWeight: j == _fx ? FontWeight.w700 : FontWeight.w400, color: j == _fx ? const Color(0xFFFFD60A) : Colors.white60)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+${SCENE}`),
+  );
+
+/* ───────────── 팬덤: 라이브에 하트 쏟기, 글·라이브·굿즈 오가기 ───────────── */
+
+const fandom = () =>
+  frame(
+    ["gooey-segmented", "floating-hearts", "double-tap-like"],
+    [ASYNC],
+    stateful(`  static const _chat = ['오늘 노래 너무 좋다', '처음 왔어요!', '목소리 무슨 일', '앵콜 앵콜', '사랑해요', '여기 새벽 3시예요'];
+  static const _posts = [('연습실에서 한 컷 📸', Color(0xFFF472B6)), ('오늘 무대 고마웠어요', Color(0xFF60A5FA)), ('새 앨범 녹음 끝!', Color(0xFFFBBF24))];
+  static const _goods = [('응원봉', Color(0xFFA78BFA)), ('포토카드 세트', Color(0xFFF9A8D4)), ('후드티', Color(0xFF93C5FD)), ('키링', Color(0xFFFDE68A))];
+  int _tab = 1;
+  int _hearts = 1280;
+  int _k = 3;
+  final Set<int> _likes = {};
+  final List<(int, String)> _msgs = [(0, _chat[0]), (1, _chat[1]), (2, _chat[2])];
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(milliseconds: 1600), (_) {
+      if (!mounted) return;
+      setState(() {
+        _msgs.add((_k, _chat[_k % _chat.length]));
+        _k++;
+        if (_msgs.length > 5) _msgs.removeAt(0);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Widget _live() => Container(
+        height: 360,
+        clipBehavior: Clip.antiAlias,
+        decoration: _fGrad(const Color(0xFF7C3AED), const Color(0xFFDB2777), 18),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 12,
+              top: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: const Color(0xFFFF0050), borderRadius: BorderRadius.circular(4)),
+                child: const Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+              ),
+            ),
+            Positioned(
+              left: 12,
+              bottom: 56,
+              child: IgnorePointer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final m in _msgs)
+                      TweenAnimationBuilder<double>(
+                        key: ValueKey(m.$1),
+                        tween: Tween<double>(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 300),
+                        builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(-10 * (1 - v), 0), child: child)),
+                        child: Container(
+                          margin: const EdgeInsets.only(top: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: const Color(0x59000000), borderRadius: BorderRadius.circular(99)),
+                          child: Text(m.$2, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              left: 0,
+              child: FloatingHearts(count: _hearts, onTap: () => setState(() => _hearts++), semanticLabel: '하트 보내기', color: const Color(0xFFFF4D8D), height: 330),
+            ),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black,
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          children: [
+            Row(
+              children: [
+                Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFF472B6), Color(0xFF7C3AED)]))),
+                const SizedBox(width: 12),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('별빛 소년단', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text('멤버십 · 팬 12만 명', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            GooeySegmentedControl(labels: const ['글', '라이브', '굿즈'], selected: _tab, onChanged: (i) => setState(() => _tab = i), trackColor: const Color(0xFF1F1F1F), spring: kSpring),
+            const SizedBox(height: 12),
+            if (_tab == 1) _live(),
+            if (_tab == 0)
+              for (var j = 0; j < _posts.length; j++)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(color: const Color(0xFF161616), borderRadius: BorderRadius.circular(18)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DoubleTapLike(
+                        liked: _likes.contains(j),
+                        semanticLabel: '\${_posts[j].$1} 좋아요',
+                        onChanged: (v) => setState(() => v ? _likes.add(j) : _likes.remove(j)),
+                        child: Container(height: 220, decoration: _fGrad(_posts[j].$2, const Color(0xFF111111), 0)),
+                      ),
+                      Padding(padding: const EdgeInsets.all(12), child: Text(_posts[j].$1, style: const TextStyle(color: Colors.white, fontSize: 14))),
+                    ],
+                  ),
+                ),
+            if (_tab == 2)
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.74,
+                children: [
+                  for (var j = 0; j < _goods.length; j++)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AspectRatio(aspectRatio: 1, child: Container(decoration: _fGrad(_goods[j].$2, const Color(0xFF222222), 14))),
+                        const SizedBox(height: 6),
+                        Text(_goods[j].$1, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+                        Text('\${(j + 2) * 9000}원', style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                      ],
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+${GRAD}`),
+  );
+
+/* ───────────── 공연: 대기 순서 → 좌석 확대 → 등급 색으로 거르기 ───────────── */
+
+const seats = () =>
+  frame(
+    ["pinch-zoom"],
+    [ASYNC, MATH],
+    stateful(`  static const _grades = {'VIP': (Color(0xFFA855F7), 154000), 'R': (Color(0xFFF43F5E), 132000), 'S': (Color(0xFF0EA5E9), 99000)};
+  static const _rows = 'ABCDEFGHIJ';
+  int _queue = 1240;
+  final Set<String> _on = {};
+  final List<String> _picked = [];
+  Timer? _t;
+
+  static String _gradeOf(int r) => r < 3 ? 'VIP' : (r < 6 ? 'R' : 'S');
+  static bool _taken(int r, int c) => (r * 7 + c * 13) % 5 < 3;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(milliseconds: 250), (t) {
+      if (!mounted) return;
+      final nx = math.max(0, _queue - 97);
+      if (nx == 0) {
+        HapticFeedback.mediumImpact();
+        t.cancel();
+      }
+      setState(() => _queue = nx);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  void _pick(String k, bool on) {
+    on ? HapticFeedback.selectionClick() : HapticFeedback.lightImpact();
+    setState(() {
+      if (on) {
+        _picked.remove(k);
+      } else {
+        if (_picked.length >= 2) _picked.removeAt(0);
+        _picked.add(k);
+      }
+    });
+  }
+
+  Widget _wait() => ColoredBox(
+        color: const Color(0xFF111111),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('앞에 기다리는 사람', style: TextStyle(color: Colors.white60, fontSize: 15)),
+              const SizedBox(height: 4),
+              Text('$_queue명', style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: 260,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: 1 - _queue / 1240),
+                    duration: const Duration(milliseconds: 240),
+                    builder: (context, v, _) => LinearProgressIndicator(value: v, minHeight: 8, color: const Color(0xFFF43F5E), backgroundColor: Colors.white24),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('이 화면을 나가면 순서가 뒤로 가요', style: TextStyle(color: Colors.white38, fontSize: 13)),
+            ],
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (_queue > 0) return _wait();
+    final total = _picked.fold<int>(0, (s, k) => s + _grades[_gradeOf(_rows.indexOf(k[0]))]!.$2);
+    return ColoredBox(
+      color: const Color(0xFF111111),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('별빛 콘서트 · 토 19:00', style: TextStyle(color: Colors.white54, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final g in _grades.keys)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Semantics(
+                            button: true,
+                            selected: _on.contains(g),
+                            label: '$g석만 보기',
+                            excludeSemantics: true,
+                            onTap: () => setState(() => _on.contains(g) ? _on.remove(g) : _on.add(g)),
+                            child: GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() => _on.contains(g) ? _on.remove(g) : _on.add(g));
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                height: 36,
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                decoration: BoxDecoration(color: _on.contains(g) ? Colors.white : Colors.white12, borderRadius: BorderRadius.circular(99)),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(width: 8, height: 8, decoration: BoxDecoration(color: _grades[g]!.$1, shape: BoxShape.circle)),
+                                    const SizedBox(width: 6),
+                                    Text(g, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _on.contains(g) ? Colors.black : Colors.white)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height: 300,
+                      child: PinchZoom(
+                      semanticLabel: '좌석 배치도',
+                      maxScale: 3,
+                      spring: kSpring,
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: const Color(0xFF1A1A1A), borderRadius: BorderRadius.circular(14)),
+                        child: Column(
+                          children: [
+                            FractionallySizedBox(
+                              widthFactor: 0.75,
+                              child: Container(
+                                height: 28,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.vertical(bottom: Radius.circular(40))),
+                                child: const Text('무대', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            for (var r = 0; r < _rows.length; r++)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: FittedBox(
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(width: 12, child: Text(_rows[r], style: const TextStyle(color: Colors.white38, fontSize: 8))),
+                                      for (var c = 0; c < 14; c++) _seat(r, c),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+),
+                    const SizedBox(height: 8),
+                    const Text('두 번 누르면 확대 · 최대 2자리', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.white10))),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_picked.isEmpty ? '자리를 골라 주세요' : _picked.join(', '), style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                        Text(_fWon(total), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                      ],
+                    ),
+                  ),
+                  Opacity(
+                    opacity: _picked.isEmpty ? 0.3 : 1,
+                    child: SizedBox(
+                      width: 120,
+                      child: _FBouncy(label: '결제하기', height: 48, color: const Color(0xFFF43F5E), ink: Colors.white, shadow: const Color(0xFF9F1239), onTap: () => HapticFeedback.mediumImpact()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _seat(int r, int c) {
+    final k = '\${_rows[r]}\${c + 1}';
+    final g = _gradeOf(r);
+    final off = _taken(r, c);
+    final dim = _on.isNotEmpty && !_on.contains(g);
+    final on = _picked.contains(k);
+    return Padding(
+      padding: EdgeInsets.only(left: 3, right: c == 6 ? 8 : 0),
+      child: Semantics(
+        button: !off,
+        selected: on,
+        label: '$k $g석\${off ? ' 팔림' : ''}',
+        excludeSemantics: true,
+        onTap: off ? null : () => _pick(k, on),
+        child: GestureDetector(
+          onTap: off ? null : () => _pick(k, on),
+          child: AnimatedScale(
+            scale: on ? 1.25 : 1,
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.elasticOut,
+            child: Container(
+              width: 17,
+              height: 17,
+              decoration: BoxDecoration(
+                color: off ? const Color(0xFF333333) : (on ? Colors.white : _grades[g]!.$1.withValues(alpha: dim ? 0.15 : 1)),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+${WON}${BOUNCY}`),
+  );
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -7798,6 +9253,13 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   survey,
   jobs,
   school,
+  video,
+  toon,
+  book,
+  news,
+  photo,
+  fandom,
+  seats,
 };
 
 export const DART_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];
