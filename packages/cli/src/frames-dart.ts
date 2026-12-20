@@ -2,7 +2,7 @@
 // 앱 뼈대(app_shell.dart) 끝에 붙고, 뼈대의 kBrand · kSpring · kBackground 를 그대로 쓴다.
 // 기법은 같은 폴더의 Tactile 템플릿을 불러 쓰고(motions 에 적은 것), 템플릿이 없는 손맛은 여기서 직접 그린다.
 
-import type { FrameKind } from "./frames.js";
+import { bookFrame, type FrameKind } from "./frames.js";
 
 export type FrameCode = { imports: string[]; motions: string[]; code: string };
 
@@ -276,7 +276,7 @@ class _FBox extends StatelessWidget {
                 builder: (context, t, child) => Positioned(
                   left: 96 + (j - 2) * 44 * t,
                   top: 90 - (90 + (j % 2) * 30) * t,
-                  child: Opacity(opacity: t.clamp(0, 1), child: child),
+                  child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
                 ),
                 child: Icon(j == 2 ? Icons.diamond_rounded : Icons.monetization_on_rounded, size: 30, color: j == 2 ? const Color(0xFF67E8F9) : const Color(0xFFFCD34D)),
               ),
@@ -1060,7 +1060,7 @@ const lesson = () =>
                         tween: Tween(end: _k / _quiz.length),
                         duration: const Duration(milliseconds: 400),
                         curve: Curves.easeOutBack,
-                        builder: (context, v, _) => LinearProgressIndicator(value: v.clamp(0, 1), minHeight: 12, color: const Color(0xFF58CC02), backgroundColor: const Color(0xFFF1F3F5)),
+                        builder: (context, v, _) => LinearProgressIndicator(value: v.clamp(0.0, 1.0), minHeight: 12, color: const Color(0xFF58CC02), backgroundColor: const Color(0xFFF1F3F5)),
                       ),
                     ),
                   ),
@@ -1398,7 +1398,7 @@ const draw = () =>
                           onScaleUpdate: (d) {
                             if (d.focalPointDelta.distance > 1) _moved = true;
                             if (d.pointerCount >= 2) {
-                              setState(() => _scale = (_startScale * d.scale).clamp(1, 3));
+                              setState(() => _scale = (_startScale * d.scale).clamp(1.0, 3.0));
                             } else if (_lines.isNotEmpty) {
                               setState(() => _lines.last.points.add(d.localFocalPoint / _scale));
                             }
@@ -1485,7 +1485,7 @@ const weather = () =>
   frame(
     ["scrubbing-chart", "rubber-band-refresh"],
     [],
-    stateful(`  static const _temps = [2.0, 1, 0, 1, 4, 7, 9, 10, 8, 6, 4, 3, 2];
+    stateful(`  static const _temps = <double>[2, 1, 0, 1, 4, 7, 9, 10, 8, 6, 4, 3, 2];
   int _at = 6;
   String _upd = '10분 전';
 
@@ -1600,41 +1600,16 @@ const weather = () =>
 
 /* ───────────── 예약·집안일: 고르기 → 날짜 칩·시간 칩 → 확정 → 진행 ───────────── */
 
-const BOOK = {
-  예약: {
-    title: "머리 하러 가기",
-    color: "0xFF7048E8",
-    services: [
-      ["커트", "40분 · 25,000원"],
-      ["펌", "2시간 · 89,000원"],
-      ["염색", "1시간 30분 · 70,000원"],
-    ],
-    wheel: ["인원", ["1명", "2명", "3명"]] as const,
-    steps: ["예약 확정", "방문 하루 전 알림", "방문", "완료"],
-  },
-  집안일: {
-    title: "집 청소 맡기기",
-    color: "0xFF0CA678",
-    services: [
-      ["기본 청소", "3시간 · 45,000원"],
-      ["꼼꼼 청소", "5시간 · 75,000원"],
-      ["이사 청소", "8시간 · 160,000원"],
-    ],
-    wheel: ["평수", ["10평대", "20평대", "30평대", "40평대"]] as const,
-    steps: ["예약 확정", "매니저 배정", "방문 중", "완료"],
-  },
-};
-
 const dList = (xs: readonly string[]) => `[${xs.map((x) => `'${x}'`).join(", ")}]`;
 
 const booking = (name: string) => {
-  const c = BOOK[name as keyof typeof BOOK] ?? BOOK.예약;
+  const c = bookFrame(name);
   return frame(
     ["wheel-picker", "live-tracker"],
     [ASYNC],
-    stateful(`  static const _color = Color(${c.color});
+    stateful(`  static const _color = Color(0xFF${c.color.slice(1)});
   static const _services = [${c.services.map(([n, d]) => `('${n}', '${d}')`).join(", ")}];
-  static const _wheel = ${dList(c.wheel[1])};
+  static const _wheel = ${dList(c.wheelItems)};
   static const _steps = ${dList(c.steps)};
   static const _times = ['10:00', '11:00', '13:00', '14:30', '16:00', '17:30'];
   static const _week = ['목', '금', '토', '일', '월', '화', '수'];
@@ -1791,8 +1766,8 @@ const booking = (name: string) => {
                 ),
               if (_svc != null) ...[
                 const SizedBox(height: 16),
-                const Text('${c.wheel[0]}', style: h),
-                WheelPicker(columns: const [_wheel], labels: const ['${c.wheel[0]}'], visible: 3, spring: kSpring, onChanged: (v) => setState(() => _pick = v.first)),
+                const Text('${c.wheelLabel}', style: h),
+                WheelPicker(columns: const [_wheel], labels: const ['${c.wheelLabel}'], visible: 3, spring: kSpring, onChanged: (v) => setState(() => _pick = v.first)),
                 const SizedBox(height: 16),
                 const Text('날짜', style: h),
                 const SizedBox(height: 8),
@@ -2062,7 +2037,7 @@ const calendar = () =>
           },
           onVerticalDragUpdate: (d) {
             final before = _snap(_dy);
-            setState(() => _dy = (_dy + d.delta.dy).clamp(0, 12 * _hour - ev.len / 60 * _hour));
+            setState(() => _dy = (_dy + d.delta.dy).clamp(0.0, 12 * _hour - ev.len / 60 * _hour));
             if (_snap(_dy) != before) HapticFeedback.selectionClick(); // 15분 눈금마다 딸깍
           },
           onVerticalDragEnd: (_) => setState(() {

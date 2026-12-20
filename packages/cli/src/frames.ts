@@ -178,3 +178,37 @@ export function pruneUnused(code: string, lang: "ts" | "dart"): string {
   }
   return code;
 }
+
+/* ───────────── 화면 안에 넣는 예시 자료(두 프레임워크가 함께 쓴다) ───────────── */
+
+export type BookFrame = { title: string; color: string; services: string[][]; wheelLabel: string; wheelItems: string[]; steps: string[] };
+
+const BOOK_FRAMES: Record<string, BookFrame> = {
+  예약: {
+    title: "머리 하러 가기",
+    color: "#7048E8",
+    services: [
+      ["커트", "40분 · 25,000원"],
+      ["펌", "2시간 · 89,000원"],
+      ["염색", "1시간 30분 · 70,000원"],
+    ],
+    wheelLabel: "인원",
+    wheelItems: ["1명", "2명", "3명"],
+    steps: ["예약 확정", "방문 하루 전 알림", "방문", "완료"],
+  },
+  집안일: {
+    title: "집 청소 맡기기",
+    color: "#0CA678",
+    services: [
+      ["기본 청소", "3시간 · 45,000원"],
+      ["꼼꼼 청소", "5시간 · 75,000원"],
+      ["이사 청소", "8시간 · 160,000원"],
+    ],
+    wheelLabel: "평수",
+    wheelItems: ["10평대", "20평대", "30평대", "40평대"],
+    steps: ["예약 확정", "매니저 배정", "방문 중", "완료"],
+  },
+};
+
+/** 예약형 화면(예약·집안일)의 예시 자료. 다른 분야 이름이면 예약 것을 쓴다 */
+export const bookFrame = (name: string): BookFrame => BOOK_FRAMES[name] ?? BOOK_FRAMES["예약"];
