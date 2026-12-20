@@ -2984,6 +2984,1229 @@ const fs = StyleSheet.create({
 `,
   );
 
+/* ───────────── 쇼핑 분야 공통 ───────────── */
+
+const WON = `
+const fWon = (n: number) => \`\${n.toLocaleString("ko-KR")}원\`;
+`;
+
+/** 비율로 자리 잡기 (그림 그릴 때) */
+const AT = `
+const fAt = (x: number, y: number, w: number, h: number): ViewStyle => ({ position: "absolute", left: \`\${x * 100}%\`, top: \`\${y * 100}%\`, width: \`\${w * 100}%\`, height: \`\${h * 100}%\` });
+`;
+
+/** 두 색 물감: 바탕색 위에 둘째 색이 번진다 */
+const GRAD = `
+function FGrad({ a, b, style, children }: { a: string; b: string; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  return (
+    <View style={[{ backgroundColor: a, overflow: "hidden" }, style]}>
+      <View pointerEvents="none" style={{ position: "absolute", right: "-30%", bottom: "-30%", width: "95%", height: "95%", borderRadius: 999, backgroundColor: b, opacity: 0.55 }} />
+      {children}
+    </View>
+  );
+}
+`;
+
+/** 눌리면 쏙 들어갔다가 통통 튀는 큰 버튼 */
+const BTN = `
+function FBtn({ label, onPress, bg, ink, height }: { label: string; onPress: () => void; bg: string; ink: string; height: number }) {
+  const s = useRef(new Animated.Value(1)).current;
+  const to = (v: number, bouncy: boolean) => Animated.spring(s, { toValue: v, useNativeDriver: true, ...(bouncy ? { stiffness: 600, damping: 9, mass: 1 } : { stiffness: 900, damping: 40, mass: 1 }) }).start();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPressIn={() => to(0.94, false)}
+      onPressOut={() => to(1, true)}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
+    >
+      <Animated.View style={{ height, borderRadius: 16, backgroundColor: bg, alignItems: "center", justifyContent: "center", transform: [{ scale: s }] }}>
+        <Text style={{ color: ink, fontSize: 16, fontWeight: "700" }}>{label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+`;
+
+/** 화면 안에서 아래에서 올라오는 시트. 바깥을 누르면 닫힌다 */
+const SHEET = `
+function FSheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+  const y = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(y, { toValue: open ? 1 : 0, useNativeDriver: true, ...SPRING }).start();
+  }, [open, y]);
+  return (
+    <View
+      pointerEvents={open ? "auto" : "none"}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
+      style={StyleSheet.absoluteFill}
+    >
+      <Pressable accessibilityLabel="닫기" onPress={onClose} style={StyleSheet.absoluteFill}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,0,0,0.4)", opacity: y }]} />
+      </Pressable>
+      <Animated.View
+        accessibilityViewIsModal
+        accessibilityLabel={label}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: "#fff",
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          paddingHorizontal: 20,
+          paddingTop: 10,
+          paddingBottom: 24,
+          transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [600, 0] }) }],
+        }}
+      >
+        <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.12)", marginBottom: 14 }} />
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+`;
+
+/** 아래에 떠 있는 장바구니 막대: 개수가 바뀌면 통통 튄다 */
+const CART = `
+function FCart({ count, total, label, onPress, note }: { count: number; total: number; label: string; onPress: (() => void) | null; note: string | null }) {
+  const y = useRef(new Animated.Value(0)).current;
+  const pop = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.spring(y, { toValue: count > 0 ? 1 : 0, useNativeDriver: true, ...SPRING }).start();
+    if (count > 0) {
+      pop.setValue(1.5);
+      Animated.spring(pop, { toValue: 1, useNativeDriver: true, stiffness: 600, damping: 12, mass: 1 }).start();
+    }
+  }, [count, y, pop]);
+  return (
+    <Animated.View
+      pointerEvents={count > 0 ? "box-none" : "none"}
+      style={{ position: "absolute", left: 12, right: 12, bottom: 12, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [140, 0] }) }] }}
+    >
+      {note && (
+        <View style={{ alignSelf: "flex-start", backgroundColor: "#191F28", borderRadius: 99, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 6 }}>
+          <Text style={{ color: "#fff", fontSize: 12, fontWeight: "600" }}>{note}</Text>
+        </View>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={\`\${label}, \${count}개\`}
+        disabled={!onPress}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          onPress?.();
+        }}
+        style={{ height: 56, borderRadius: 16, backgroundColor: "#191F28", flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 }}
+      >
+        <Animated.View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", transform: [{ scale: pop }] }}>
+          <Text style={{ fontSize: 14, fontWeight: "800", color: "#191F28" }}>{count}</Text>
+        </Animated.View>
+        <Text style={{ flex: 1, color: "#fff", fontSize: 16, fontWeight: "700" }}>{label}</Text>
+        <RollingCounter value={total} suffix="원" style={{ color: "#fff", fontSize: 16, fontWeight: "800" }} />
+      </Pressable>
+    </Animated.View>
+  );
+}
+`;
+
+/** 고르면 까맣게 차오르는 칸 */
+const CHOICE = `
+function FChoice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on }}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        height: 44,
+        paddingHorizontal: 16,
+        borderRadius: 12,
+        borderWidth: 2,
+        borderColor: on ? "#191F28" : "rgba(0,0,0,0.1)",
+        backgroundColor: on ? "#191F28" : "#fff",
+        alignItems: "center",
+        justifyContent: "center",
+        transform: [{ scale: pressed ? 0.94 : 1 }],
+      })}
+    >
+      <Text style={{ fontSize: 15, fontWeight: "700", color: on ? "#fff" : "#191F28" }}>{label}</Text>
+    </Pressable>
+  );
+}
+`;
+
+/** 사진 위의 + 점 */
+const DOT = `
+function FDot({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const s = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.spring(s, { toValue: on ? 1.25 : 1, useNativeDriver: true, stiffness: 500, damping: 9, mass: 1 }).start();
+  }, [on, s]);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+    >
+      <Animated.View
+        style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 3, borderColor: "#fff", backgroundColor: on ? "#191F28" : "#fff", alignItems: "center", justifyContent: "center", elevation: 4, shadowOpacity: 0.25, shadowRadius: 6, transform: [{ scale: s }] }}
+      >
+        <Text style={{ fontSize: 16, fontWeight: "800", color: on ? "#fff" : "#191F28" }}>+</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+`;
+
+/* ───────────── 쇼핑: 사진 넘기기 → 옵션 시트 → 밀어서 결제 ───────────── */
+
+const shop = () =>
+  frame(
+    ["snap-carousel", "slide-to-act"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "View", "type StyleProp", "type ViewStyle")],
+    `${GRAD}${BTN}${SHEET}${CHOICE}
+const F_SHOTS = [
+  ["#E7E5E4", "#A8A29E"],
+  ["#D6D3D1", "#78716C"],
+  ["#F5F5F4", "#D6D3D1"],
+  ["#E7E5E4", "#57534E"],
+];
+
+/** 분야 화면 — 첫 탭. 사진 넘기기 → 옵션 시트 → 밀어서 결제 */
+function Frame({ topInset }: { topInset: number }) {
+  const [open, setOpen] = useState(false);
+  const [size, setSize] = useState<string | null>(null);
+  const [paid, setPaid] = useState(false);
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <ScrollView contentContainerStyle={fs.scroll}>
+        <SnapCarousel
+          data={F_SHOTS}
+          keyOf={(c) => c.join()}
+          height={340}
+          itemFraction={1}
+          spacing={0}
+          borderRadius={0}
+          accessibilityLabel="상품 사진"
+          spring={SPRING}
+          renderItem={(c, j) => (
+            <FGrad a={c[0]} b={c[1]} style={fs.shot}>
+              <View style={[fs.knit, { transform: [{ rotate: \`\${j * 6 - 8}deg\` }] }]} />
+            </FGrad>
+          )}
+        />
+        <View style={fs.info}>
+          <Text style={fs.muted}>기본 옷장</Text>
+          <Text style={fs.name}>가벼운 울 니트 · 차콜</Text>
+          <Text style={fs.priceRow}>
+            <Text style={fs.sale}>30% </Text>
+            <Text style={fs.price}>48,300원</Text>
+          </Text>
+          <Text style={fs.muted}>★ 4.8 · 후기 1,203개 · 내일 도착</Text>
+          <View style={fs.perks}>
+            {["무료 배송", "무료 반품", "포인트 2%"].map((x) => (
+              <View key={x} style={fs.perk}>
+                <Text style={fs.perkText}>{x}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
+      <View style={fs.buy}>
+        <FBtn label={paid ? "주문 완료 ✓" : "구매하기"} onPress={() => setOpen(true)} bg="#191F28" ink="#fff" height={56} />
+      </View>
+      <FSheet open={open} onClose={() => setOpen(false)} label="옵션 고르기">
+        <Text style={fs.h}>사이즈</Text>
+        <View style={fs.sizes}>
+          {["S", "M", "L", "XL"].map((s) => (
+            <View key={s} style={fs.flex}>
+              <FChoice label={s} on={size === s} onPress={() => setSize(s)} />
+            </View>
+          ))}
+        </View>
+        {size ? (
+          <SlideToAct
+            key={size}
+            label={\`밀어서 \${size} 사이즈 결제\`}
+            doneLabel="결제 완료"
+            spring={SPRING}
+            onComplete={() => {
+              setPaid(true);
+              setTimeout(() => setOpen(false), 700);
+            }}
+          />
+        ) : (
+          <View style={fs.wait}>
+            <Text style={fs.waitText}>사이즈를 먼저 골라 주세요</Text>
+          </View>
+        )}
+      </FSheet>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  flex: { flex: 1 },
+  scroll: { paddingBottom: 100 },
+  shot: { alignItems: "center", flex: 1, justifyContent: "center" },
+  knit: { backgroundColor: "#44403C", borderBottomLeftRadius: 12, borderBottomRightRadius: 12, borderTopLeftRadius: 30, borderTopRightRadius: 30, height: 160, width: 128 },
+  info: { gap: 4, paddingHorizontal: 20, paddingTop: 16 },
+  muted: { color: "rgba(0,0,0,0.45)", fontSize: 13 },
+  name: { color: "#191F28", fontSize: 20, fontWeight: "700" },
+  priceRow: { marginTop: 4 },
+  sale: { color: "#F04452", fontSize: 18, fontWeight: "800" },
+  price: { color: "#191F28", fontSize: 22, fontWeight: "800" },
+  perks: { flexDirection: "row", gap: 8, marginTop: 16 },
+  perk: { alignItems: "center", backgroundColor: "#F7F8FA", borderRadius: 12, flex: 1, paddingVertical: 12 },
+  perkText: { color: "rgba(0,0,0,0.55)", fontSize: 12, fontWeight: "600" },
+  buy: { bottom: 12, left: 16, position: "absolute", right: 16 },
+  h: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  sizes: { flexDirection: "row", gap: 8, marginBottom: 20, marginTop: 12 },
+  wait: { alignItems: "center", backgroundColor: "#F2F4F6", borderRadius: 28, height: 56, justifyContent: "center" },
+  waitText: { color: "rgba(0,0,0,0.4)", fontSize: 15, fontWeight: "600" },
+});
+`,
+  );
+
+/* ───────────── 장보기: 담을 때마다 떠 있는 막대가 바뀌고, 마감 시간이 줄어든다 ───────────── */
+
+const grocery = () =>
+  frame(
+    ["haptic-slider", "rolling-counter"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "LayoutAnimation", "Pressable", "ScrollView", "StyleSheet", "Text", "View", "type StyleProp", "type ViewStyle")],
+    `${WON}${GRAD}${CART}${CHOICE}
+const F_GOODS = [
+  { name: "유기농 바나나", unit: "1송이", price: 4980, c: ["#FEF08A", "#FACC15"] },
+  { name: "제주 당근", unit: "1kg", price: 3480, c: ["#FDBA74", "#EA580C"] },
+  { name: "무항생제 달걀", unit: "10구", price: 5980, c: ["#FEF3C7", "#D6D3D1"] },
+  { name: "두부 한 모", unit: "300g", price: 1980, c: ["#F5F5F4", "#E7E5E4"] },
+  { name: "시금치", unit: "1단", price: 2480, c: ["#86EFAC", "#15803D"] },
+  { name: "우유", unit: "900ml", price: 2780, c: ["#E0F2FE", "#7DD3FC"] },
+];
+
+function FRound({ label, text, onPress, light }: { label: string; text: string; onPress: () => void; light: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => [fs.round, light && fs.roundLight, pressed && { transform: [{ scale: 0.85 }] }]}>
+      <Text style={[fs.roundText, light && fs.ink]}>{text}</Text>
+    </Pressable>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 담을 때마다 막대가 통통, 마감 시간이 줄어든다 */
+function Frame({ topInset }: { topInset: number }) {
+  const [qty, setQty] = useState(F_GOODS.map(() => 0));
+  const [grams, setGrams] = useState(600);
+  const [beef, setBeef] = useState(false);
+  const [left, setLeft] = useState(2 * 3600 + 14 * 60 + 33);
+  useEffect(() => {
+    // 오늘 마감까지 남은 시간이 1초씩 줄어든다
+    const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const add = (j: number, d: number) => {
+    if (d > 0) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    else Haptics.selectionAsync();
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setQty((q) => q.map((v, k) => (k === j ? Math.max(0, v + d) : v)));
+  };
+  const count = qty.reduce((a, b) => a + b, 0) + (beef ? 1 : 0);
+  const total = qty.reduce((s, v, j) => s + v * F_GOODS[j].price, 0) + (beef ? Math.round((grams / 100) * 6900) : 0);
+  const hh = Math.floor(left / 3600);
+  const mm = Math.floor((left % 3600) / 60);
+  const ss = String(left % 60).padStart(2, "0");
+  return (
+    <View style={[fs.page, { paddingTop: topInset + 8 }]}>
+      <ScrollView contentContainerStyle={fs.body}>
+        <Text style={fs.title}>내일 아침 도착</Text>
+        <View style={fs.grid}>
+          {F_GOODS.map((g, j) => (
+            <View key={g.name} style={fs.cell}>
+              <FGrad a={g.c[0]} b={g.c[1]} style={fs.photo}>
+                <View style={fs.corner}>
+                  {qty[j] === 0 ? (
+                    <FRound label={\`\${g.name} 담기\`} text="+" onPress={() => add(j, 1)} light />
+                  ) : (
+                    <View style={fs.stepper}>
+                      <FRound label="빼기" text="−" onPress={() => add(j, -1)} light={false} />
+                      <Text style={fs.qty}>{qty[j]}</Text>
+                      <FRound label="더하기" text="+" onPress={() => add(j, 1)} light={false} />
+                    </View>
+                  )}
+                </View>
+              </FGrad>
+              <Text numberOfLines={1} style={fs.name}>
+                {g.name}
+              </Text>
+              <Text style={fs.muted}>{g.unit}</Text>
+              <Text style={fs.price}>{fWon(g.price)}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={fs.beef}>
+          <View style={fs.row}>
+            <View style={fs.flex}>
+              <Text style={fs.beefName}>한우 국거리</Text>
+              <Text style={fs.muted}>100g 6,900원 · 원하는 만큼</Text>
+            </View>
+            <FChoice label={beef ? "담음" : "담기"} on={beef} onPress={() => setBeef((b) => !b)} />
+          </View>
+          <HapticSlider value={grams} onValueChange={setGrams} min={300} max={1200} step={100} format={(v) => \`\${v}g\`} accessibilityLabel="무게" spring={SPRING} />
+        </View>
+      </ScrollView>
+      <FCart count={count} total={total} label="장바구니 보기" onPress={null} note={\`\${hh}시간 \${mm}분 \${ss}초 안에 주문하면 내일 아침 도착\`} />
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  flex: { flex: 1 },
+  body: { paddingBottom: 130, paddingHorizontal: 16 },
+  title: { color: "#191F28", fontSize: 22, fontWeight: "800" },
+  grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -6, marginTop: 12 },
+  cell: { marginBottom: 16, paddingHorizontal: 6, width: "50%" },
+  photo: { aspectRatio: 1, borderRadius: 16 },
+  corner: { bottom: 8, position: "absolute", right: 8 },
+  round: { alignItems: "center", borderRadius: 18, height: 36, justifyContent: "center", width: 36 },
+  roundLight: { backgroundColor: "#fff", elevation: 3, shadowOpacity: 0.15, shadowRadius: 6 },
+  roundText: { color: "#fff", fontSize: 20 },
+  ink: { color: "#191F28" },
+  stepper: { alignItems: "center", backgroundColor: "#191F28", borderRadius: 20, flexDirection: "row", paddingHorizontal: 2 },
+  qty: { color: "#fff", fontWeight: "700", textAlign: "center", width: 24 },
+  name: { color: "#191F28", fontSize: 14, fontWeight: "600", marginTop: 6 },
+  muted: { color: "rgba(0,0,0,0.45)", fontSize: 12 },
+  price: { color: "#191F28", fontSize: 15, fontWeight: "800" },
+  beef: { backgroundColor: "#FFF5F5", borderRadius: 18, gap: 12, marginTop: 8, padding: 16 },
+  row: { alignItems: "center", flexDirection: "row", gap: 8 },
+  beefName: { color: "#191F28", fontSize: 15, fontWeight: "700" },
+});
+`,
+  );
+
+/* ───────────── 주문: 따라오는 분류 탭 → 옵션 시트 → 배달 진행 ───────────── */
+
+const order = () =>
+  frame(
+    ["sticky-tab-sync", "live-tracker", "rolling-counter"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "Pressable", "StyleSheet", "Text", "View")],
+    `${WON}${BTN}${SHEET}${CART}
+const F_MENU: { cat: string; items: { name: string; price: number; d: string }[] }[] = [
+  { cat: "인기", items: [{ name: "바삭 치킨 반반", price: 21000, d: "양념 반 · 후라이드 반" }, { name: "파닭", price: 23000, d: "대파 듬뿍" }] },
+  { cat: "치킨", items: [{ name: "후라이드", price: 18000, d: "겉바속촉" }, { name: "간장 치킨", price: 20000, d: "단짠 간장" }, { name: "매운 양념", price: 20000, d: "땀나는 매운맛" }] },
+  { cat: "사이드", items: [{ name: "치즈볼 5알", price: 5000, d: "쭉 늘어나는" }, { name: "감자튀김", price: 4000, d: "두껍게" }] },
+  { cat: "음료", items: [{ name: "콜라 1.25L", price: 2500, d: "" }, { name: "사이다 1.25L", price: 2500, d: "" }] },
+];
+const F_OPTS = [
+  { name: "보통", add: 0 },
+  { name: "순살로 변경", add: 2000 },
+  { name: "뼈 많이", add: 0 },
+];
+const F_TITLES = ["주문을 받았어요", "맛있게 만들고 있어요", "가게에서 출발했어요", "도착했어요!"];
+
+/** 가게에서 집까지 오토바이가 달린다 */
+function FRoad({ step }: { step: number }) {
+  const x = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(x, { toValue: [0.08, 0.08, 0.5, 0.82][step], duration: 1600, useNativeDriver: false }).start();
+  }, [step, x]);
+  return (
+    <View style={fs.road}>
+      <View style={fs.lane} />
+      <Text style={[fs.emoji, { left: 10 }]}>🏪</Text>
+      <Text style={[fs.emoji, { right: 10 }]}>🏠</Text>
+      <Animated.Text style={[fs.bike, { left: x.interpolate({ inputRange: [0, 1], outputRange: ["0%", "88%"] }) }]}>🛵</Animated.Text>
+    </View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 따라오는 분류 탭 → 옵션 시트 → 배달 진행 */
+function Frame({ topInset }: { topInset: number }) {
+  const [open, setOpen] = useState(false);
+  const [cur, setCur] = useState(F_MENU[0].items[0]);
+  const [opt, setOpt] = useState(0);
+  const [n, setN] = useState(1);
+  const [cart, setCart] = useState({ count: 0, total: 0 });
+  const [step, setStep] = useState(-1);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => {
+    const t = timers.current;
+    return () => t.forEach(clearTimeout);
+  }, []);
+  const order = () => {
+    setStep(0);
+    [1, 2, 3].forEach((s) =>
+      timers.current.push(
+        setTimeout(() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setStep(s);
+        }, 1800 * s),
+      ),
+    );
+  };
+  if (step >= 0)
+    return (
+      <View style={[fs.page, fs.track, { paddingTop: topInset + 16 }]}>
+        <Text style={fs.big}>{F_TITLES[step]}</Text>
+        <Text style={fs.muted}>바삭 치킨집 · {cart.count}개</Text>
+        <FRoad step={step} />
+        <LiveTracker steps={["주문 접수", "조리 중", "배달 중", "도착"]} current={step} eta={step < 3 ? \`\${(3 - step) * 9}분\` : undefined} color="#2AC1BC" spring={SPRING} />
+        <View style={fs.flex} />
+        <FBtn
+          label="메뉴로 돌아가기"
+          bg="#F2F4F6"
+          ink="rgba(0,0,0,0.6)"
+          height={48}
+          onPress={() => {
+            timers.current.forEach(clearTimeout);
+            timers.current = [];
+            setStep(-1);
+            setCart({ count: 0, total: 0 });
+          }}
+        />
+      </View>
+    );
+  const price = (cur.price + F_OPTS[opt].add) * n;
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <StickyTabSync
+        color="#191F28"
+        spring={SPRING}
+        header={
+          <View style={fs.store}>
+            <Text style={fs.storeName}>바삭 치킨집</Text>
+            <Text style={fs.muted}>★ 4.9 · 배달 25~35분 · 배달비 2,000원</Text>
+          </View>
+        }
+        sections={F_MENU.map((m, k) => ({
+          key: m.cat,
+          title: m.cat,
+          content: (
+            <View style={[fs.section, k === F_MENU.length - 1 && fs.last]}>
+              <Text style={fs.cat}>{m.cat}</Text>
+              {m.items.map((it) => (
+                <Pressable
+                  key={it.name}
+                  accessibilityRole="button"
+                  accessibilityLabel={\`\${it.name} \${fWon(it.price)}\`}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setCur(it);
+                    setOpt(0);
+                    setN(1);
+                    setOpen(true);
+                  }}
+                  style={fs.item}
+                >
+                  <View style={fs.flex}>
+                    <Text style={fs.itemName}>{it.name}</Text>
+                    {!!it.d && <Text style={fs.muted}>{it.d}</Text>}
+                    <Text style={fs.itemPrice}>{fWon(it.price)}</Text>
+                  </View>
+                  <View style={fs.thumb} />
+                </Pressable>
+              ))}
+            </View>
+          ),
+        }))}
+      />
+      <FCart count={cart.count} total={cart.total} label="주문하기" onPress={order} note={null} />
+      <FSheet open={open} onClose={() => setOpen(false)} label="옵션">
+        <Text style={fs.big}>{cur.name}</Text>
+        {F_OPTS.map((o, j) => (
+          <Pressable
+            key={o.name}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: j === opt }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              setOpt(j);
+            }}
+            style={fs.opt}
+          >
+            <View style={[fs.radio, j === opt && fs.radioOn]}>{j === opt && <View style={fs.radioDot} />}</View>
+            <Text style={fs.optName}>{o.name}</Text>
+            {o.add > 0 && <Text style={fs.muted}>+{fWon(o.add)}</Text>}
+          </Pressable>
+        ))}
+        <View style={fs.buyRow}>
+          <View style={fs.stepper}>
+            <Pressable accessibilityRole="button" accessibilityLabel="빼기" onPress={() => (Haptics.selectionAsync(), setN((x) => Math.max(1, x - 1)))} style={fs.stepBtn}>
+              <Text style={fs.stepText}>−</Text>
+            </Pressable>
+            <Text style={fs.n}>{n}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="더하기" onPress={() => (Haptics.selectionAsync(), setN((x) => x + 1))} style={fs.stepBtn}>
+              <Text style={fs.stepText}>+</Text>
+            </Pressable>
+          </View>
+          <View style={fs.flex}>
+            <FBtn
+              label={\`\${fWon(price)} 담기\`}
+              bg="#2AC1BC"
+              ink="#fff"
+              height={48}
+              onPress={() => {
+                setCart((c) => ({ count: c.count + n, total: c.total + price }));
+                setOpen(false);
+              }}
+            />
+          </View>
+        </View>
+      </FSheet>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  flex: { flex: 1 },
+  track: { gap: 8, paddingBottom: 16, paddingHorizontal: 20 },
+  big: { color: "#191F28", fontSize: 22, fontWeight: "800" },
+  muted: { color: "rgba(0,0,0,0.45)", fontSize: 13 },
+  road: { backgroundColor: "#EEF1EC", borderRadius: 20, height: 150, marginVertical: 16 },
+  lane: { backgroundColor: "#fff", borderRadius: 4, height: 8, left: 24, position: "absolute", right: 24, top: 71 },
+  emoji: { fontSize: 24, position: "absolute", top: 58 },
+  bike: { fontSize: 26, position: "absolute", top: 36 },
+  store: { paddingHorizontal: 16, paddingVertical: 4 },
+  storeName: { color: "#191F28", fontSize: 20, fontWeight: "800" },
+  section: { paddingHorizontal: 16, paddingTop: 16 },
+  last: { paddingBottom: 260 },
+  cat: { color: "#191F28", fontSize: 17, fontWeight: "800", marginBottom: 4 },
+  item: { alignItems: "center", borderBottomColor: "rgba(0,0,0,0.05)", borderBottomWidth: 1, flexDirection: "row", gap: 12, paddingVertical: 14 },
+  itemName: { color: "#191F28", fontSize: 16, fontWeight: "600" },
+  itemPrice: { color: "#191F28", fontSize: 15, fontWeight: "700", marginTop: 4 },
+  thumb: { backgroundColor: "#FDBA74", borderRadius: 12, height: 72, width: 72 },
+  opt: { alignItems: "center", flexDirection: "row", gap: 12, paddingVertical: 8 },
+  radio: { alignItems: "center", borderColor: "rgba(0,0,0,0.25)", borderRadius: 10, borderWidth: 2, height: 20, justifyContent: "center", width: 20 },
+  radioOn: { borderColor: "#2AC1BC" },
+  radioDot: { backgroundColor: "#2AC1BC", borderRadius: 5, height: 10, width: 10 },
+  optName: { color: "#191F28", flex: 1, fontSize: 15 },
+  buyRow: { alignItems: "center", flexDirection: "row", gap: 12, marginTop: 16 },
+  stepper: { alignItems: "center", borderColor: "rgba(0,0,0,0.1)", borderRadius: 12, borderWidth: 1, flexDirection: "row", height: 48 },
+  stepBtn: { alignItems: "center", height: 46, justifyContent: "center", width: 40 },
+  stepText: { color: "#191F28", fontSize: 20 },
+  n: { color: "#191F28", fontWeight: "700", textAlign: "center", width: 24 },
+});
+`,
+  );
+
+/* ───────────── 선물: 메시지 카드를 골라 뒤집어 쓰고, 보내면 축하 ───────────── */
+
+const gift = () =>
+  frame(
+    ["flip-card", "confetti-burst"],
+    [react("useRef", "useState", "type ReactNode"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "TextInput", "View", "type StyleProp", "type ViewStyle")],
+    `${GRAD}${BTN}
+const F_CARDS = [
+  { t: "생일 축하해", c: ["#FDA4AF", "#E11D48"], e: "🎂" },
+  { t: "고마워요", c: ["#FDE68A", "#F59E0B"], e: "🌻" },
+  { t: "힘내요", c: ["#93C5FD", "#2563EB"], e: "💪" },
+  { t: "축하해요", c: ["#C4B5FD", "#7C3AED"], e: "🎉" },
+];
+
+/** 분야 화면 — 첫 탭. 카드를 골라 뒤집어 쓰고, 보내면 축하 */
+function Frame({ topInset }: { topInset: number }) {
+  const confetti = useRef<ConfettiBurstHandle>(null);
+  const [card, setCard] = useState(0);
+  const [flip, setFlip] = useState(false);
+  const [msg, setMsg] = useState("늘 고마워! 맛있는 거 먹어 🙂");
+  const [sent, setSent] = useState(false);
+  const c = F_CARDS[card];
+  return (
+    <ConfettiBurst ref={confetti}>
+      <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 8 }]}>
+        <View style={fs.to}>
+          <FGrad a="#FED7AA" b="#FB923C" style={fs.toImg} />
+          <View style={fs.flex}>
+            <Text style={fs.muted}>주소는 받는 사람이 적어요</Text>
+            <Text numberOfLines={1} style={fs.toName}>
+              지우에게 · 케이크 교환권
+            </Text>
+          </View>
+          <Text style={fs.toPrice}>25,000원</Text>
+        </View>
+        <Text style={fs.h}>메시지 카드 고르기</Text>
+        <View style={fs.cards}>
+          {F_CARDS.map((x, j) => (
+            <Pressable
+              key={x.t}
+              accessibilityRole="button"
+              accessibilityLabel={x.t}
+              accessibilityState={{ selected: j === card }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setCard(j);
+                setFlip(false);
+              }}
+              style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.9 : j === card ? 1.08 : 1 }] })}
+            >
+              <FGrad a={x.c[0]} b={x.c[1]} style={[fs.pick, j === card && fs.pickOn]}>
+                <Text style={fs.pickEmoji}>{x.e}</Text>
+              </FGrad>
+            </Pressable>
+          ))}
+        </View>
+        <FlipCard
+          label="메시지 카드"
+          height={250}
+          flipped={flip}
+          onFlip={setFlip}
+          spring={SPRING}
+          front={
+            <FGrad a={c.c[0]} b={c.c[1]} style={fs.front}>
+              <Text style={fs.frontEmoji}>{c.e}</Text>
+              <Text style={fs.frontTitle}>{c.t}</Text>
+              <Text style={fs.frontHint}>눌러서 뒤집고 메시지 쓰기</Text>
+            </FGrad>
+          }
+          back={
+            <View style={fs.back}>
+              <Text style={fs.backTo}>TO. 지우</Text>
+              <TextInput value={msg} onChangeText={setMsg} multiline accessibilityLabel="메시지" style={fs.input} />
+            </View>
+          }
+        />
+        <FBtn
+          label={sent ? "선물을 보냈어요 🎁" : "25,000원 선물하기"}
+          bg={sent ? "#20C997" : "#191F28"}
+          ink="#fff"
+          height={56}
+          onPress={() => {
+            if (sent) return;
+            setSent(true);
+            confetti.current?.burst(); // 터질 때 heavyImpact 가 함께 울린다
+          }}
+        />
+      </ScrollView>
+    </ConfettiBurst>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#FFF8F3", flex: 1 },
+  flex: { flex: 1 },
+  body: { gap: 14, paddingBottom: 24, paddingHorizontal: 16 },
+  to: { alignItems: "center", backgroundColor: "#fff", borderRadius: 16, flexDirection: "row", gap: 12, padding: 12 },
+  toImg: { borderRadius: 12, height: 52, width: 52 },
+  muted: { color: "rgba(0,0,0,0.45)", fontSize: 12 },
+  toName: { color: "#191F28", fontSize: 16, fontWeight: "700" },
+  toPrice: { color: "#191F28", fontSize: 15, fontWeight: "800" },
+  h: { color: "#191F28", fontSize: 16, fontWeight: "700", marginTop: 6 },
+  cards: { flexDirection: "row", gap: 10 },
+  pick: { alignItems: "center", borderRadius: 14, height: 60, justifyContent: "center", width: 60 },
+  pickOn: { borderColor: "#191F28", borderWidth: 3 },
+  pickEmoji: { fontSize: 24 },
+  front: { alignItems: "center", borderRadius: 22, flex: 1, justifyContent: "center" },
+  frontEmoji: { fontSize: 52 },
+  frontTitle: { color: "#fff", fontSize: 24, fontWeight: "800" },
+  frontHint: { color: "rgba(255,255,255,0.8)", fontSize: 12, marginTop: 8 },
+  back: { backgroundColor: "#fff", borderRadius: 22, elevation: 4, flex: 1, padding: 20, shadowOpacity: 0.08, shadowRadius: 20 },
+  backTo: { color: "rgba(0,0,0,0.4)", fontSize: 13, fontWeight: "700" },
+  input: { color: "#191F28", flex: 1, fontSize: 18, lineHeight: 27, marginTop: 8, textAlignVertical: "top" },
+});
+`,
+  );
+
+/* ───────────── 맛집 웨이팅: 인원 고르고 줄 서기 → 앞 팀 수가 실시간으로 줄어든다 ───────────── */
+
+const waitlist = () =>
+  frame(
+    ["wheel-picker", "value-flash"],
+    [react("useEffect", "useRef", "useState"), rn("Animated", "LayoutAnimation", "Pressable", "ScrollView", "StyleSheet", "Text", "View")],
+    `${BTN}
+/** 분야 화면 — 첫 탭. 인원 고르고 줄 서기 → 앞 팀이 줄어든다 */
+function Frame({ topInset }: { topInset: number }) {
+  const [people, setPeople] = useState(2);
+  const [no, setNo] = useState<number | null>(null);
+  const [ahead, setAhead] = useState(7);
+  const pop = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (no === null || ahead <= 0) return;
+    const id = setTimeout(() => {
+      const nx = ahead - 1;
+      if (nx === 0) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); // 내 차례
+        pop.setValue(0.6);
+        Animated.spring(pop, { toValue: 1, useNativeDriver: true, stiffness: 400, damping: 12, mass: 1 }).start();
+      } else Haptics.selectionAsync();
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setAhead(nx);
+    }, 2200);
+    return () => clearTimeout(id);
+  }, [no, ahead, pop]);
+  return (
+    <ScrollView style={fs.page} contentContainerStyle={fs.scroll}>
+      <View style={[fs.hero, { paddingTop: topInset + 120 }]}>
+        <Text style={fs.heroName}>골목 끝 파스타</Text>
+        <Text style={fs.heroSub}>★ 4.8 · 지금 대기 7팀 · 평균 25분</Text>
+      </View>
+      <View style={fs.body}>
+        {no === null ? (
+          <>
+            <Text style={fs.h}>몇 명이 오시나요?</Text>
+            <WheelPicker columns={[["1명", "2명", "3명", "4명", "5명", "6명"]]} labels={["인원"]} initial={[1]} visible={3} onChange={([v]) => setPeople(v + 1)} />
+            <FBtn
+              label={\`\${people}명 줄 서기\`}
+              bg="#F97316"
+              ink="#fff"
+              height={56}
+              onPress={() => {
+                setNo(43);
+                setAhead(7);
+              }}
+            />
+          </>
+        ) : (
+          <View style={fs.center}>
+            <Text style={fs.muted}>내 번호 · {people}명</Text>
+            <Text style={fs.no}>{no}</Text>
+            <View style={fs.card}>
+              {ahead > 0 ? (
+                <>
+                  <Text style={fs.muted}>내 앞 대기</Text>
+                  <ValueFlash value={ahead} label="내 앞 대기 팀" format={(v) => \`\${v}팀\`} up="#F04452" down="#20C997" style={fs.ahead} />
+                  <View style={fs.dots}>
+                    {Array.from({ length: 7 }, (_, j) => (
+                      <View key={j} style={[fs.dot, { backgroundColor: j < 7 - ahead ? "#20C997" : "#FED7AA" }, j === 7 - ahead && fs.dotNow]} />
+                    ))}
+                  </View>
+                  <Text style={[fs.muted, fs.centerText]}>약 {ahead * 4}분 남았어요 · 차례가 오면 진동으로 알려요</Text>
+                </>
+              ) : (
+                <Animated.View style={[fs.center, { transform: [{ scale: pop }] }]}>
+                  <Text style={fs.enter}>입장해 주세요! 🍝</Text>
+                  <Text style={fs.muted}>5분 안에 가게 앞으로 와 주세요</Text>
+                </Animated.View>
+              )}
+            </View>
+            <Pressable accessibilityRole="button" onPress={() => setNo(null)} style={fs.cancel}>
+              <Text style={fs.cancelText}>줄 서기 취소</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  scroll: { paddingBottom: 24 },
+  hero: { backgroundColor: "#C2410C", padding: 16 },
+  heroName: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  heroSub: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
+  body: { gap: 12, paddingHorizontal: 20, paddingTop: 20 },
+  h: { color: "#191F28", fontSize: 18, fontWeight: "700" },
+  center: { alignItems: "center" },
+  centerText: { textAlign: "center" },
+  muted: { color: "rgba(0,0,0,0.5)", fontSize: 14 },
+  no: { color: "#F97316", fontSize: 64, fontWeight: "800" },
+  card: { alignItems: "center", alignSelf: "stretch", backgroundColor: "#FFF7ED", borderRadius: 20, gap: 8, marginTop: 12, padding: 20 },
+  ahead: { color: "#191F28", fontSize: 40, fontWeight: "800" },
+  dots: { flexDirection: "row", gap: 6 },
+  dot: { borderRadius: 6, height: 12, width: 12 },
+  dotNow: { borderRadius: 8, height: 16, width: 16 },
+  enter: { color: "#191F28", fontSize: 26, fontWeight: "800" },
+  cancel: { padding: 12 },
+  cancelText: { color: "rgba(0,0,0,0.45)", fontSize: 14, fontWeight: "600" },
+});
+`,
+  );
+
+/* ───────────── 패션: 코디 사진의 + → 상품, 내 옷과 크기 비교 ───────────── */
+
+const fashion = () =>
+  frame(
+    ["snap-carousel"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "LayoutAnimation", "Pressable", "ScrollView", "StyleSheet", "Text", "View", "type StyleProp", "type ViewStyle")],
+    `${WON}${AT}${GRAD}${BTN}${SHEET}${DOT}
+const F_PIECES = [
+  { x: 0.52, y: 0.34, name: "오버핏 셔츠", price: 39000, me: 104, it: 112, part: "가슴 단면 (cm)" },
+  { x: 0.46, y: 0.64, name: "와이드 슬랙스", price: 45000, me: 98, it: 102, part: "총장 (cm)" },
+  { x: 0.4, y: 0.9, name: "가죽 로퍼", price: 69000, me: 260, it: 265, part: "발 길이 (mm)" },
+];
+const F_SHOTS = ["#D6D3D1", "#A8A29E", "#E7E5E4", "#78716C"];
+
+/** 내 옷(점선) 위로 이 옷이 통 하고 커진다 */
+function FSize({ k }: { k: number }) {
+  const s = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    s.setValue(1);
+    Animated.spring(s, { toValue: k, useNativeDriver: true, stiffness: 200, damping: 10, mass: 1 }).start();
+  }, [k, s]);
+  return (
+    <View style={fs.sizeBox}>
+      <View style={fs.mine} />
+      <Animated.View style={[fs.this, { transform: [{ translateY: -50 }, { scale: s }, { translateY: 50 }] }]} />
+    </View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 코디 사진의 + → 상품, 내 옷과 크기 비교 */
+function Frame({ topInset }: { topInset: number }) {
+  const [open, setOpen] = useState(false);
+  const [sel, setSel] = useState(0);
+  const [compare, setCompare] = useState(false);
+  const p = F_PIECES[sel];
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <ScrollView contentContainerStyle={fs.scroll}>
+        <FGrad a="#E7E5E4" b="#D6D3D1" style={fs.look}>
+          <View style={[fAt(0.41, 0.08, 0.18, 0.14), fs.head]} />
+          <View style={[fAt(0.28, 0.22, 0.44, 0.3), fs.shirt]} />
+          <View style={[fAt(0.32, 0.5, 0.36, 0.36), fs.pants]} />
+          <View style={[fAt(0.38, 0.86, 0.11, 0.05), fs.shoe]} />
+          <View style={[fAt(0.51, 0.86, 0.11, 0.05), fs.shoe]} />
+          {F_PIECES.map((x, j) => (
+            <View key={x.name} style={[fAt(x.x, x.y, 0, 0), fs.dotAt]}>
+              <FDot
+                label={\`\${x.name} 보기\`}
+                on={open && sel === j}
+                onPress={() => {
+                  setSel(j);
+                  setCompare(false);
+                  setOpen(true);
+                }}
+              />
+            </View>
+          ))}
+          <View style={fs.tip}>
+            <Text style={fs.tipText}>+ 를 누르면 그 옷이 보여요</Text>
+          </View>
+        </FGrad>
+        <Text style={fs.h}>이 코디의 다른 사진</Text>
+        <SnapCarousel data={F_SHOTS} keyOf={(c) => c} height={150} accessibilityLabel="코디 사진" spring={SPRING} renderItem={(c) => <FGrad a={c} b="#F5F5F4" style={fs.fill} />} />
+      </ScrollView>
+      <FSheet open={open} onClose={() => setOpen(false)} label="상품">
+        <View style={fs.row}>
+          <FGrad a="#E7E5E4" b="#78716C" style={fs.thumb} />
+          <View style={fs.fill}>
+            <Text style={fs.name}>{p.name}</Text>
+            <Text style={fs.price}>{fWon(p.price)}</Text>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: compare }}
+          onPress={() => {
+            Haptics.selectionAsync();
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+            setCompare((c) => !c);
+          }}
+          style={fs.compare}
+        >
+          <View style={fs.row}>
+            <Text style={[fs.fill, fs.compareTitle]}>내 옷과 크기 비교</Text>
+            <Text style={fs.muted}>{compare ? "접기" : "보기"}</Text>
+          </View>
+          {compare && (
+            <View style={fs.center}>
+              <FSize k={p.it / p.me} />
+              <Text style={fs.violet}>
+                내 옷 {p.me} → 이 옷 {p.it}
+              </Text>
+              <Text style={fs.muted}>
+                {p.part} · {p.it - p.me} 더 커요
+              </Text>
+            </View>
+          )}
+        </Pressable>
+        <FBtn label="장바구니에 담기" bg="#191F28" ink="#fff" height={52} onPress={() => setOpen(false)} />
+      </FSheet>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  fill: { flex: 1 },
+  scroll: { paddingBottom: 16 },
+  look: { height: 460 },
+  head: { backgroundColor: "#C8A28A", borderRadius: 999 },
+  shirt: { backgroundColor: "#F8FAFC", borderBottomLeftRadius: 16, borderBottomRightRadius: 16, borderTopLeftRadius: 40, borderTopRightRadius: 40, elevation: 2, shadowOpacity: 0.12, shadowRadius: 6 },
+  pants: { backgroundColor: "#57534E", borderRadius: 10 },
+  shoe: { backgroundColor: "#292524", borderRadius: 99 },
+  dotAt: { marginLeft: -15, marginTop: -15, overflow: "visible" },
+  tip: { backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 99, bottom: 12, left: 12, paddingHorizontal: 12, paddingVertical: 6, position: "absolute" },
+  tipText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  h: { color: "#191F28", fontSize: 16, fontWeight: "700", paddingBottom: 8, paddingHorizontal: 16, paddingTop: 16 },
+  row: { alignItems: "center", flexDirection: "row", gap: 12 },
+  thumb: { borderRadius: 12, height: 64, width: 64 },
+  name: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  price: { color: "#191F28", fontSize: 16, fontWeight: "800" },
+  compare: { backgroundColor: "#F7F8FA", borderRadius: 14, gap: 12, marginVertical: 16, padding: 16 },
+  compareTitle: { color: "#191F28", fontSize: 14, fontWeight: "700" },
+  muted: { color: "rgba(0,0,0,0.4)", fontSize: 12 },
+  center: { alignItems: "center", gap: 4 },
+  sizeBox: { alignItems: "center", height: 130, justifyContent: "flex-end", width: 200 },
+  mine: { borderColor: "rgba(0,0,0,0.4)", borderRadius: 18, borderStyle: "dashed", borderWidth: 2, height: 100, position: "absolute", width: 120 },
+  this: { backgroundColor: "rgba(124,58,237,0.1)", borderColor: "#7C3AED", borderRadius: 18, borderWidth: 2, height: 100, width: 120 },
+  violet: { color: "#7C3AED", fontSize: 13, fontWeight: "700", marginTop: 8 },
+});
+`,
+  );
+
+/* ───────────── 뷰티: 색 동그라미로 바로 발라 보기, 누르고 있으면 맨얼굴 ───────────── */
+
+const beauty = () =>
+  frame(
+    ["hold-compare"],
+    [react("useState"), rn("Pressable", "ScrollView", "StyleSheet", "Text", "View", "type ViewStyle")],
+    `${AT}${CHOICE}
+const F_SHADES: Record<string, { name: string; c: string }[]> = {
+  립: [
+    { name: "말린 장미", c: "#B4546A" },
+    { name: "코랄", c: "#F0766A" },
+    { name: "체리", c: "#B0122E" },
+    { name: "누드 베이지", c: "#C98B7B" },
+    { name: "플럼", c: "#7E2A55" },
+  ],
+  블러셔: [
+    { name: "피치", c: "#F9A38A" },
+    { name: "로즈", c: "#F27A9A" },
+    { name: "라벤더", c: "#C9A2E8" },
+  ],
+  섀도: [
+    { name: "브라운", c: "#8B5E3C" },
+    { name: "골드", c: "#C9A227" },
+    { name: "핑크", c: "#E79AAE" },
+  ],
+};
+const F_PARTS = ["립", "블러셔", "섀도"];
+
+/** 그려 낸 얼굴. 색을 주면 그 자리에 옅게 번진다 */
+function FFace({ lip, blush, eye }: { lip?: string; blush?: string; eye?: string }) {
+  return (
+    <View style={fs.face}>
+      <View style={[fAt(0.18, 0.14, 0.64, 0.72), fs.skin]} />
+      {eye && (
+        <>
+          <View style={[fAt(0.3, 0.38, 0.18, 0.07), fs.soft, { backgroundColor: eye, opacity: 0.55 }]} />
+          <View style={[fAt(0.52, 0.38, 0.18, 0.07), fs.soft, { backgroundColor: eye, opacity: 0.55 }]} />
+        </>
+      )}
+      <View style={[fAt(0.35, 0.43, 0.08, 0.024), fs.brow]} />
+      <View style={[fAt(0.57, 0.43, 0.08, 0.024), fs.brow]} />
+      {blush && (
+        <>
+          <View style={[fAt(0.24, 0.53, 0.18, 0.1), fs.soft, { backgroundColor: blush, opacity: 0.4 }]} />
+          <View style={[fAt(0.58, 0.53, 0.18, 0.1), fs.soft, { backgroundColor: blush, opacity: 0.4 }]} />
+        </>
+      )}
+      <View style={[fAt(0.41, 0.67, 0.18, 0.055), fs.lip, { backgroundColor: lip ?? "#D99A8C" }]} />
+    </View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 색 동그라미로 바로 발라 보기, 누르고 있으면 맨얼굴 */
+function Frame({ topInset }: { topInset: number }) {
+  const [part, setPart] = useState("립");
+  const [pick, setPick] = useState<Record<string, number | undefined>>({ 립: 0 });
+  const col = (k: string) => {
+    const i = pick[k];
+    return i === undefined ? undefined : F_SHADES[k][i].c;
+  };
+  const cur = pick[part];
+  return (
+    <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 4 }]}>
+      <HoldCompare label="메이크업" before={<FFace />} after={<FFace lip={col("립")} blush={col("블러셔")} eye={col("섀도")} />} beforeLabel="맨얼굴" afterLabel="바른 모습" height={380} />
+      <Text style={fs.hint}>꾹 누르고 있으면 바르기 전</Text>
+      <View style={fs.parts}>
+        {F_PARTS.map((k) => (
+          <FChoice key={k} label={k} on={k === part} onPress={() => setPart(k)} />
+        ))}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={fs.swatches}>
+        {F_SHADES[part].map((s, j) => (
+          <Pressable
+            key={s.name}
+            accessibilityRole="button"
+            accessibilityLabel={s.name}
+            accessibilityState={{ selected: cur === j }}
+            onPress={() => {
+              Haptics.selectionAsync();
+              // 립은 늘 하나 발라 두고, 나머지는 한 번 더 누르면 지운다
+              setPick((p) => ({ ...p, [part]: cur === j && part !== "립" ? undefined : j }));
+            }}
+            style={fs.swatch}
+          >
+            <View style={[fs.swatchDot, { backgroundColor: s.c }, cur === j && { borderColor: s.c, transform: [{ scale: 1.12 }] }]} />
+            <Text style={[fs.swatchName, cur === j && fs.swatchOn]}>{s.name}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </ScrollView>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  body: { gap: 10, paddingBottom: 24, paddingHorizontal: 16 },
+  face: { backgroundColor: "#F3E3D3", flex: 1 },
+  skin: { backgroundColor: "#F1CDB0", borderRadius: 999 },
+  soft: { borderRadius: 999 },
+  brow: { backgroundColor: "#3B2A20", borderRadius: 99 },
+  lip: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  hint: { color: "rgba(0,0,0,0.4)", fontSize: 12, textAlign: "center" },
+  parts: { flexDirection: "row", gap: 8 },
+  swatches: { gap: 14, paddingVertical: 6 },
+  swatch: { alignItems: "center", gap: 6 },
+  swatchDot: { borderColor: "transparent", borderRadius: 24, borderWidth: 3, height: 48, width: 48 },
+  swatchName: { color: "rgba(0,0,0,0.5)", fontSize: 11 },
+  swatchOn: { color: "#191F28", fontWeight: "700" },
+});
+`,
+  );
+
+/* ───────────── 인테리어: 사진 속 + 를 누르면 물건 정보, 누르고 있으면 꾸미기 전 ───────────── */
+
+const hotspot = () =>
+  frame(
+    ["pinch-zoom", "hold-compare"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "View", "type StyleProp", "type ViewStyle")],
+    `${WON}${AT}${GRAD}${BTN}${SHEET}${DOT}
+const F_ITEMS = [
+  { x: 0.3, y: 0.62, name: "모듈 소파 3인", price: 890000, shop: "포근 가구" },
+  { x: 0.78, y: 0.38, name: "곡선 스탠드 조명", price: 129000, shop: "빛 공방" },
+  { x: 0.62, y: 0.8, name: "원형 러그", price: 159000, shop: "바닥 가게" },
+  { x: 0.14, y: 0.4, name: "올리브 나무 화분", price: 49000, shop: "초록 마당" },
+];
+
+/** 그려 낸 거실. 꾸민 뒤에는 가구와 빛이 들어온다 */
+function FRoom({ styled }: { styled: boolean }) {
+  return (
+    <View style={[fs.fill, { backgroundColor: styled ? "#EFE6DA" : "#E5E7EB" }]}>
+      <View style={[fAt(0, 0.62, 1, 0.38), { backgroundColor: styled ? "#C8A985" : "#BFC5CC" }]} />
+      <View style={[fAt(0.42, 0.14, 0.3, 0.26), fs.window, { backgroundColor: styled ? "#BAE6FD" : "#D1D5DB" }]} />
+      {styled && (
+        <>
+          <View style={[fAt(0.4, 0.82, 0.44, 0.1), fs.rug]} />
+          <View style={[fAt(0.1, 0.6, 0.48, 0.22), fs.sofa]} />
+          <View style={[fAt(0.12, 0.56, 0.44, 0.14), fs.sofaBack]} />
+          <View style={[fAt(0.758, 0.22, 0.012, 0.4), fs.pole]} />
+          <View style={[fAt(0.71, 0.22, 0.12, 0.1), fs.shade]} />
+          <View style={[fAt(0.08, 0.54, 0.1, 0.08), fs.pot]} />
+          <View style={[fAt(0.05, 0.41, 0.16, 0.14), fs.plant]} />
+        </>
+      )}
+    </View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 사진 속 + 를 누르면 물건 정보, 누르고 있으면 꾸미기 전 */
+function Frame({ topInset }: { topInset: number }) {
+  const [open, setOpen] = useState(false);
+  const [sel, setSel] = useState(0);
+  const [saved, setSaved] = useState<number[]>([]);
+  const pop = useRef(new Animated.Value(1)).current;
+  const it = F_ITEMS[sel];
+  const on = saved.includes(sel);
+  useEffect(() => {
+    if (!open) return;
+    pop.setValue(0.6);
+    Animated.spring(pop, { toValue: 1, useNativeDriver: true, stiffness: 300, damping: 10, mass: 1 }).start();
+  }, [open, sel, pop]);
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <ScrollView>
+        <View style={fs.by}>
+          <FGrad a="#FDE68A" b="#A16207" style={fs.avatar} />
+          <Text style={fs.byName}>햇살 드는 거실 · 20평</Text>
+        </View>
+        <PinchZoom accessibilityLabel="집 사진" spring={SPRING}>
+          <View style={fs.photo}>
+            <HoldCompare label="꾸미기 전과 비교" before={<FRoom styled={false} />} after={<FRoom styled />} beforeLabel="꾸미기 전" afterLabel="지금" height={420} />
+            <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+              {F_ITEMS.map((x, j) => (
+                <View key={x.name} style={[fAt(x.x, x.y, 0, 0), fs.dotAt]}>
+                  <FDot
+                    label={\`\${x.name} 정보\`}
+                    on={open && sel === j}
+                    onPress={() => {
+                      setSel(j);
+                      setOpen(true);
+                    }}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
+        </PinchZoom>
+        <Text style={fs.hint}>+ 를 누르면 물건 정보 · 꾹 누르면 꾸미기 전</Text>
+      </ScrollView>
+      <FSheet open={open} onClose={() => setOpen(false)} label="물건 정보">
+        <View style={fs.row}>
+          <Animated.View style={{ transform: [{ scale: pop }, { rotate: pop.interpolate({ inputRange: [0.6, 1], outputRange: ["-8deg", "0deg"] }) }] }}>
+            <FGrad a="#E7E5E4" b="#A8A29E" style={fs.thumb} />
+          </Animated.View>
+          <View style={fs.fill}>
+            <Text style={fs.muted}>{it.shop}</Text>
+            <Text style={fs.name}>{it.name}</Text>
+            <Text style={fs.name}>{fWon(it.price)}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="저장"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setSaved((l) => (l.includes(sel) ? l.filter((x) => x !== sel) : [...l, sel]));
+            }}
+            style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.8 : on ? 1.15 : 1 }] })}
+          >
+            <Text style={fs.save}>{on ? "🔖" : "📑"}</Text>
+          </Pressable>
+        </View>
+        <View style={fs.go}>
+          <FBtn label="이 상품 보러 가기" bg="#35C5F0" ink="#fff" height={52} onPress={() => setOpen(false)} />
+        </View>
+      </FSheet>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#fff", flex: 1 },
+  fill: { flex: 1 },
+  by: { alignItems: "center", flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
+  avatar: { borderRadius: 16, height: 32, width: 32 },
+  byName: { color: "#191F28", fontSize: 14, fontWeight: "700" },
+  photo: { height: 420 },
+  window: { borderColor: "rgba(255,255,255,0.8)", borderRadius: 6, borderWidth: 4 },
+  rug: { backgroundColor: "#E9D5B7", borderRadius: 999 },
+  sofa: { backgroundColor: "#8B9A7A", borderRadius: 18 },
+  sofaBack: { backgroundColor: "#9DAD8B", borderRadius: 16 },
+  pole: { backgroundColor: "#3F3F46" },
+  shade: { backgroundColor: "#FDE68A", borderTopLeftRadius: 40, borderTopRightRadius: 40 },
+  pot: { backgroundColor: "#A16207", borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
+  plant: { backgroundColor: "#4D7C0F", borderRadius: 999 },
+  dotAt: { marginLeft: -15, marginTop: -15, overflow: "visible" },
+  hint: { color: "rgba(0,0,0,0.4)", fontSize: 12, marginTop: 8, textAlign: "center" },
+  row: { alignItems: "center", flexDirection: "row", gap: 12 },
+  thumb: { borderRadius: 14, height: 72, width: 72 },
+  muted: { color: "rgba(0,0,0,0.45)", fontSize: 12 },
+  name: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  save: { fontSize: 26 },
+  go: { marginTop: 16 },
+});
+`,
+  );
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -3009,6 +4232,14 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   baby,
   care,
   pet,
+  shop,
+  grocery,
+  order,
+  gift,
+  waitlist,
+  fashion,
+  beauty,
+  hotspot,
 };
 
 export const RN_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];
