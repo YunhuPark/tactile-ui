@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePhysics } from "@/lib/physics";
 
 type ScreenCtx = { node: HTMLElement | null; framed: boolean };
@@ -14,6 +14,7 @@ export const FramedContext = createContext(true);
 export function ScreenRoot({ children }: { children: ReactNode }) {
   const framed = useContext(FramedContext);
   const [node, setNode] = useState<HTMLDivElement | null>(null);
+  useMouseSwipeScroll(node);
   return (
     <ScreenContext.Provider value={{ node, framed }}>
       <div ref={setNode} className="absolute inset-0 isolate flex flex-col overflow-hidden bg-white text-[#191F28]">
@@ -21,6 +22,66 @@ export function ScreenRoot({ children }: { children: ReactNode }) {
       </div>
     </ScreenContext.Provider>
   );
+}
+
+/**
+ * 마우스로도 옆으로 넘기는 줄(카드 줄, 칩 줄)을 끌어 넘기게 한다. 폰에선 손가락이 하는 일을
+ * 웹 데모에서도 똑같이 느끼게. 제 손짓을 직접 받는 부품(touch-action 이 none·pan-y)은 건드리지 않는다.
+ */
+function useMouseSwipeScroll(root: HTMLElement | null) {
+  useEffect(() => {
+    if (!root) return;
+    const scroller = (t: Element | null) => {
+      for (let el = t; el && el !== root; el = el.parentElement) {
+        const cs = getComputedStyle(el);
+        if (cs.touchAction === "none" || cs.touchAction === "pan-y") return null;
+        if (el.matches("input, textarea, select, [contenteditable]")) return null;
+        if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && el.scrollWidth > el.clientWidth + 1) return el as HTMLElement;
+      }
+      return null;
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      const el = scroller(e.target as Element);
+      if (!el) return;
+      const x0 = e.clientX;
+      const s0 = el.scrollLeft;
+      let moved = false;
+      const move = (m: PointerEvent) => {
+        const dx = m.clientX - x0;
+        if (!moved) {
+          if (Math.abs(dx) < 6) return;
+          moved = true;
+          el.style.scrollSnapType = "none";
+          el.style.scrollBehavior = "auto";
+          root.style.userSelect = "none";
+          getSelection()?.removeAllRanges();
+        }
+        el.scrollLeft = s0 - dx;
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+        if (!moved) return;
+        el.style.scrollSnapType = "";
+        el.style.scrollBehavior = "";
+        root.style.userSelect = "";
+        // 끌고 놓은 자리의 카드가 눌린 걸로 치지 않는다
+        const eat = (c: MouseEvent) => {
+          c.stopPropagation();
+          c.preventDefault();
+        };
+        window.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", eat, { capture: true }), 0);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    root.addEventListener("pointerdown", down);
+    return () => root.removeEventListener("pointerdown", down);
+  }, [root]);
 }
 
 export function StatusBar({ dark = false }: { dark?: boolean }) {

@@ -253,7 +253,7 @@ export function SnapSheet({
       role="region"
       aria-label={`${label}, ${stop + 1}/${stops.length}단계`}
     >
-      <div className="shrink-0 cursor-grab touch-none px-5 pb-2 pt-2.5" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div className="shrink-0 cursor-grab touch-none select-none px-5 pb-2 pt-2.5" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <div className={`mx-auto mb-3 h-1.5 w-10 rounded-full ${dark ? "bg-white/25" : "bg-black/15"}`} />
         {head}
       </div>

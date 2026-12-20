@@ -561,6 +561,7 @@ export function DatingDeck() {
         {left.length ? (
           <XRay label="SwipeCardDeck">
             <CardDeck
+              key={left.length}
               ref={deck}
               items={left}
               onSwipe={(it, dir) => {
@@ -781,6 +782,7 @@ export function JobsDeck() {
         {left.length ? (
           <XRay label="SwipeCardDeck">
             <CardDeck
+              key={left.length}
               items={left}
               likeLabel="저장"
               passLabel="넘기기"
