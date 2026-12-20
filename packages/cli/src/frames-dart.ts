@@ -2847,6 +2847,1407 @@ ${k === "식물" ? "  bool _open = false;\n" : ""}
   );
 };
 
+/* ───────────── 몸 분야 공통 ───────────── */
+
+/** 초 → 분:초 */
+const CLOCK = `
+String _fClock(int s) => '\${s ~/ 60}:\${(s % 60).toString().padLeft(2, '0')}';
+`;
+
+/** 무엇이든 감싸서, 누르면 쏙 들어갔다가 통통 튀어 오르게 */
+const PRESS = `
+class _FPress extends StatefulWidget {
+  const _FPress({required this.label, required this.onTap, required this.child});
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_FPress> createState() => _FPressState();
+}
+
+class _FPressState extends State<_FPress> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      onTap: widget.onTap,
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.92 : 1,
+          duration: Duration(milliseconds: _down ? 80 : 420),
+          curve: _down ? Curves.easeOut : Curves.elasticOut,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+`;
+
+/* ───────────── 건강: 세 겹 링이 차오르고, 주간 걸음을 훑는다 ───────────── */
+
+const health = () =>
+  frame(
+    ["progress-ring", "rolling-counter", "scrubbing-chart"],
+    [],
+    stateful(`  static const _week = <double>[6200, 8100, 4300, 9800, 7600, 11200, 8432];
+  static const _days = ['월', '화', '수', '목', '금', '토', '일'];
+  static const _rings = [
+    (Color(0xFFFA114F), 0.84, 210.0, '움직이기', '420 / 500kcal'),
+    (Color(0xFF92E82A), 0.6, 162.0, '운동', '18 / 30분'),
+    (Color(0xFF1EEAEF), 0.75, 114.0, '일어서기', '9 / 12시간'),
+  ];
+  bool _go = false;
+  int? _day;
+
+  @override
+  void initState() {
+    super.initState();
+    // 처음 열 때 링이 0에서 차오른다
+    Future<void>.delayed(const Duration(milliseconds: 300), () {
+      if (mounted) setState(() => _go = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = (_day == null ? 8432 : _week[_day!]).round();
+    return ColoredBox(
+      color: Colors.black,
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            const Text('오늘 활동', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 210,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  for (final r in _rings)
+                    ProgressRing(
+                      progress: _go ? r.$2 : 0,
+                      size: r.$3,
+                      strokeWidth: 20,
+                      color: r.$1,
+                      trackColor: r.$1.withValues(alpha: 0.2),
+                      semanticLabel: '\${r.$4} \${(r.$2 * 100).round()}%',
+                      spring: kSpring,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                for (final r in _rings)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Text(r.$4, style: TextStyle(color: r.$1, fontSize: 13, fontWeight: FontWeight.w600)),
+                        FittedBox(child: Text(r.$5, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 13))),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: const Color(0xFF1C1C1E), borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_day == null ? '오늘 걸음' : '\${_days[_day!]}요일 걸음', style: TextStyle(color: Colors.white.withValues(alpha: 0.55), fontSize: 14)),
+                  RollingCounter(value: steps, suffix: '보', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  ScrubbingChart(
+                    semanticLabel: '이번 주 걸음',
+                    height: 140,
+                    color: const Color(0xFFFA114F),
+                    format: (v) => '\${v.round()}보',
+                    points: [for (var j = 0; j < 7; j++) ChartPoint(_days[j], _week[j])],
+                    onScrub: (i) => setState(() => _day = i),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+`),
+  );
+
+/* ───────────── 식단: 음식을 누르면 링이 차오르고, 실수는 되돌린다 ───────────── */
+
+const diet = () =>
+  frame(
+    ["progress-ring", "rolling-counter", "undo-snackbar"],
+    [],
+    stateful(`  static const _foods = [
+    ('현미밥', 300, '🍚', [60, 6, 2]),
+    ('닭가슴살', 165, '🍗', [0, 31, 4]),
+    ('샐러드', 90, '🥗', [12, 3, 4]),
+    ('바나나', 105, '🍌', [27, 1, 0]),
+    ('라떼', 190, '☕', [18, 10, 8]),
+    ('달걀 2개', 155, '🥚', [1, 13, 11]),
+  ];
+  static const _goal = 1800;
+  final _undo = UndoSnackbarController();
+  final List<int> _eaten = [0, 2];
+
+  @override
+  void dispose() {
+    _undo.dispose();
+    super.dispose();
+  }
+
+  void _add(int j) {
+    HapticFeedback.lightImpact();
+    setState(() => _eaten.add(j));
+    _undo.show('\${_foods[j].\$1}를 기록했어요', onUndo: () => setState(() => _eaten.removeLast()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kcal = _eaten.fold<int>(0, (s, j) => s + _foods[j].\$2);
+    final mac = [for (var k = 0; k < 3; k++) _eaten.fold<int>(0, (s, j) => s + _foods[j].\$4[k])];
+    const names = ['탄수화물', '단백질', '지방'];
+    const colors = [Color(0xFFFAB005), Color(0xFFFA5252), Color(0xFF4C6EF5)];
+    const goals = [250, 90, 60];
+    return UndoSnackbarHost(
+      controller: _undo,
+      child: ColoredBox(
+        color: const Color(0xFFF6FBF4),
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+            children: [
+              const Text('오늘 먹은 것', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+                child: Row(
+                  children: [
+                    ProgressRing(
+                      progress: (kcal / _goal).clamp(0.0, 1.0),
+                      size: 120,
+                      strokeWidth: 12,
+                      color: const Color(0xFF40C057),
+                      semanticLabel: '\${kcal}kcal',
+                      spring: kSpring,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          RollingCounter(value: kcal, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                          const Text('/ $_goal kcal', style: TextStyle(fontSize: 10, color: Colors.black45)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 18),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          for (var k = 0; k < 3; k++)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Column(
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(child: Text(names[k], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+                                      Text('\${mac[k]}g', style: const TextStyle(fontSize: 12, color: Colors.black45)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: TweenAnimationBuilder<double>(
+                                      tween: Tween(end: (mac[k] / goals[k]).clamp(0.0, 1.0)),
+                                      duration: const Duration(milliseconds: 500),
+                                      curve: Curves.easeOutBack,
+                                      builder: (context, v, _) => LinearProgressIndicator(value: v.clamp(0.0, 1.0), minHeight: 8, color: colors[k], backgroundColor: Colors.black12),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text('눌러서 바로 기록', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 8,
+                crossAxisSpacing: 8,
+                childAspectRatio: 0.95,
+                children: [
+                  for (var j = 0; j < _foods.length; j++)
+                    _FPress(
+                      onTap: () => _add(j),
+                      label: _foods[j].\$1,
+                      child: Container(
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                        alignment: Alignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_foods[j].\$3, style: const TextStyle(fontSize: 28)),
+                            FittedBox(child: Text(_foods[j].\$1, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+                            Text('\${_foods[j].\$2}kcal', style: const TextStyle(fontSize: 11, color: Colors.black45)),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+${PRESS}`),
+  );
+
+/* ───────────── 약 챙기기: 눌러서 먹었어요, 체크가 튀어 오른다 ───────────── */
+
+const pills = () =>
+  frame(
+    ["progress-ring", "undo-snackbar"],
+    [],
+    stateful(`  static const _doses = [
+    ('아침', '08:00', ['혈압약', '비타민 D']),
+    ('점심', '13:00', ['유산균']),
+    ('저녁', '19:00', ['혈압약', '오메가3']),
+  ];
+  final _undo = UndoSnackbarController();
+  final Set<String> _done = {'아침-혈압약'};
+
+  @override
+  void dispose() {
+    _undo.dispose();
+    super.dispose();
+  }
+
+  void _toggle(String k, String name) {
+    if (_done.contains(k)) {
+      HapticFeedback.selectionClick();
+      setState(() => _done.remove(k));
+      return;
+    }
+    HapticFeedback.mediumImpact();
+    setState(() => _done.add(k));
+    _undo.show('$name 먹었어요', onUndo: () => setState(() => _done.remove(k)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = _doses.fold<int>(0, (s, d) => s + d.\$3.length);
+    return UndoSnackbarHost(
+      controller: _undo,
+      child: ColoredBox(
+        color: const Color(0xFFF5F7FF),
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+            children: [
+              Row(
+                children: [
+                  ProgressRing(
+                    progress: _done.length / total,
+                    size: 72,
+                    strokeWidth: 8,
+                    color: const Color(0xFF4C6EF5),
+                    semanticLabel: '오늘 \${_done.length}/$total',
+                    spring: kSpring,
+                    child: Text('\${_done.length}/$total', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_done.length == total ? '오늘 약을 다 챙겼어요' : '오늘 챙길 약', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                        const Text('다음: 저녁 7시 · 알림 켜짐', style: TextStyle(fontSize: 13, color: Colors.black45)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              for (final d in _doses) ...[
+                const SizedBox(height: 20),
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: '\${d.\$1}  ', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  TextSpan(text: d.\$2, style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                ])),
+                const SizedBox(height: 8),
+                for (final it in d.\$3)
+                  Builder(builder: (context) {
+                    final k = '\${d.\$1}-$it';
+                    final on = _done.contains(k);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => _toggle(k, it),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.medication_rounded, color: Color(0xFF4C6EF5)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(it, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: on ? Colors.black38 : Colors.black87, decoration: on ? TextDecoration.lineThrough : null)),
+                                ),
+                                TweenAnimationBuilder<double>(
+                                  key: ValueKey(on),
+                                  tween: Tween(begin: on ? 0.6 : 1, end: 1),
+                                  duration: const Duration(milliseconds: 450),
+                                  curve: Curves.elasticOut,
+                                  builder: (context, s, child) => Transform.scale(scale: s, child: child),
+                                  child: CircleAvatar(
+                                    radius: 16,
+                                    backgroundColor: on ? const Color(0xFF4C6EF5) : const Color(0xFFE9ECEF),
+                                    child: on ? const Icon(Icons.check_rounded, size: 18, color: Colors.white) : null,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+`),
+  );
+
+/* ───────────── 운동: 세트를 밀어서 끝내면 큰 쉬는 시간 타이머 ───────────── */
+
+const workout = () =>
+  frame(
+    ["progress-ring", "haptic-slider"],
+    [ASYNC],
+    stateful(`  static const _rest = 60;
+  Timer? _tick;
+  double _kg = 40;
+  final List<bool> _sets = [true, false, false, false];
+  int _left = 0;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  void _startRest(int s) {
+    _tick?.cancel();
+    setState(() => _left = s);
+    _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_left <= 1) {
+        HapticFeedback.heavyImpact(); // 쉬는 시간 끝
+        t.cancel();
+      } else if (_left <= 4) {
+        HapticFeedback.selectionClick(); // 마지막 3초는 똑딱
+      }
+      if (mounted) setState(() => _left--);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resting = _left > 0;
+    return ColoredBox(
+      color: Colors.white,
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            const Text('하체 · 2/5 종목', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black45)),
+            const Text('바벨 스쿼트', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 16),
+            Center(
+              child: ProgressRing(
+                progress: _left / _rest,
+                size: 220,
+                strokeWidth: 14,
+                color: resting ? const Color(0xFFFF6B00) : const Color(0xFFE9ECEF),
+                semanticLabel: '쉬는 시간 $_left초',
+                spring: kSpring,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(resting ? _fClock(_left) : '준비', style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+                    Text(resting ? '쉬는 시간' : '세트를 밀면 시작', style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                    if (resting)
+                      TextButton(
+                        onPressed: () => setState(() => _left += 15),
+                        child: const Text('+15초', style: TextStyle(color: Color(0xFFE8590C), fontWeight: FontWeight.w700)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            HapticSlider(value: _kg, min: 20, max: 100, step: 5, format: (v) => '\${v.round()}kg', semanticLabel: '무게', spring: kSpring, onChanged: (v) => setState(() => _kg = v)),
+            const SizedBox(height: 16),
+            for (var j = 0; j < _sets.length; j++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _FSwipeSet(
+                  label: '\${j + 1}세트 · \${_kg.round()}kg × 10회',
+                  done: _sets[j],
+                  onDone: () {
+                    setState(() => _sets[j] = true);
+                    _startRest(_rest);
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 오른쪽으로 밀어 끝내는 세트 줄. 끝까지 밀면 mediumImpact
+class _FSwipeSet extends StatefulWidget {
+  const _FSwipeSet({required this.label, required this.done, required this.onDone});
+  final String label;
+  final bool done;
+  final VoidCallback onDone;
+
+  @override
+  State<_FSwipeSet> createState() => _FSwipeSetState();
+}
+
+class _FSwipeSetState extends State<_FSwipeSet> {
+  double _x = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = widget.done;
+    return Semantics(
+      button: !done,
+      label: done ? '\${widget.label} 끝남' : '\${widget.label}, 오른쪽으로 밀어 끝내기',
+      excludeSemantics: true,
+      onTap: done ? null : widget.onDone,
+      child: GestureDetector(
+        onHorizontalDragUpdate: done ? null : (d) => setState(() => _x = (_x + d.delta.dx).clamp(0.0, 200.0)),
+        onHorizontalDragEnd: done
+            ? null
+            : (_) {
+                if (_x > 120) {
+                  HapticFeedback.mediumImpact();
+                  widget.onDone();
+                }
+                setState(() => _x = 0);
+              },
+        child: Container(
+          height: 56,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: done ? const Color(0xFFD3F9D8) : const Color(0xFFF1F3F5), borderRadius: BorderRadius.circular(14)),
+          child: Stack(
+            children: [
+              if (!done) AnimatedContainer(duration: Duration(milliseconds: _x == 0 ? 250 : 0), width: _x * 1.6, color: const Color(0xFF69DB7C).withValues(alpha: (_x / 160).clamp(0.0, 1.0))),
+              AnimatedContainer(
+                duration: Duration(milliseconds: _x == 0 ? 300 : 0),
+                curve: Curves.easeOutBack,
+                transform: Matrix4.translationValues(done ? 0 : _x, 0, 0),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 14,
+                      backgroundColor: done ? const Color(0xFF2F9E44) : Colors.white,
+                      child: Icon(done ? Icons.check_rounded : Icons.chevron_right_rounded, size: 16, color: done ? Colors.white : Colors.black38),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(widget.label, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: done ? const Color(0xFF2B8A3E) : Colors.black87))),
+                    if (!done) const Text('밀어서 끝', style: TextStyle(fontSize: 12, color: Colors.black38)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+${CLOCK}`),
+  );
+
+/* ───────────── 골프: 한 손으로 돌리는 큰 다이얼로 타수 ───────────── */
+
+const golf = () =>
+  frame(
+    ["rolling-counter"],
+    [MATH],
+    stateful(`  static const _pars = [4, 3, 5, 4, 4, 3, 4, 5, 4];
+  static const _names = ['앨버트로스', '이글', '버디', '파', '보기', '더블 보기', '트리플'];
+  final Map<int, int> _score = {0: 4, 1: 3, 2: 6};
+  int _hole = 0;
+  double _turn = 0; // 이번에 돌린 각도(도)
+  double? _lastAngle;
+  int _from = 0;
+
+  int get _cur => _score[_hole] ?? _pars[_hole];
+
+  void _set(int v) {
+    final nv = v.clamp(1, 10);
+    if (nv != _cur) HapticFeedback.selectionClick(); // 한 칸마다 딸깍
+    setState(() => _score[_hole] = nv);
+  }
+
+  double _angle(Offset p, Size s) => math.atan2(p.dy - s.height / 2, p.dx - s.width / 2) * 180 / math.pi;
+
+  @override
+  Widget build(BuildContext context) {
+    var total = 0;
+    var parSum = 0;
+    _score.forEach((h, v) {
+      total += v;
+      parSum += _pars[h];
+    });
+    final diff = _cur - _pars[_hole];
+    return ColoredBox(
+      color: const Color(0xFFF1F8F1),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  Expanded(child: Text('\${_hole + 1}번 홀 · 파\${_pars[_hole]}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
+                  const Text('합계 ', style: TextStyle(color: Colors.black45)),
+                  RollingCounter(value: total, style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w700)),
+                  Text(' (\${total - parSum >= 0 ? '+' : ''}\${total - parSum})', style: const TextStyle(color: Colors.black45)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 58,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: _pars.length,
+                separatorBuilder: (context, i) => const SizedBox(width: 8),
+                itemBuilder: (context, j) => GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _hole = j);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: j == _hole ? const Color(0xFF2B8A3E) : Colors.white, borderRadius: BorderRadius.circular(12)),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('\${j + 1}H', style: TextStyle(fontSize: 11, color: j == _hole ? Colors.white70 : Colors.black45)),
+                        Text('\${_score[j] ?? '–'}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: j == _hole ? Colors.white : Colors.black87)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      slider: true,
+                      label: '타수, 돌려서 바꾸기',
+                      value: '$_cur',
+                      increasedValue: '\${(_cur + 1).clamp(1, 10)}',
+                      decreasedValue: '\${(_cur - 1).clamp(1, 10)}',
+                      onIncrease: () => _set(_cur + 1),
+                      onDecrease: () => _set(_cur - 1),
+                      child: LayoutBuilder(
+                        builder: (context, c) {
+                          final side = math.min(260.0, c.maxWidth - 40);
+                          return GestureDetector(
+                            onPanStart: (d) {
+                              _lastAngle = _angle(d.localPosition, Size(side, side));
+                              _from = _cur;
+                              _turn = 0;
+                            },
+                            onPanUpdate: (d) {
+                              final a = _angle(d.localPosition, Size(side, side));
+                              var da = a - (_lastAngle ?? a);
+                              if (da > 180) da -= 360;
+                              if (da < -180) da += 360;
+                              _lastAngle = a;
+                              _turn += da;
+                              _set(_from + (_turn / 36).round()); // 36도 = 한 타
+                            },
+                            onPanEnd: (_) => setState(() => _turn = 0),
+                            child: Container(
+                              width: side,
+                              height: side,
+                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x1A000000), blurRadius: 30, offset: Offset(0, 10))]),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Transform.rotate(angle: _turn * math.pi / 180, child: CustomPaint(size: Size(side - 24, side - 24), painter: _FTicks())),
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 180),
+                                        transitionBuilder: (child, a) => SlideTransition(position: Tween(begin: const Offset(0, -0.2), end: Offset.zero).animate(a), child: FadeTransition(opacity: a, child: child)),
+                                        child: Text('$_cur', key: ValueKey(_cur), style: const TextStyle(fontSize: 80, fontWeight: FontWeight.w800, height: 1)),
+                                      ),
+                                      Text(
+                                        _names[(diff + 3).clamp(0, 6)],
+                                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: diff < 0 ? const Color(0xFF2B8A3E) : (diff > 0 ? const Color(0xFFE03131) : Colors.black45)),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('다이얼을 돌려서 타수를 적어요', style: TextStyle(fontSize: 12, color: Colors.black38)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 다이얼 눈금
+class _FTicks extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    for (var j = 0; j < 30; j++) {
+      final a = j * 12 * math.pi / 180;
+      final long = j % 3 == 0;
+      final p = Paint()
+        ..color = long ? Colors.black38 : Colors.black12
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round;
+      final d = Offset(math.sin(a), -math.cos(a));
+      canvas.drawLine(c + d * r, c + d * (r - (long ? 16 : 10)), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FTicks oldDelegate) => false;
+}
+`),
+  );
+
+/* ───────────── 명상·수면: 숨쉬기 원, 하늘이 아주 천천히 바뀐다 ───────────── */
+
+const sleep = () =>
+  frame(
+    ["breathing-circle", "haptic-slider"],
+    [],
+    stateful(`  static const _sky = [Color(0xFF0B1026), Color(0xFF1B1446), Color(0xFF2A1B5C), Color(0xFF102A4C)];
+  bool _run = false;
+  int _n = 0;
+  double _min = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    // 숨 네 번마다 하늘색이 한 칸씩 천천히 바뀐다
+    final sky = _run ? _sky[(_n ~/ 4) % _sky.length] : _sky[0];
+    return AnimatedContainer(
+      duration: const Duration(seconds: 6),
+      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [sky, Colors.black])),
+      child: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            for (var j = 0; j < 14; j++)
+              Align(
+                alignment: Alignment(((j * 37) % 100) / 50 - 1, ((j * 23) % 45) / 50 - 1),
+                child: _FStar(delay: j * 300, period: 3000 + (j % 4) * 1000),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+              child: Column(
+                children: [
+                  Text('잠들기 전 숨쉬기', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14)),
+                  const SizedBox(height: 4),
+                  Text(_run ? '$_n번째 숨' : '편하게 앉아 볼까요', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 32),
+                  BreathingCircle(
+                    running: _run,
+                    size: 220,
+                    color: const Color(0xFF8EA2FF),
+                    inhale: const Duration(seconds: 4),
+                    exhale: const Duration(seconds: 6),
+                    onCycle: (n) => setState(() => _n = n),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(_run ? '들이쉬기 4초 · 내쉬기 6초' : '', style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 15)),
+                  const Spacer(),
+                  if (!_run)
+                    Theme(
+                      data: ThemeData.dark(),
+                      child: HapticSlider(value: _min, min: 5, max: 30, step: 5, color: const Color(0xFF8EA2FF), format: (v) => '\${v.round()}분', semanticLabel: '시간', spring: kSpring, onChanged: (v) => setState(() => _min = v)),
+                    ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.15), minimumSize: const Size.fromHeight(56), shape: const StadiumBorder()),
+                    onPressed: () {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        _run = !_run;
+                        _n = 0;
+                      });
+                    },
+                    child: Text(_run ? '그만하기' : '\${_min.round()}분 시작', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 천천히 깜박이는 별(움직임 줄이기가 켜져 있으면 가만히 있다)
+class _FStar extends StatefulWidget {
+  const _FStar({required this.delay, required this.period});
+  final int delay;
+  final int period;
+
+  @override
+  State<_FStar> createState() => _FStarState();
+}
+
+class _FStarState extends State<_FStar> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: Duration(milliseconds: widget.period));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 0.5;
+    } else if (!_c.isAnimating) {
+      _c.value = (widget.delay % widget.period) / widget.period;
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween(begin: 0.2, end: 0.9).animate(_c),
+      child: const SizedBox(width: 2, height: 2, child: DecoratedBox(decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle))),
+    );
+  }
+}
+`),
+  );
+
+/* ───────────── 요리: 단계 카드를 넘기고, 단계마다 타이머 ───────────── */
+
+const cooking = () =>
+  frame(
+    ["progress-ring"],
+    [ASYNC],
+    stateful(`  static const _steps = [
+    ('재료 준비', '김치 한 컵, 돼지고기 150g, 두부 반 모를 한입 크기로 썰어요.', 0),
+    ('고기 볶기', '냄비에 기름을 두르고 고기를 중불에 볶아요.', 180),
+    ('김치 넣기', '김치를 넣고 함께 볶다가 물 두 컵을 부어요.', 300),
+    ('끓이기', '두부를 넣고 뚜껑을 덮어 끓여요.', 600),
+  ];
+  final _pages = PageController(viewportFraction: 0.9);
+  Timer? _tick;
+  int _at = 0;
+  int? _left;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    HapticFeedback.lightImpact();
+    if (_left != null) {
+      _tick?.cancel();
+      setState(() => _left = null);
+      return;
+    }
+    setState(() => _left = _steps[_at].\$3);
+    _tick = Timer.periodic(const Duration(seconds: 1), (t) {
+      if ((_left ?? 0) <= 1) {
+        HapticFeedback.heavyImpact(); // 다 됐어요
+        t.cancel();
+      }
+      if (mounted) setState(() => _left = (_left ?? 1) - 1);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _steps[_at];
+    return ColoredBox(
+      color: const Color(0xFFFFFAF3),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('김치찌개 · 2인분 · 25분', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black45)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (var j = 0; j < _steps.length; j++)
+                        Expanded(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            height: 6,
+                            margin: EdgeInsets.only(right: j < _steps.length - 1 ? 4 : 0),
+                            decoration: BoxDecoration(color: j <= _at ? const Color(0xFFF76707) : const Color(0xFFFFE8CC), borderRadius: BorderRadius.circular(3)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: _steps.length,
+                onPageChanged: (i) {
+                  HapticFeedback.selectionClick();
+                  _tick?.cancel();
+                  setState(() {
+                    _at = i;
+                    _left = null;
+                  });
+                },
+                itemBuilder: (context, j) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 24, offset: Offset(0, 6))]),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('\${j + 1}단계', style: const TextStyle(color: Color(0xFFF76707), fontSize: 15, fontWeight: FontWeight.w700)),
+                        Text(_steps[j].\$1, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 12),
+                        Text(_steps[j].\$2, style: TextStyle(fontSize: 17, height: 1.5, color: Colors.black.withValues(alpha: 0.65))),
+                        const Spacer(),
+                        Container(
+                          height: 80,
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(colors: [Color(0xFFFFD8A8), Color(0xFFF76707)])),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                child: s.\$3 == 0
+                    ? const Text('옆으로 넘기면 다음 단계', textAlign: TextAlign.center, style: TextStyle(color: Colors.black45))
+                    : Row(
+                        children: [
+                          ProgressRing(
+                            progress: _left == null ? 1 : _left! / s.\$3,
+                            size: 60,
+                            strokeWidth: 7,
+                            color: const Color(0xFFF76707),
+                            semanticLabel: '타이머',
+                            spring: kSpring,
+                            child: FittedBox(child: Padding(padding: const EdgeInsets.all(8), child: Text(_fClock(_left ?? s.\$3), style: const TextStyle(fontWeight: FontWeight.w700)))),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _left == 0 ? '다 됐어요! 다음 단계로' : (_left != null ? '끝나면 진동해요' : '\${s.\$1} 타이머'),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          FilledButton(
+                            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFF76707), shape: const StadiumBorder()),
+                            onPressed: _toggle,
+                            child: Text(_left == null ? '시작' : '멈춤', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+${CLOCK}`),
+  );
+
+/* ───────────── 육아: 큰 기록 버튼 한 번, 시간이 바로 흐른다 ───────────── */
+
+const baby = () =>
+  frame(
+    ["progress-ring", "undo-snackbar"],
+    [ASYNC],
+    stateful(`  static const _logs = [
+    ('수유', '🍼', Color(0xFFFFE3E3)),
+    ('잠', '😴', Color(0xFFE5DBFF)),
+    ('기저귀', '🧷', Color(0xFFD3F9D8)),
+    ('이유식', '🥣', Color(0xFFFFF3BF)),
+  ];
+  final _undo = UndoSnackbarController();
+  final List<(int, String, DateTime)> _items = [
+    (2, '잠', DateTime.now().subtract(const Duration(minutes: 95))),
+    (1, '수유', DateTime.now().subtract(const Duration(minutes: 133))),
+  ];
+  Timer? _tick;
+  int _next = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    // '몇 분 전' 이 저절로 흐른다
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    _undo.dispose();
+    super.dispose();
+  }
+
+  String _ago(DateTime at) {
+    final d = DateTime.now().difference(at).inSeconds;
+    if (d < 60) return '$d초 전';
+    final m = d ~/ 60;
+    return m < 60 ? '$m분 전' : '\${m ~/ 60}시간 \${m % 60}분 전';
+  }
+
+  void _add(String k) {
+    HapticFeedback.mediumImpact();
+    final id = _next++;
+    setState(() => _items.insert(0, (id, k, DateTime.now())));
+    _undo.show('$k 기록했어요', onUndo: () => setState(() => _items.removeWhere((x) => x.\$1 == id)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final feeds = _items.where((x) => x.\$2 == '수유').toList();
+    return UndoSnackbarHost(
+      controller: _undo,
+      child: ColoredBox(
+        color: Colors.white,
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+            children: [
+              Row(
+                children: [
+                  Container(width: 48, height: 48, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFFD8A8), Color(0xFFFFA94D)]))),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('하늘이 · 7개월', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                        Text('마지막 수유 \${feeds.isEmpty ? '-' : _ago(feeds.first.\$3)}', style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                      ],
+                    ),
+                  ),
+                  ProgressRing(
+                    progress: (feeds.length / 6).clamp(0.0, 1.0),
+                    size: 56,
+                    strokeWidth: 6,
+                    color: const Color(0xFFFF8787),
+                    semanticLabel: '수유 \${feeds.length}/6',
+                    spring: kSpring,
+                    child: Text('\${feeds.length}/6', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: 1.6,
+                children: [
+                  for (final l in _logs)
+                    _FPress(
+                      label: '\${l.\$1} 기록',
+                      onTap: () => _add(l.\$1),
+                      child: Container(
+                        decoration: BoxDecoration(color: l.\$3, borderRadius: BorderRadius.circular(22)),
+                        alignment: Alignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(l.\$2, style: const TextStyle(fontSize: 32)),
+                            Text(l.\$1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              const Text('오늘 기록', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              for (final it in _items)
+                Container(
+                  key: ValueKey(it.\$1),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x0D000000)))),
+                  child: Row(
+                    children: [
+                      Text(_logs.firstWhere((l) => l.\$1 == it.\$2).\$2, style: const TextStyle(fontSize: 22)),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(it.\$2, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                      Text(_ago(it.\$3), style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+${PRESS}`),
+  );
+
+/* ───────────── 돌봄: 선생님이 오는 단계 + 돌봄 일지 ───────────── */
+
+const care = () =>
+  frame(
+    ["live-tracker", "double-tap-like"],
+    [ASYNC],
+    stateful(`  static const _notes = [
+    ('10:20', '산책 30분 다녀왔어요. 오늘은 기분이 좋으셨어요.', [Color(0xFFB2F2BB), Color(0xFF2F9E44)]),
+    ('12:00', '점심 죽 한 그릇 다 드셨어요.', [Color(0xFFFFEC99), Color(0xFFF59F00)]),
+    ('14:30', '약 드시고 낮잠 주무시는 중이에요.', [Color(0xFFD0BFFF), Color(0xFF7048E8)]),
+  ];
+  final Set<int> _thanks = {};
+  Timer? _tick;
+  int _step = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(milliseconds: 3500), (t) {
+      if (_step >= 3) {
+        t.cancel();
+        return;
+      }
+      HapticFeedback.lightImpact();
+      if (mounted) setState(() => _step++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: const Color(0xFFF8F9FA),
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFA5D8FF), Color(0xFF1C7ED6)]))),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('김온기 선생님', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                            Text('어머니 방문 돌봄 · 10:00 ~ 16:00', style: TextStyle(fontSize: 13, color: Colors.black45)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  LiveTracker(steps: const ['출발', '도착', '돌봄 중', '마침'], current: _step, color: const Color(0xFF1C7ED6), spring: kSpring),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text('오늘 돌봄 일지', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            for (var j = 0; j < (_step >= 2 ? 3 : 1); j++)
+              Container(
+                key: ValueKey(j),
+                margin: const EdgeInsets.only(bottom: 12),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DoubleTapLike(
+                      liked: _thanks.contains(j),
+                      semanticLabel: '고마워요',
+                      onChanged: (v) => setState(() => v ? _thanks.add(j) : _thanks.remove(j)),
+                      child: Container(height: 120, decoration: BoxDecoration(gradient: LinearGradient(colors: _notes[j].\$3, begin: Alignment.topLeft, end: Alignment.bottomRight))),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_notes[j].\$1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black38)),
+                          Text(_notes[j].\$2, style: const TextStyle(fontSize: 15)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const Text('사진을 두 번 누르면 고마움을 전해요', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black38)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+`),
+  );
+
+/* ───────────── 반려동물: 아이 사진 머리가 내리면 작아지고, 다시 살 것 순서 바꾸기 ───────────── */
+
+const pet = () =>
+  frame(
+    ["progress-ring", "reorder-list"],
+    [],
+    stateful(`  final _scroll = ScrollController();
+  final List<String> _list = ['연어 사료 2kg', '관절 간식', '배변 패드 100매', '장난감 쥐'];
+  int _walk = 23;
+  double _t = 0; // 머리가 접힌 정도 0~1
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final t = (_scroll.offset / 160).clamp(0.0, 1.0);
+      if (t != _t) setState(() => _t = t);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    double lerp(double a, double b) => a + (b - a) * _t;
+    return ColoredBox(
+      color: const Color(0xFFFFF9F0),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            // 접히는 머리: 내리면 사진과 이름이 작아진다
+            Container(
+              height: lerp(200, 80),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD8A8), Color(0xFFFFF9F0)])),
+              alignment: Alignment.bottomLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Container(
+                    width: lerp(96, 44),
+                    height: lerp(96, 44),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 4),
+                      gradient: const LinearGradient(colors: [Color(0xFFE8A87C), Color(0xFFA0522D)]),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('보리', style: TextStyle(fontSize: lerp(24, 18), fontWeight: FontWeight.w800)),
+                        const Text('말티푸 · 3살 · 4.2kg', style: TextStyle(fontSize: 13, color: Colors.black45)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 200),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                    child: Row(
+                      children: [
+                        ProgressRing(
+                          progress: _walk / 40,
+                          size: 78,
+                          strokeWidth: 9,
+                          color: const Color(0xFFFD7E14),
+                          semanticLabel: '산책 $_walk분',
+                          spring: kSpring,
+                          child: Text('$_walk분', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('오늘 산책 40분 목표', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 8),
+                              FilledButton.tonal(
+                                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFF4E6), foregroundColor: const Color(0xFFE8590C)),
+                                onPressed: () {
+                                  HapticFeedback.lightImpact();
+                                  setState(() => _walk = (_walk + 5).clamp(0, 40));
+                                },
+                                child: const Text('+5분 기록', style: TextStyle(fontWeight: FontWeight.w700)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('다시 살 것 · 끌어서 순서 바꾸기', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  ReorderList(
+                    itemCount: _list.length,
+                    itemKey: (i) => _list[i],
+                    itemLabel: (i) => _list[i],
+                    spring: kSpring,
+                    onReorder: (from, to) => setState(() => _list.insert(to, _list.removeAt(from))),
+                    itemBuilder: (context, i, handle) => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+                      child: Row(
+                        children: [
+                          Text('\${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFFD7E14))),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(_list[i], style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                          handle,
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+`),
+  );
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -2862,6 +4263,16 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   todo,
   diary,
   scan,
+  health,
+  diet,
+  pills,
+  workout,
+  golf,
+  sleep,
+  cooking,
+  baby,
+  care,
+  pet,
 };
 
 export const DART_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];

@@ -49,7 +49,7 @@ ${specs.map((_, n) => `import 'package:tactile_harness/tactile/frame_${n}.dart' 
 
 import 'helpers.dart';
 
-Future<void> poke(WidgetTester tester) async {
+Future<void> poke(WidgetTester tester, List<String> tabs) async {
   await tester.pump(const Duration(seconds: 2));
   await frames(tester, 30);
   final frame = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Frame');
@@ -64,11 +64,12 @@ Future<void> poke(WidgetTester tester) async {
   }
   await tester.pump(const Duration(seconds: 3));
   await frames(tester, 30);
-  // 다른 탭에 갔다가 돌아와도 그대로 있다
+  // 다른 탭에 갔다가 돌아와도 그대로 있다. 탭바가 세그먼트(끈적한 선택 탭)이면 탭 이름을 누른다.
   final nav = find.byType(NavigationDestination);
-  await tester.tap(nav.at(1));
+  Finder tab(int i) => nav.evaluate().length > i ? nav.at(i) : find.text(tabs[i]).last;
+  await tester.tap(tab(1));
   await frames(tester, 30);
-  await tester.tap(nav.at(0));
+  await tester.tap(tab(0));
   await frames(tester, 30);
   expect(tester.takeException(), isNull);
 }
@@ -76,7 +77,7 @@ Future<void> poke(WidgetTester tester) async {
 void main() {
 ${specs.map((s, n) => `  testWidgets(${dart(`${s.frame} 화면`)}, (tester) async {
     await pumpPhone(tester, const f${n}.TactileAppShell());
-    await poke(tester);
+    await poke(tester, [${s.tabs.map((t) => dart(t.label)).join(", ")}]);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });`).join("\n")}
