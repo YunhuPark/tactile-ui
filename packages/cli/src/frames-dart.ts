@@ -479,7 +479,7 @@ const match = () =>
   int get _result => _score[0] > _score[1] ? 0 : (_score[0] == _score[1] ? 1 : 2);
 
   Widget _team(int j) => SizedBox(
-        width: 76,
+        width: 72,
         child: Column(
           children: [
             CircleAvatar(radius: 22, backgroundColor: j == 0 ? const Color(0xFF3B82F6) : const Color(0xFFEF4444)),
@@ -515,9 +515,17 @@ const match = () =>
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           _team(0),
-                          ValueFlash(value: _score[0], semanticLabel: '\${_teams[0]} 점수', up: const Color(0xFF22C55E), style: big),
-                          const Text(':', style: TextStyle(color: Colors.white30, fontSize: 48, fontWeight: FontWeight.w900)),
-                          ValueFlash(value: _score[1], semanticLabel: '\${_teams[1]} 점수', up: const Color(0xFF22C55E), style: big),
+                          Expanded(
+                            child: FittedBox(
+                              child: Row(
+                                children: [
+                                  ValueFlash(value: _score[0], semanticLabel: '\${_teams[0]} 점수', up: const Color(0xFF22C55E), style: big),
+                                  const Text(' : ', style: TextStyle(color: Colors.white30, fontSize: 48, fontWeight: FontWeight.w900)),
+                                  ValueFlash(value: _score[1], semanticLabel: '\${_teams[1]} 점수', up: const Color(0xFF22C55E), style: big),
+                                ],
+                              ),
+                            ),
+                          ),
                           _team(1),
                         ],
                       ),
@@ -1203,7 +1211,8 @@ const donate = () =>
                           children: [
                             const Text('산불 난 숲에 나무 심기', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                             const SizedBox(height: 4),
-                            Row(
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text('모인 돈 ', style: muted),
                                 RollingCounter(value: _all, suffix: '원', style: muted),
@@ -2048,18 +2057,25 @@ const calendar = () =>
             scale: dragging ? 1.03 : 1,
             duration: const Duration(milliseconds: 150),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              clipBehavior: Clip.hardEdge,
               decoration: BoxDecoration(
                 color: ev.color,
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: dragging ? const [BoxShadow(color: Color(0x40000000), blurRadius: 24, offset: Offset(0, 10))] : null,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(ev.title, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-                  Text('\${_hm(shown)} – \${_hm(shown + ev.len)}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
-                ],
+              // 짧은 일정은 둘째 줄이 잘린다(넘쳐 그려지지 않게)
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                maxHeight: double.infinity,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(ev.title, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                    Text('\${_hm(shown)} – \${_hm(shown + ev.len)}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2455,6 +2471,382 @@ const diary = () =>
 `),
   );
 
+/* ───────────── 카메라 찾기(식물·자동차·번역): 틀에 맞추고 찍으면 찾은 자리에서 결과가 올라온다 ───────────── */
+
+const SCAN: Record<string, { title: string; hint: string; found: string; color: string }> = {
+  식물: { title: "식물 찾기", hint: "잎이 틀 안에 들어오게 맞춰 주세요", found: "몬스테라 같아요", color: "40C057" },
+  자동차: { title: "번호판 찾기", hint: "번호판을 틀에 맞춰 주세요", found: "번호판을 찾았어요", color: "4DABF7" },
+  번역: { title: "카메라 번역 · 영어 → 한국어", hint: "글자를 틀 안에 맞춰 주세요", found: "4줄을 찾았어요", color: "FCC419" },
+};
+
+/** 찍는 대상(그림으로 그린 장면) */
+const SCAN_SCENE: Record<string, string> = {
+  식물: `DecoratedBox(
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3F4A3C), Color(0xFF1B2119)])),
+      child: LayoutBuilder(
+        builder: (context, c) => Stack(
+          children: [
+            for (final l in const [(0.30, 0.28, 70.0, -0.5), (0.52, 0.22, 80.0, 0.35), (0.40, 0.44, 90.0, -1.0), (0.58, 0.42, 70.0, 0.9)])
+              Positioned(
+                left: c.maxWidth * l.$1,
+                top: c.maxHeight * l.$2,
+                child: Transform.rotate(
+                  angle: l.$4,
+                  child: Container(
+                    width: l.$3,
+                    height: l.$3 * 1.1,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.only(topLeft: Radius.circular(l.$3), topRight: Radius.circular(l.$3), bottomRight: Radius.circular(l.$3)),
+                      gradient: const LinearGradient(colors: [Color(0xFF4ADE80), Color(0xFF166534)]),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: c.maxWidth * 0.35,
+              width: c.maxWidth * 0.3,
+              bottom: c.maxHeight * 0.12,
+              height: c.maxHeight * 0.18,
+              child: const DecoratedBox(decoration: BoxDecoration(color: Color(0xFF9A3412), borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)))),
+            ),
+          ],
+        ),
+      ),
+    )`,
+  자동차: `DecoratedBox(
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF334155), Color(0xFF0F172A)])),
+      child: LayoutBuilder(
+        builder: (context, c) => Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned(
+              left: c.maxWidth * 0.1,
+              right: c.maxWidth * 0.1,
+              top: c.maxHeight * 0.3,
+              height: c.maxHeight * 0.4,
+              child: const DecoratedBox(decoration: BoxDecoration(color: Color(0xFFE2E8F0), borderRadius: BorderRadius.all(Radius.circular(28)))),
+            ),
+            for (final x in [0.16, 0.84])
+              Positioned(
+                left: c.maxWidth * x - 20,
+                top: c.maxHeight * 0.36,
+                child: const CircleAvatar(radius: 20, backgroundColor: Color(0xFFFDE68A)),
+              ),
+            Positioned(
+              top: c.maxHeight * 0.52,
+              child: Container(
+                width: c.maxWidth * 0.48,
+                height: c.maxHeight * 0.11,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(6), border: Border.all(width: 2)),
+                child: const FittedBox(child: Text('12가 3456', style: TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.5))),
+              ),
+            ),
+          ],
+        ),
+      ),
+    )`,
+  번역: `DecoratedBox(
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF57534E), Color(0xFF1C1917)])),
+      child: LayoutBuilder(
+        builder: (context, c) => Transform.rotate(
+          angle: -0.035,
+          child: Stack(
+            children: [
+              Positioned(
+                left: c.maxWidth * 0.16,
+                right: c.maxWidth * 0.16,
+                top: c.maxHeight * 0.22,
+                height: c.maxHeight * 0.56,
+                child: const DecoratedBox(decoration: BoxDecoration(color: Color(0xFFFAF7F0), borderRadius: BorderRadius.all(Radius.circular(8)), boxShadow: [BoxShadow(color: Colors.black45, blurRadius: 20)])),
+              ),
+              for (var j = 0; j < _lines.length; j++)
+                Positioned(
+                  left: c.maxWidth * 0.2,
+                  right: c.maxWidth * 0.2,
+                  top: c.maxHeight * _lines[j].$3,
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: Duration(milliseconds: 250 + j * 120),
+                      transitionBuilder: (child, a) => ScaleTransition(scale: Tween(begin: 0.8, end: 1.0).animate(a), child: FadeTransition(opacity: a, child: child)),
+                      child: _phase == 2
+                          ? Container(
+                              key: const ValueKey('ko'),
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              decoration: BoxDecoration(color: const Color(0xFFFFF3BF), borderRadius: BorderRadius.circular(4)),
+                              child: Text(_lines[j].$2, style: TextStyle(color: const Color(0xFF1C1917), fontSize: _lines[j].$4, fontWeight: FontWeight.w700)),
+                            )
+                          : Text(_lines[j].$1, key: const ValueKey('en'), style: TextStyle(color: const Color(0xFF292524), fontSize: _lines[j].$4, fontFamily: 'serif')),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    )`,
+};
+
+/** 찾은 뒤 올라오는 결과 카드 */
+const SCAN_RESULT: Record<string, string> = {
+  식물: `GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        setState(() => _open = !_open);
+      },
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Container(width: 56, height: 56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(colors: [Color(0xFF4ADE80), Color(0xFF166534)]))),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('도감 카드 · 일치율 94%', style: TextStyle(fontSize: 12, color: Colors.black45)),
+                        Text('몬스테라', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF191F28))),
+                      ],
+                    ),
+                  ),
+                  Text(_open ? '접기' : '자세히', style: const TextStyle(color: Colors.black38)),
+                ],
+              ),
+              if (_open) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final c in const [(Icons.water_drop_rounded, '물', '주 1번'), (Icons.wb_sunny_rounded, '빛', '밝은 그늘'), (Icons.thermostat_rounded, '온도', '18~27°')])
+                      Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(color: const Color(0xFFF1F8F1), borderRadius: BorderRadius.circular(12)),
+                          child: Column(
+                            children: [
+                              Icon(c.$1, color: const Color(0xFF2F9E44)),
+                              Text(c.$2, style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                              Text(c.$3, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF191F28))),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    )`,
+  자동차: `Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(width: 2)),
+                child: const Text('12가 3456', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.black)),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(child: Text('흰색 소형 SUV · 2021년식', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF191F28)))),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ExpandableTile(
+            spring: kSpring,
+            title: const Text('정비 기록 3건 · 보험 만기 D-42', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('2026.10 엔진오일 교체', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                Text('2026.06 타이어 앞 2개', style: TextStyle(fontSize: 13, color: Colors.black54)),
+                Text('2025.12 정기 점검', style: TextStyle(fontSize: 13, color: Colors.black54)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    )`,
+  번역: `Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('번역', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black38)),
+          SizedBox(height: 4),
+          StreamingText(
+            text: '오늘의 추천 — 버섯 리소토, 연어 구이, 레몬 타르트. 리소토는 채식 메뉴예요.',
+            charsPerSecond: 28,
+            style: TextStyle(fontSize: 15, height: 1.6, color: Color(0xFF191F28)),
+          ),
+        ],
+      ),
+    )`,
+};
+
+const LINES_DART = `  static const _lines = [
+    ("Today's Special", '오늘의 추천', 0.30, 22.0),
+    ('Mushroom Risotto', '버섯 리소토', 0.44, 16.0),
+    ('Grilled Salmon', '연어 구이', 0.54, 16.0),
+    ('Lemon Tart', '레몬 타르트', 0.64, 16.0),
+  ];
+`;
+
+const scan = (name: string) => {
+  const k = name in SCAN ? name : "식물";
+  const c = SCAN[k];
+  const motions = ["scan-frame", ...(k === "자동차" ? ["expandable-tile"] : k === "번역" ? ["streaming-text"] : [])];
+  return frame(
+    motions,
+    [ASYNC],
+    stateful(`  static const _color = Color(0xFF${c.color});
+${k === "번역" ? LINES_DART : ""}  Timer? _timer;
+  int _phase = 0; // 0 맞추기 · 1 찾는 중 · 2 찾음
+${k === "식물" ? "  bool _open = false;\n" : ""}
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _shoot() {
+    if (_phase == 2) {
+      setState(() {
+        _phase = 0;${k === "식물" ? "\n        _open = false;" : ""}
+      });
+      return;
+    }
+    if (_phase != 0) return;
+    HapticFeedback.lightImpact();
+    setState(() => _phase = 1);
+    _timer = Timer(const Duration(milliseconds: 1300), () {
+      HapticFeedback.mediumImpact();
+      if (mounted) setState(() => _phase = 2);
+    });
+  }
+
+  Widget _scene() => ${SCAN_SCENE[k]};
+
+  Widget _result() => ${SCAN_RESULT[k]};
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black,
+      child: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('${c.title}', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600))),
+                      Icon(Icons.flash_auto_rounded, color: Colors.white54, size: 18),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: LayoutBuilder(
+                      builder: (context, box) => ScanFrame(
+                        found: _phase == 2,
+                        hint: _phase == 1 ? '찾는 중…' : '${c.hint}',
+                        foundLabel: '${c.found}',
+                        height: box.maxHeight,
+                        color: _color,
+                        spring: kSpring,
+                        child: _scene(),
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 16, 0, 20),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF343A40), borderRadius: BorderRadius.circular(10))),
+                      const SizedBox(width: 40),
+                      Semantics(
+                        button: true,
+                        label: _phase == 2 ? '다시 찍기' : '찍기',
+                        excludeSemantics: true,
+                        onTap: _shoot,
+                        child: GestureDetector(
+                          onTap: _shoot,
+                          child: Container(
+                            width: 74,
+                            height: 74,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                            child: AnimatedScale(
+                              scale: _phase == 1 ? 0.7 : 1,
+                              duration: const Duration(milliseconds: 200),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                width: 58,
+                                height: 58,
+                                decoration: BoxDecoration(shape: BoxShape.circle, color: _phase == 2 ? _color : Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 40),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), shape: BoxShape.circle),
+                        child: const Icon(Icons.cameraswitch_rounded, color: Colors.white, size: 20),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutBack,
+              left: 12,
+              right: 12,
+              bottom: _phase == 2 ? 120 : 40,
+              child: IgnorePointer(
+                ignoring: _phase != 2,
+                child: AnimatedOpacity(
+                  opacity: _phase == 2 ? 1 : 0,
+                  duration: const Duration(milliseconds: 200),
+                  child: _result(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+`),
+  );
+};
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -2469,6 +2861,7 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   calendar,
   todo,
   diary,
+  scan,
 };
 
 export const DART_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];

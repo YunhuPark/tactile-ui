@@ -1745,6 +1745,261 @@ const fs = StyleSheet.create({
 `,
   );
 
+/* ───────────── 카메라 찾기(식물·자동차·번역) ───────────── */
+
+const SCAN: Record<string, { title: string; hint: string; found: string; color: string }> = {
+  식물: { title: "식물 찾기", hint: "잎이 틀 안에 들어오게 맞춰 주세요", found: "몬스테라 같아요", color: "#40C057" },
+  자동차: { title: "번호판 찾기", hint: "번호판을 틀에 맞춰 주세요", found: "번호판을 찾았어요", color: "#4DABF7" },
+  번역: { title: "카메라 번역 · 영어 → 한국어", hint: "글자를 틀 안에 맞춰 주세요", found: "4줄을 찾았어요", color: "#FCC419" },
+};
+
+/** 찍는 대상(그림으로 그린 장면)과 찾은 뒤 올라오는 결과 카드 */
+const SCAN_PARTS: Record<string, { scene: string; result: string; styles: string }> = {
+  식물: {
+    scene: `
+function FScene() {
+  return (
+    <View style={[fs.scene, { backgroundColor: "#2C3529" }]}>
+      {[
+        [30, 28, 70, -30],
+        [52, 22, 80, 20],
+        [40, 44, 90, -60],
+        [58, 42, 70, 50],
+      ].map(([l, t, s, r], j) => (
+        <View key={j} style={[fs.leaf, { left: \`\${l}%\`, top: \`\${t}%\`, width: s, height: s * 1.1, borderTopLeftRadius: s, borderTopRightRadius: s, borderBottomRightRadius: s, transform: [{ rotate: \`\${r}deg\` }] }]} />
+      ))}
+      <View style={fs.pot} />
+    </View>
+  );
+}
+`,
+    result: `
+function FResult() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      onPress={() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+        setOpen((o) => !o);
+      }}
+      style={fs.card}
+    >
+      <View style={fs.row}>
+        <View style={fs.thumb} />
+        <View style={fs.fill}>
+          <Text style={fs.meta}>도감 카드 · 일치율 94%</Text>
+          <Text style={fs.name}>몬스테라</Text>
+        </View>
+        <Text style={fs.meta}>{open ? "접기" : "자세히"}</Text>
+      </View>
+      {open && (
+        <View style={fs.facts}>
+          {[
+            ["💧", "물", "주 1번"],
+            ["☀️", "빛", "밝은 그늘"],
+            ["🌡️", "온도", "18~27°"],
+          ].map(([e, k, v]) => (
+            <View key={k} style={fs.fact}>
+              <Text style={fs.factIcon}>{e}</Text>
+              <Text style={fs.meta}>{k}</Text>
+              <Text style={fs.factValue}>{v}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+`,
+    styles: `
+  leaf: { backgroundColor: "#22A35A", position: "absolute" },
+  pot: { backgroundColor: "#9A3412", borderBottomLeftRadius: 24, borderBottomRightRadius: 24, bottom: "12%", height: "18%", left: "35%", position: "absolute", width: "30%" },
+  thumb: { backgroundColor: "#22A35A", borderRadius: 12, height: 56, width: 56 },
+  name: { color: "#191F28", fontSize: 18, fontWeight: "800" },
+  facts: { flexDirection: "row", gap: 8, marginTop: 12 },
+  fact: { alignItems: "center", backgroundColor: "#F1F8F1", borderRadius: 12, flex: 1, paddingVertical: 10 },
+  factIcon: { fontSize: 20 },
+  factValue: { color: "#191F28", fontSize: 13, fontWeight: "700" },`,
+  },
+  자동차: {
+    scene: `
+function FScene() {
+  return (
+    <View style={[fs.scene, { backgroundColor: "#1E293B" }]}>
+      <View style={fs.body} />
+      <View style={[fs.lamp, { left: "16%" }]} />
+      <View style={[fs.lamp, { right: "16%" }]} />
+      <View style={fs.plate}>
+        <Text style={fs.plateText}>12가 3456</Text>
+      </View>
+    </View>
+  );
+}
+`,
+    result: `
+function FResult() {
+  return (
+    <View style={fs.card}>
+      <View style={fs.row}>
+        <Text style={fs.chip}>12가 3456</Text>
+        <Text style={fs.carName}>흰색 소형 SUV · 2021년식</Text>
+      </View>
+      <View style={fs.tile}>
+        <ExpandableTile title="정비 기록 3건 · 보험 만기 D-42" spring={SPRING}>
+          <Text style={fs.meta}>2026.10 엔진오일 교체</Text>
+          <Text style={fs.meta}>2026.06 타이어 앞 2개</Text>
+          <Text style={fs.meta}>2025.12 정기 점검</Text>
+        </ExpandableTile>
+      </View>
+    </View>
+  );
+}
+`,
+    styles: `
+  body: { backgroundColor: "#E2E8F0", borderRadius: 28, height: "40%", left: "10%", position: "absolute", right: "10%", top: "30%" },
+  lamp: { backgroundColor: "#FDE68A", borderRadius: 20, height: 40, position: "absolute", top: "36%", width: 40 },
+  plate: { alignItems: "center", alignSelf: "center", backgroundColor: "#fff", borderColor: "#000", borderRadius: 6, borderWidth: 2, height: "11%", justifyContent: "center", position: "absolute", top: "52%", width: "48%" },
+  plateText: { color: "#000", fontSize: 20, fontWeight: "900", letterSpacing: 1.5 },
+  chip: { borderColor: "#000", borderRadius: 8, borderWidth: 2, color: "#000", fontSize: 16, fontWeight: "900", paddingHorizontal: 8, paddingVertical: 4 },
+  carName: { color: "#191F28", flex: 1, fontSize: 14, fontWeight: "600" },
+  tile: { marginTop: 8 },`,
+  },
+  번역: {
+    scene: `
+const F_LINES = [
+  { en: "Today's Special", ko: "오늘의 추천", top: 30, size: 22 },
+  { en: "Mushroom Risotto", ko: "버섯 리소토", top: 44, size: 16 },
+  { en: "Grilled Salmon", ko: "연어 구이", top: 54, size: 16 },
+  { en: "Lemon Tart", ko: "레몬 타르트", top: 64, size: 16 },
+];
+
+function FScene({ found }: { found: boolean }) {
+  return (
+    <View style={[fs.scene, { backgroundColor: "#3A3633" }]}>
+      <View style={fs.paper} />
+      {F_LINES.map((l) => (
+        <View key={l.en} style={[fs.menuLine, { top: \`\${l.top}%\` }]}>
+          {found ? <Text style={[fs.ko, { fontSize: l.size }]}>{l.ko}</Text> : <Text style={[fs.en, { fontSize: l.size }]}>{l.en}</Text>}
+        </View>
+      ))}
+    </View>
+  );
+}
+`,
+    result: `
+function FResult() {
+  return (
+    <View style={fs.card}>
+      <Text style={fs.label}>번역</Text>
+      <StreamingText text="오늘의 추천 — 버섯 리소토, 연어 구이, 레몬 타르트. 리소토는 채식 메뉴예요." charsPerSecond={28} style={fs.stream} />
+    </View>
+  );
+}
+`,
+    styles: `
+  paper: { backgroundColor: "#FAF7F0", borderRadius: 8, height: "56%", left: "16%", position: "absolute", right: "16%", top: "22%", transform: [{ rotate: "-2deg" }] },
+  menuLine: { alignItems: "center", left: "20%", position: "absolute", right: "20%", transform: [{ rotate: "-2deg" }] },
+  en: { color: "#292524", fontFamily: "serif" },
+  ko: { backgroundColor: "#FFF3BF", borderRadius: 4, color: "#1C1917", fontWeight: "700", overflow: "hidden", paddingHorizontal: 6 },
+  label: { color: "rgba(0,0,0,0.4)", fontSize: 12, fontWeight: "700", marginBottom: 4 },
+  stream: { color: "#191F28", fontSize: 15, lineHeight: 24 },`,
+  },
+};
+
+const scan = (name: string) => {
+  const k = name in SCAN ? name : "식물";
+  const c = SCAN[k];
+  const p = SCAN_PARTS[k];
+  const motions = ["scan-frame", ...(k === "자동차" ? ["expandable-tile"] : k === "번역" ? ["streaming-text"] : [])];
+  return frame(
+    motions,
+    [react("useEffect", "useRef", "useState"), rn("Animated", "LayoutAnimation", "Pressable", "StyleSheet", "Text", "View")],
+    `${p.scene}${p.result}
+const F_SCAN = ${JSON.stringify(c)};
+
+/** 분야 화면 — 첫 탭. 틀에 맞추고 찍으면 찾은 자리에서 결과가 올라온다 */
+function Frame({ topInset }: { topInset: number }) {
+  const [phase, setPhase] = useState<"aim" | "scan" | "found">("aim");
+  const [frameH, setFrameH] = useState(0);
+  const rise = useRef(new Animated.Value(0)).current;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    Animated.spring(rise, { toValue: phase === "found" ? 1 : 0, useNativeDriver: true, ...SPRING }).start();
+  }, [phase, rise]);
+  const shoot = () => {
+    if (phase === "found") return setPhase("aim");
+    if (phase !== "aim") return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPhase("scan");
+    timer.current = setTimeout(() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setPhase("found");
+    }, 1300);
+  };
+  return (
+    <View style={[fs.fill, fs.page, { paddingTop: topInset + 8 }]}>
+      <View style={fs.top}>
+        <Text style={fs.title}>{F_SCAN.title}</Text>
+        <Text style={fs.dim}>⚡ 자동</Text>
+      </View>
+      <View style={fs.frameBox} onLayout={(e) => setFrameH(e.nativeEvent.layout.height)}>
+        {frameH > 0 && (
+          <ScanFrame found={phase === "found"} hint={phase === "scan" ? "찾는 중…" : F_SCAN.hint} foundLabel={F_SCAN.found} height={frameH} color={F_SCAN.color} spring={SPRING}>
+            <FScene${k === "번역" ? ' found={phase === "found"}' : ""} />
+          </ScanFrame>
+        )}
+      </View>
+      <View style={fs.controls}>
+        <View style={fs.gallery} />
+        <Pressable accessibilityRole="button" accessibilityLabel={phase === "found" ? "다시 찍기" : "찍기"} onPress={shoot} style={({ pressed }) => [fs.shutter, pressed && { transform: [{ scale: 0.88 }] }]}>
+          <View style={[fs.shutterIn, { backgroundColor: phase === "found" ? F_SCAN.color : "#fff", transform: [{ scale: phase === "scan" ? 0.7 : 1 }] }]} />
+        </Pressable>
+        <View style={fs.flip}>
+          <Text style={fs.flipText}>↻</Text>
+        </View>
+      </View>
+      <Animated.View
+        pointerEvents={phase === "found" ? "auto" : "none"}
+        style={[fs.result, { opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }] }]}
+      >
+        {phase === "found" && <FResult />}
+      </Animated.View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  fill: { flex: 1 },
+  page: { backgroundColor: "#000" },
+  top: { flexDirection: "row", justifyContent: "space-between", paddingBottom: 8, paddingHorizontal: 16 },
+  title: { color: "#fff", fontSize: 14, fontWeight: "600" },
+  dim: { color: "rgba(255,255,255,0.6)", fontSize: 14 },
+  frameBox: { flex: 1, marginHorizontal: 12 },
+  scene: { ...StyleSheet.absoluteFillObject },
+  controls: { alignItems: "center", flexDirection: "row", gap: 40, justifyContent: "center", paddingBottom: 20, paddingTop: 16 },
+  gallery: { backgroundColor: "#343A40", borderRadius: 10, height: 44, width: 44 },
+  shutter: { alignItems: "center", borderColor: "#fff", borderRadius: 37, borderWidth: 4, height: 74, justifyContent: "center", width: 74 },
+  shutterIn: { borderRadius: 29, height: 58, width: 58 },
+  flip: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 22, height: 44, justifyContent: "center", width: 44 },
+  flipText: { color: "#fff", fontSize: 18 },
+  result: { bottom: 120, left: 12, position: "absolute", right: 12 },
+  card: { backgroundColor: "#fff", borderRadius: 20, padding: 12 },
+  row: { alignItems: "center", flexDirection: "row", gap: 12 },
+  meta: { color: "rgba(0,0,0,0.45)", fontSize: 12 },${p.styles}
+});
+`,
+  );
+};
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -1759,6 +2014,7 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   calendar,
   todo,
   diary,
+  scan,
 };
 
 export const RN_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];
