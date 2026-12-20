@@ -5,3 +5,4 @@ lib/tactile/
 build/
 pubspec.lock
 .flutter-plugins*
+test/frames_test.dart

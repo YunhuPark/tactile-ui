@@ -2,7 +2,7 @@
 // registry.json 의 모든 모션·키트(planned 제외)를 설치하므로, 새 모션은 registry 에 등록만 하면 여기서 검사된다.
 // CLI 는 빌드 때 템플릿을 assets/ 로 복사하므로, 항상 먼저 빌드해 최신 템플릿을 쓴다.
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,3 +27,59 @@ run("scaffold", "--spec", join(here, "test/specs/all_kinds.json"), "-o", "lib/ta
 run("scaffold", "--spec", join(here, "test/specs/all_motions.json"), "-o", "lib/tactile/app_shell_motions.dart");
 run("scaffold", "--spec", join(here, "test/specs/more_motions.json"), "-o", "lib/tactile/app_shell_more.dart");
 run("scaffold", "--spec", join(here, "test/specs/every_motion.json"), "-o", "lib/tactile/app_shell_every.dart");
+
+// 분야별 첫 화면: 분야마다 앱 뼈대를 만들고(lib/tactile/frame_<n>.dart), 띄워서 눌러 보는 검사(test/frames_test.dart)를 함께 만든다.
+const { DART_FRAME_KINDS } = await import(new URL("../cli/dist/frames-dart.js", import.meta.url));
+const { FRAME_KINDS } = await import(new URL("../cli/dist/frames.js", import.meta.url));
+const specs = JSON.parse(readFileSync(join(here, "test/specs/frames.json"), "utf8")).filter((x) => DART_FRAME_KINDS.includes(FRAME_KINDS[x.frame].kind));
+const tmp = join(here, ".tactile/frames");
+mkdirSync(tmp, { recursive: true });
+specs.forEach((spec, n) => {
+  const file = join(tmp, `${n}.json`);
+  writeFileSync(file, JSON.stringify(spec));
+  run("scaffold", "--spec", file, "-o", `lib/tactile/frame_${n}.dart`, "--no-templates");
+});
+const dart = (s) => `'${s.replace(/'/g, "\\'")}'`;
+writeFileSync(
+  join(here, "test/frames_test.dart"),
+  `// prepare.mjs 가 만든다 — 분야별 첫 화면을 띄우고, 화면 안의 눌리는 것을 차례로 눌러 본다.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+${specs.map((_, n) => `import 'package:tactile_harness/tactile/frame_${n}.dart' as f${n};`).join("\n")}
+
+import 'helpers.dart';
+
+Future<void> poke(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 2));
+  await frames(tester, 30);
+  final frame = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_Frame');
+  expect(frame, findsOneWidget);
+  final taps = find.descendant(of: frame, matching: find.byWidgetPredicate((w) => w is GestureDetector || w is InkWell || w is ButtonStyleButton)).hitTestable();
+  final n = taps.evaluate().length;
+  for (var i = 0; i < n && i < 10; i++) {
+    final now = find.descendant(of: frame, matching: find.byWidgetPredicate((w) => w is GestureDetector || w is InkWell || w is ButtonStyleButton)).hitTestable();
+    if (i >= now.evaluate().length) break;
+    await tester.tap(now.at(i), warnIfMissed: false);
+    await frames(tester, 40);
+  }
+  await tester.pump(const Duration(seconds: 3));
+  await frames(tester, 30);
+  // 다른 탭에 갔다가 돌아와도 그대로 있다
+  final nav = find.byType(NavigationDestination);
+  await tester.tap(nav.at(1));
+  await frames(tester, 30);
+  await tester.tap(nav.at(0));
+  await frames(tester, 30);
+  expect(tester.takeException(), isNull);
+}
+
+void main() {
+${specs.map((s, n) => `  testWidgets(${dart(`${s.frame} 화면`)}, (tester) async {
+    await pumpPhone(tester, const f${n}.TactileAppShell());
+    await poke(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });`).join("\n")}
+}
+`,
+);

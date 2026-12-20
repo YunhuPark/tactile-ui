@@ -4,3 +4,4 @@ snack/
 .tactile/
 snack/
 node_modules/
+test/Frames.test.tsx

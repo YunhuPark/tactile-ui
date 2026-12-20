@@ -1,0 +1,3854 @@
+[
+ {
+  "appName": "식물",
+  "persona": "fluid",
+  "brandColor": "#3F9D5B",
+  "look": "photo",
+  "motions": [
+   "scan-frame",
+   "container-transform",
+   "double-tap-like"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "식물",
+    "subtitle": "",
+    "metricLabel": "오늘 물 줄 화분",
+    "metricValue": 2,
+    "metricSuffix": "개",
+    "ctaLabel": "물 주기",
+    "sectionLabel": "내 식물",
+    "items": [
+     "몬스테라 · 오늘 물 주기",
+     "스투키 · 5일 뒤",
+     "바질 · 햇빛 필요",
+     "새 잎이 났어요"
+    ]
+   },
+   {
+    "label": "도감",
+    "icon": "search",
+    "kind": "feed",
+    "title": "도감",
+    "sectionLabel": "많이 키우는 식물",
+    "items": [
+     "몬스테라",
+     "고무나무",
+     "다육이",
+     "허브"
+    ]
+   },
+   {
+    "label": "일지",
+    "icon": "list",
+    "kind": "feed",
+    "title": "일지",
+    "sectionLabel": "성장 일지",
+    "items": [
+     "오늘 · 새 잎 1장",
+     "지난주 · 분갈이",
+     "지난달 · 처음 데려온 날",
+     "사진 모아 보기"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "물 주기 알림",
+     "키우는 곳",
+     "백업",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "식물"
+ },
+ {
+  "appName": "자동차",
+  "persona": "crisp",
+  "brandColor": "#1D4ED8",
+  "look": "bold",
+  "motions": [
+   "scan-frame",
+   "expandable-tile",
+   "scrubbing-chart"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "자동차",
+    "subtitle": "",
+    "metricLabel": "이번 달 주유비",
+    "metricValue": 184000,
+    "metricSuffix": "원",
+    "ctaLabel": "기록하기",
+    "sectionLabel": "다가오는 관리",
+    "items": [
+     "엔진오일 교체 · 800km 남음",
+     "자동차 보험 갱신",
+     "타이어 점검",
+     "지난 정비 기록"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "list",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "최근 기록",
+    "items": [
+     "주유 52,000원",
+     "세차 15,000원",
+     "주차 6,000원",
+     "정비 128,000원"
+    ]
+   },
+   {
+    "label": "예약",
+    "icon": "calendar",
+    "kind": "action",
+    "title": "예약",
+    "ctaLabel": "정비 예약",
+    "sectionLabel": "무엇을 할까요?",
+    "items": [
+     "엔진오일",
+     "타이어",
+     "세차",
+     "점검"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 차 정보",
+     "알림",
+     "보험 정보",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "자동차"
+ },
+ {
+  "appName": "날씨",
+  "persona": "fluid",
+  "brandColor": "#0284C7",
+  "look": "photo",
+  "motions": [
+   "scrubbing-chart",
+   "parallax-card",
+   "rubber-band-refresh"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "날씨",
+    "subtitle": "",
+    "metricLabel": "지금 기온",
+    "metricValue": 4,
+    "metricSuffix": "°C",
+    "ctaLabel": "새로 보기",
+    "sectionLabel": "오늘",
+    "items": [
+     "오후 3시 비 소식",
+     "미세먼지 보통",
+     "자외선 낮음",
+     "내일은 더 추워요"
+    ]
+   },
+   {
+    "label": "주간",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "주간",
+    "sectionLabel": "이번 주",
+    "items": [
+     "월 · 맑음 6°",
+     "화 · 흐림 3°",
+     "수 · 비 5°",
+     "목 · 맑음 7°"
+    ]
+   },
+   {
+    "label": "지역",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "지역",
+    "sectionLabel": "저장한 지역",
+    "items": [
+     "우리 집",
+     "회사",
+     "부모님 댁",
+     "여행지"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "알림 시간",
+     "단위",
+     "위치 권한",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "날씨"
+ },
+ {
+  "appName": "승부 예측",
+  "persona": "bouncy",
+  "brandColor": "#12B76A",
+  "look": "bold",
+  "motions": [
+   "value-flash",
+   "filter-chips",
+   "confetti-burst"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "승부 예측",
+    "subtitle": "",
+    "metricLabel": "내 적중률",
+    "metricValue": 68,
+    "metricSuffix": "%",
+    "ctaLabel": "예측하기",
+    "sectionLabel": "오늘의 경기",
+    "items": [
+     "블루 FC vs 레드 유나이티드",
+     "그린 시티 vs 화이트 스타즈",
+     "마감 임박 3경기",
+     "어제 경기 결과"
+    ]
+   },
+   {
+    "label": "경기",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "경기",
+    "sectionLabel": "이번 주 경기",
+    "items": [
+     "토 19:00 블루 FC vs 레드",
+     "토 16:30 그린 vs 화이트",
+     "일 14:00 오렌지 vs 블랙",
+     "일 19:00 스카이 vs 썬더"
+    ]
+   },
+   {
+    "label": "순위",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "순위",
+    "sectionLabel": "이번 시즌 예측왕",
+    "items": [
+     "1위 하늘 · 적중률 81%",
+     "2위 바다 · 77%",
+     "3위 나 · 68%",
+     "친구 순위 보기"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 예측 기록",
+     "응원 팀 고르기",
+     "경기 알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "승부 예측"
+ },
+ {
+  "appName": "게임",
+  "persona": "bouncy",
+  "brandColor": "#7C3AED",
+  "look": "bold",
+  "motions": [
+   "confetti-burst",
+   "morphing-action-button",
+   "fan-card-stack"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "게임",
+    "subtitle": "",
+    "metricLabel": "오늘 얻은 보상",
+    "metricValue": 1250,
+    "metricSuffix": "코인",
+    "ctaLabel": "퀘스트 시작",
+    "sectionLabel": "오늘의 퀘스트",
+    "items": [
+     "3판 이기기",
+     "친구와 한 판",
+     "새 캐릭터 체험",
+     "출석 보상 받기"
+    ]
+   },
+   {
+    "label": "랭킹",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "랭킹",
+    "sectionLabel": "이번 주 랭킹",
+    "items": [
+     "1위 번개손",
+     "2위 밤하늘",
+     "3위 나",
+     "길드 랭킹"
+    ]
+   },
+   {
+    "label": "상점",
+    "icon": "shopping",
+    "kind": "feed",
+    "title": "상점",
+    "sectionLabel": "오늘의 상품",
+    "items": [
+     "새 스킨",
+     "보석 묶음",
+     "주간 패스",
+     "한정 아이템"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 캐릭터",
+     "친구",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "게임"
+ },
+ {
+  "appName": "운동",
+  "persona": "fluid",
+  "brandColor": "#FF5A36",
+  "look": "bold",
+  "motions": [
+   "swipe-action-row",
+   "haptic-slider",
+   "confetti-burst"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "운동",
+    "subtitle": "",
+    "metricLabel": "이번 주 운동",
+    "metricValue": 186,
+    "metricSuffix": "분",
+    "ctaLabel": "운동 시작",
+    "sectionLabel": "오늘의 루틴",
+    "items": [
+     "하체 30분",
+     "가벼운 러닝 3km",
+     "스트레칭 10분",
+     "어제 기록 보기"
+    ]
+   },
+   {
+    "label": "루틴",
+    "icon": "list",
+    "kind": "feed",
+    "title": "루틴",
+    "sectionLabel": "내 루틴",
+    "items": [
+     "아침 요가",
+     "하체 집중",
+     "상체 집중",
+     "주말 러닝"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "최근 기록",
+    "items": [
+     "오늘 · 하체 32분",
+     "어제 · 러닝 4.2km",
+     "그제 · 요가 20분",
+     "이번 달 요약"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "목표 정하기",
+     "몸무게 기록",
+     "운동 알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "운동"
+ },
+ {
+  "appName": "식단",
+  "persona": "fluid",
+  "brandColor": "#2BB673",
+  "look": "photo",
+  "motions": [
+   "progress-ring",
+   "scrubbing-chart",
+   "haptic-slider"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "식단",
+    "subtitle": "",
+    "metricLabel": "오늘 먹은 칼로리",
+    "metricValue": 1240,
+    "metricSuffix": "kcal",
+    "ctaLabel": "식사 기록",
+    "sectionLabel": "오늘 먹은 것",
+    "items": [
+     "아침 · 그릭 요거트",
+     "점심 · 닭가슴살 샐러드",
+     "간식 · 바나나",
+     "저녁 기록하기"
+    ]
+   },
+   {
+    "label": "레시피",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "레시피",
+    "sectionLabel": "오늘의 추천",
+    "items": [
+     "두부 덮밥",
+     "연어 포케",
+     "현미 김밥",
+     "단호박 수프"
+    ]
+   },
+   {
+    "label": "통계",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "통계",
+    "sectionLabel": "이번 주",
+    "items": [
+     "평균 1,480kcal",
+     "단백질 목표 달성 4일",
+     "물 마시기",
+     "지난주와 비교"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "목표 칼로리",
+     "알레르기 정보",
+     "식사 알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "식단"
+ },
+ {
+  "appName": "반려동물",
+  "persona": "fluid",
+  "brandColor": "#F59E0B",
+  "look": "photo",
+  "motions": [
+   "snap-carousel",
+   "double-tap-like",
+   "wheel-picker"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "반려동물",
+    "subtitle": "",
+    "metricLabel": "이번 주 산책",
+    "metricValue": 12,
+    "metricSuffix": "km",
+    "ctaLabel": "산책 시작",
+    "sectionLabel": "오늘 할 일",
+    "items": [
+     "저녁 산책 30분",
+     "사료 주기",
+     "심장사상충 약",
+     "목욕한 지 9일"
+    ]
+   },
+   {
+    "label": "앨범",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "앨범",
+    "sectionLabel": "우리 아이 사진",
+    "items": [
+     "오늘 공원에서",
+     "새 장난감",
+     "낮잠 자는 모습",
+     "첫 산책 날"
+    ]
+   },
+   {
+    "label": "병원",
+    "icon": "calendar",
+    "kind": "action",
+    "title": "병원",
+    "ctaLabel": "예약하기",
+    "sectionLabel": "진료 고르기",
+    "items": [
+     "예방접종",
+     "건강검진",
+     "미용",
+     "상담"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "우리 아이 정보",
+     "산책 기록",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "반려동물"
+ },
+ {
+  "appName": "여행",
+  "persona": "fluid",
+  "brandColor": "#0EA5E9",
+  "look": "photo",
+  "motions": [
+   "filter-chips",
+   "snap-carousel",
+   "parallax-card",
+   "container-transform"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "여행",
+    "subtitle": "",
+    "metricLabel": "다음 여행까지",
+    "metricValue": 12,
+    "metricSuffix": "일",
+    "ctaLabel": "일정 짜기",
+    "sectionLabel": "추천 여행지",
+    "items": [
+     "바다가 보이는 섬",
+     "단풍 드는 산길",
+     "작은 항구 마을",
+     "온천 마을 1박"
+    ]
+   },
+   {
+    "label": "일정",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "일정",
+    "sectionLabel": "내 여행 일정",
+    "items": [
+     "1일차 · 도착, 시장 구경",
+     "2일차 · 섬 한 바퀴",
+     "3일차 · 카페, 돌아오기",
+     "준비물 목록"
+    ]
+   },
+   {
+    "label": "저장",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "저장",
+    "sectionLabel": "가고 싶은 곳",
+    "items": [
+     "노을 전망대",
+     "바닷가 숙소",
+     "골목 식당",
+     "산책 코스"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "예약 내역",
+     "함께 가는 사람",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "여행"
+ },
+ {
+  "appName": "독서",
+  "persona": "fluid",
+  "brandColor": "#8B5E3C",
+  "motions": [
+   "page-turn",
+   "snap-carousel",
+   "reorder-list"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "독서",
+    "subtitle": "",
+    "metricLabel": "올해 읽은 책",
+    "metricValue": 14,
+    "metricSuffix": "권",
+    "ctaLabel": "읽기 기록",
+    "sectionLabel": "읽고 있는 책",
+    "items": [
+     "바다의 시간 · 64%",
+     "작은 습관의 힘 · 30%",
+     "밤의 도서관 · 다 읽음",
+     "다음에 읽을 책"
+    ]
+   },
+   {
+    "label": "서재",
+    "icon": "list",
+    "kind": "feed",
+    "title": "서재",
+    "sectionLabel": "내 서재",
+    "items": [
+     "읽고 있는 책",
+     "다 읽은 책",
+     "읽고 싶은 책",
+     "밑줄 모음"
+    ]
+   },
+   {
+    "label": "모임",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "모임",
+    "sectionLabel": "북클럽",
+    "items": [
+     "이번 달 함께 읽기",
+     "새 감상글",
+     "모임 일정",
+     "추천 도서"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "독서 목표",
+     "읽기 알림",
+     "기록 내보내기",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "독서"
+ },
+ {
+  "appName": "음악",
+  "persona": "fluid",
+  "brandColor": "#E11D48",
+  "look": "photo",
+  "motions": [
+   "mini-player",
+   "reorder-list",
+   "double-tap-like"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "feed",
+    "title": "음악",
+    "sectionLabel": "오늘의 추천",
+    "items": [
+     "출근길에 듣는 노래",
+     "비 오는 날",
+     "집중할 때",
+     "새로 나온 앨범"
+    ]
+   },
+   {
+    "label": "둘러보기",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "둘러보기",
+    "sectionLabel": "분위기별",
+    "items": [
+     "잔잔한",
+     "신나는",
+     "새벽 감성",
+     "운동할 때"
+    ]
+   },
+   {
+    "label": "보관함",
+    "icon": "play",
+    "kind": "feed",
+    "title": "보관함",
+    "sectionLabel": "내 재생 목록",
+    "items": [
+     "좋아요 한 곡",
+     "최근 들은 곡",
+     "자기 전에",
+     "드라이브"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "듣기 기록",
+     "음질 설정",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "음악"
+ },
+ {
+  "appName": "영상",
+  "persona": "fluid",
+  "brandColor": "#F43F5E",
+  "look": "photo",
+  "motions": [
+   "mini-player",
+   "skeleton-shimmer",
+   "snap-carousel"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "feed",
+    "title": "영상",
+    "sectionLabel": "지금 많이 보는",
+    "items": [
+     "새벽의 추적자",
+     "우리 동네 요리왕",
+     "바다 건너 일주일",
+     "이어 보기"
+    ]
+   },
+   {
+    "label": "찾기",
+    "icon": "search",
+    "kind": "feed",
+    "title": "찾기",
+    "sectionLabel": "장르",
+    "items": [
+     "드라마",
+     "예능",
+     "다큐",
+     "애니메이션"
+    ]
+   },
+   {
+    "label": "보관함",
+    "icon": "play",
+    "kind": "feed",
+    "title": "보관함",
+    "sectionLabel": "저장한 영상",
+    "items": [
+     "나중에 볼 영상",
+     "이어 보기",
+     "다 본 영상",
+     "받은 영상"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "시청 기록",
+     "자막 설정",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "영상"
+ },
+ {
+  "appName": "뉴스",
+  "persona": "fluid",
+  "brandColor": "#1F2937",
+  "look": "bold",
+  "motions": [
+   "snap-carousel",
+   "context-menu",
+   "skeleton-shimmer"
+  ],
+  "tabs": [
+   {
+    "label": "오늘",
+    "icon": "home",
+    "kind": "feed",
+    "title": "뉴스",
+    "sectionLabel": "주요 소식",
+    "items": [
+     "오늘 아침 꼭 볼 소식",
+     "날씨와 교통",
+     "경제 한눈에",
+     "주말에 읽을 글"
+    ]
+   },
+   {
+    "label": "분야",
+    "icon": "list",
+    "kind": "feed",
+    "title": "분야",
+    "sectionLabel": "분야별",
+    "items": [
+     "경제",
+     "사회",
+     "기술",
+     "문화"
+    ]
+   },
+   {
+    "label": "저장",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "저장",
+    "sectionLabel": "나중에 읽기",
+    "items": [
+     "저장한 기사",
+     "읽던 기사",
+     "구독한 기자",
+     "뉴스레터"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "관심 분야",
+     "글자 크기",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "뉴스"
+ },
+ {
+  "appName": "중고거래",
+  "persona": "bouncy",
+  "brandColor": "#FF7A1A",
+  "look": "photo",
+  "motions": [
+   "container-transform",
+   "rubber-band-refresh",
+   "double-tap-like"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "중고거래",
+    "subtitle": "우리 동네",
+    "metricLabel": "이번 달 거래",
+    "metricValue": 3,
+    "metricSuffix": "건",
+    "ctaLabel": "판매하기",
+    "sectionLabel": "내 근처 새 물건",
+    "items": [
+     "자전거 팝니다",
+     "유아 의자 나눔",
+     "캠핑 의자 2개",
+     "전자레인지"
+    ]
+   },
+   {
+    "label": "거래",
+    "icon": "shopping",
+    "kind": "feed",
+    "title": "거래",
+    "sectionLabel": "새로 올라온 물건",
+    "items": [
+     "원목 책상",
+     "운동화 260",
+     "보드게임 묶음",
+     "무료 나눔"
+    ]
+   },
+   {
+    "label": "채팅",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "채팅",
+    "sectionLabel": "최근 대화",
+    "items": [
+     "책상 거래 · 방금",
+     "자전거 문의 · 10분 전",
+     "나눔 받기 · 어제",
+     "거래 후기 남기기"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "판매 내역",
+     "구매 내역",
+     "관심 목록",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "중고거래"
+ },
+ {
+  "appName": "데이팅",
+  "persona": "bouncy",
+  "brandColor": "#F04452",
+  "look": "photo",
+  "motions": [
+   "swipe-card-deck",
+   "double-tap-like",
+   "stacked-card-modal"
+  ],
+  "tabs": [
+   {
+    "label": "추천",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "추천",
+    "sectionLabel": "오늘의 추천",
+    "items": [
+     "하늘 · 28 · 산책 좋아함",
+     "도윤 · 30 · 요리",
+     "서연 · 27 · 전시",
+     "새 추천 받기"
+    ]
+   },
+   {
+    "label": "매칭",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "매칭",
+    "sectionLabel": "서로 좋아요",
+    "items": [
+     "지민 · 방금 매칭",
+     "하은 · 메시지 1",
+     "준호 · 어제",
+     "보낸 좋아요"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 프로필",
+     "이상형 설정",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "데이팅"
+ },
+ {
+  "appName": "쇼핑",
+  "persona": "bouncy",
+  "brandColor": "#FF3D6E",
+  "look": "photo",
+  "motions": [
+   "filter-chips",
+   "pinch-zoom",
+   "floating-pill"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "쇼핑",
+    "subtitle": "",
+    "metricLabel": "장바구니",
+    "metricValue": 2,
+    "metricSuffix": "개",
+    "ctaLabel": "주문하기",
+    "sectionLabel": "오늘의 특가",
+    "items": [
+     "겨울 니트 30%",
+     "새로 들어온 운동화",
+     "많이 찾는 가방",
+     "다시 사기 추천"
+    ]
+   },
+   {
+    "label": "카테고리",
+    "icon": "list",
+    "kind": "feed",
+    "title": "카테고리",
+    "sectionLabel": "둘러보기",
+    "items": [
+     "상의",
+     "하의",
+     "신발",
+     "가방"
+    ]
+   },
+   {
+    "label": "찜",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "찜",
+    "sectionLabel": "찜한 상품",
+    "items": [
+     "가격 내려간 상품",
+     "최근 찜",
+     "품절 임박",
+     "오래된 찜"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "주문 내역",
+     "배송지 관리",
+     "쿠폰",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "쇼핑"
+ },
+ {
+  "appName": "주문",
+  "persona": "bouncy",
+  "brandColor": "#00A661",
+  "motions": [
+   "live-tracker",
+   "haptic-slider",
+   "floating-pill"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "주문",
+    "subtitle": "",
+    "metricLabel": "이번 달 주문",
+    "metricValue": 4,
+    "metricSuffix": "번",
+    "ctaLabel": "주문하기",
+    "sectionLabel": "오늘의 추천",
+    "items": [
+     "오늘의 추천 메뉴",
+     "자주 시킨 메뉴",
+     "새로 나온 메뉴",
+     "지난 주문 다시 하기"
+    ]
+   },
+   {
+    "label": "메뉴",
+    "icon": "shopping",
+    "kind": "feed",
+    "title": "메뉴",
+    "sectionLabel": "많이 찾는 메뉴",
+    "items": [
+     "대표 메뉴",
+     "세트 메뉴",
+     "사이드",
+     "음료"
+    ]
+   },
+   {
+    "label": "주문",
+    "icon": "list",
+    "kind": "feed",
+    "title": "주문",
+    "sectionLabel": "주문 내역",
+    "items": [
+     "주문 접수 · 조리 중",
+     "어제 · 배달 완료",
+     "지난주 · 포장",
+     "영수증 보기"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "쿠폰",
+     "주소 관리",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "주문"
+ },
+ {
+  "appName": "할 일",
+  "persona": "crisp",
+  "brandColor": "#2563EB",
+  "motions": [
+   "swipe-action-row",
+   "undo-snackbar",
+   "magnetic-fab",
+   "reorder-list"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "할 일",
+    "subtitle": "",
+    "metricLabel": "오늘 남은 일",
+    "metricValue": 5,
+    "metricSuffix": "개",
+    "ctaLabel": "할 일 추가",
+    "sectionLabel": "오늘",
+    "items": [
+     "기획서 마무리",
+     "3시 회의 준비",
+     "답장 보내기",
+     "운동 30분"
+    ]
+   },
+   {
+    "label": "프로젝트",
+    "icon": "list",
+    "kind": "feed",
+    "title": "프로젝트",
+    "sectionLabel": "진행 중",
+    "items": [
+     "새 앱 출시",
+     "디자인 정리",
+     "분기 보고서",
+     "개인 공부"
+    ]
+   },
+   {
+    "label": "캘린더",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "캘린더",
+    "sectionLabel": "이번 주",
+    "items": [
+     "월 · 팀 회의",
+     "수 · 마감",
+     "목 · 리뷰",
+     "금 · 회고"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "완료한 일",
+     "알림 시간",
+     "함께 쓰는 사람",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "할 일"
+ },
+ {
+  "appName": "공부",
+  "persona": "fluid",
+  "brandColor": "#4F46E5",
+  "look": "bold",
+  "motions": [
+   "confetti-burst",
+   "shake-field",
+   "scrubbing-chart"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "공부",
+    "subtitle": "",
+    "metricLabel": "연속 학습",
+    "metricValue": 7,
+    "metricSuffix": "일째",
+    "ctaLabel": "학습 시작",
+    "sectionLabel": "오늘 할 일",
+    "items": [
+     "단어 20개",
+     "듣기 10분",
+     "어제 틀린 문제",
+     "주간 퀴즈"
+    ]
+   },
+   {
+    "label": "강의",
+    "icon": "play",
+    "kind": "feed",
+    "title": "강의",
+    "sectionLabel": "듣는 중",
+    "items": [
+     "기초 문법 12강",
+     "회화 실전 4강",
+     "시험 대비 모의고사",
+     "새 강의"
+    ]
+   },
+   {
+    "label": "오답",
+    "icon": "list",
+    "kind": "feed",
+    "title": "오답",
+    "sectionLabel": "다시 볼 문제",
+    "items": [
+     "어제 틀린 5문제",
+     "자주 틀리는 유형",
+     "북마크한 문제",
+     "복습 완료"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "목표 시험",
+     "학습 알림",
+     "기록",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "공부"
+ },
+ {
+  "appName": "일기",
+  "persona": "fluid",
+  "brandColor": "#A78BFA",
+  "motions": [
+   "fan-card-stack",
+   "scrubbing-chart",
+   "undo-snackbar"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "일기",
+    "subtitle": "",
+    "metricLabel": "연속 기록",
+    "metricValue": 12,
+    "metricSuffix": "일째",
+    "ctaLabel": "오늘 쓰기",
+    "sectionLabel": "최근 기록",
+    "items": [
+     "오늘 · 맑음, 조금 설렘",
+     "어제 · 산책이 좋았다",
+     "그제 · 바빴던 하루",
+     "지난달 돌아보기"
+    ]
+   },
+   {
+    "label": "기분",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "기분",
+    "sectionLabel": "이번 주 기분",
+    "items": [
+     "좋음 4일",
+     "보통 2일",
+     "지침 1일",
+     "기분 달력"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "잠금 설정",
+     "알림 시간",
+     "백업",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "일기"
+ },
+ {
+  "appName": "육아",
+  "persona": "fluid",
+  "brandColor": "#F472B6",
+  "motions": [
+   "spring-toggle",
+   "snap-carousel",
+   "scrubbing-chart"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "육아",
+    "subtitle": "",
+    "metricLabel": "오늘 수유",
+    "metricValue": 6,
+    "metricSuffix": "회",
+    "ctaLabel": "기록하기",
+    "sectionLabel": "오늘",
+    "items": [
+     "07:10 수유 120ml",
+     "09:30 낮잠 1시간",
+     "11:00 이유식",
+     "기저귀 4번"
+    ]
+   },
+   {
+    "label": "성장",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "성장",
+    "sectionLabel": "성장 기록",
+    "items": [
+     "키 68cm",
+     "몸무게 7.8kg",
+     "첫 뒤집기",
+     "예방접종 일정"
+    ]
+   },
+   {
+    "label": "앨범",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "앨범",
+    "sectionLabel": "추억",
+    "items": [
+     "오늘의 사진",
+     "100일 기념",
+     "처음 웃은 날",
+     "가족 앨범"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "아이 정보",
+     "함께 기록하는 가족",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "육아"
+ },
+ {
+  "appName": "집 구하기",
+  "persona": "crisp",
+  "brandColor": "#0F766E",
+  "look": "photo",
+  "motions": [
+   "drag-pin",
+   "filter-chips",
+   "pinch-zoom"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "집 구하기",
+    "subtitle": "",
+    "metricLabel": "관심 매물",
+    "metricValue": 6,
+    "metricSuffix": "개",
+    "ctaLabel": "매물 찾기",
+    "sectionLabel": "새로 나온 매물",
+    "items": [
+     "역 5분 원룸 · 월세",
+     "남향 투룸 · 전세",
+     "신축 오피스텔",
+     "반려동물 가능"
+    ]
+   },
+   {
+    "label": "지도",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "지도",
+    "sectionLabel": "내 주변",
+    "items": [
+     "가까운 매물",
+     "학교 근처",
+     "공원 근처",
+     "새로 나온 매물"
+    ]
+   },
+   {
+    "label": "찜",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "찜",
+    "sectionLabel": "찜한 매물",
+    "items": [
+     "최근 찜",
+     "가격 내린 매물",
+     "방문 예약",
+     "비교하기"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "원하는 조건",
+     "방문 일정",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "집 구하기"
+ },
+ {
+  "appName": "건강",
+  "persona": "fluid",
+  "brandColor": "#14B8A6",
+  "motions": [
+   "progress-ring",
+   "scrubbing-chart",
+   "spring-toggle"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "건강",
+    "subtitle": "",
+    "metricLabel": "오늘 걸음",
+    "metricValue": 6420,
+    "metricSuffix": "보",
+    "ctaLabel": "기록하기",
+    "sectionLabel": "오늘의 건강",
+    "items": [
+     "수면 7시간 10분",
+     "물 5잔",
+     "아침 약 먹기",
+     "저녁 혈압 재기"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "이번 주",
+    "items": [
+     "평균 수면 6.8시간",
+     "걸음 목표 4일 달성",
+     "혈압 기록",
+     "체중 변화"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "복약 알림",
+     "건강 목표",
+     "기록 내보내기",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "건강"
+ },
+ {
+  "appName": "공연",
+  "persona": "fluid",
+  "brandColor": "#DB2777",
+  "look": "photo",
+  "motions": [
+   "pinch-zoom",
+   "filter-chips",
+   "floating-pill"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "공연",
+    "subtitle": "",
+    "metricLabel": "이번 달 관람",
+    "metricValue": 2,
+    "metricSuffix": "편",
+    "ctaLabel": "예매하기",
+    "sectionLabel": "곧 열리는 공연",
+    "items": [
+     "겨울밤 재즈 콘서트",
+     "빛의 정원 전시",
+     "창작 뮤지컬 새벽",
+     "주말 페스티벌"
+    ]
+   },
+   {
+    "label": "공연",
+    "icon": "play",
+    "kind": "feed",
+    "title": "공연",
+    "sectionLabel": "장르별",
+    "items": [
+     "콘서트",
+     "뮤지컬",
+     "전시",
+     "연극"
+    ]
+   },
+   {
+    "label": "티켓",
+    "icon": "list",
+    "kind": "feed",
+    "title": "티켓",
+    "sectionLabel": "내 티켓",
+    "items": [
+     "12월 20일 재즈 콘서트",
+     "1월 4일 전시",
+     "지난 관람",
+     "취소 내역"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "관심 공연",
+     "좌석 알림",
+     "결제 수단",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "공연"
+ },
+ {
+  "appName": "요리",
+  "persona": "fluid",
+  "brandColor": "#E8590C",
+  "look": "photo",
+  "motions": [
+   "snap-carousel",
+   "wheel-picker",
+   "sticky-tab-sync"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "요리",
+    "subtitle": "",
+    "metricLabel": "이번 주 만든 요리",
+    "metricValue": 4,
+    "metricSuffix": "개",
+    "ctaLabel": "레시피 찾기",
+    "sectionLabel": "오늘 뭐 먹지",
+    "items": [
+     "김치볶음밥 · 15분",
+     "된장찌개 · 20분",
+     "계란말이 · 10분",
+     "냉장고 재료로 만들기"
+    ]
+   },
+   {
+    "label": "레시피",
+    "icon": "search",
+    "kind": "feed",
+    "title": "레시피",
+    "sectionLabel": "인기 레시피",
+    "items": [
+     "간장 계란밥",
+     "토마토 파스타",
+     "닭가슴살 샐러드",
+     "떡볶이"
+    ]
+   },
+   {
+    "label": "저장",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "저장",
+    "sectionLabel": "저장한 레시피",
+    "items": [
+     "주말 브런치",
+     "도시락 반찬",
+     "손님 초대 상차림"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "냉장고 재료",
+     "장보기 목록",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "요리"
+ },
+ {
+  "appName": "맛집",
+  "persona": "bouncy",
+  "brandColor": "#F03E3E",
+  "look": "photo",
+  "motions": [
+   "live-tracker",
+   "wheel-picker",
+   "filter-chips"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "맛집",
+    "subtitle": "",
+    "metricLabel": "가 본 맛집",
+    "metricValue": 37,
+    "metricSuffix": "곳",
+    "ctaLabel": "후기 쓰기",
+    "sectionLabel": "요즘 뜨는 곳",
+    "items": [
+     "골목 국숫집 · 4.8",
+     "바다 앞 횟집 · 4.6",
+     "새로 연 빵집 · 4.7",
+     "오래된 중국집 · 4.5"
+    ]
+   },
+   {
+    "label": "지도",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "지도",
+    "sectionLabel": "내 주변",
+    "items": [
+     "걸어서 5분 · 칼국수",
+     "걸어서 8분 · 돈가스",
+     "걸어서 12분 · 카페"
+    ]
+   },
+   {
+    "label": "저장",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "저장",
+    "sectionLabel": "가고 싶은 곳",
+    "items": [
+     "주말 브런치 카페",
+     "기념일 식당",
+     "혼밥하기 좋은 곳"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 후기",
+     "가 본 곳",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "맛집"
+ },
+ {
+  "appName": "장보기",
+  "persona": "crisp",
+  "brandColor": "#2F9E44",
+  "motions": [
+   "floating-pill",
+   "haptic-slider",
+   "swipe-action-row"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "장보기",
+    "subtitle": "",
+    "metricLabel": "장바구니",
+    "metricValue": 8,
+    "metricSuffix": "개",
+    "ctaLabel": "주문하기",
+    "sectionLabel": "자주 사는 것",
+    "items": [
+     "우유 1L",
+     "계란 10구",
+     "두부",
+     "바나나"
+    ]
+   },
+   {
+    "label": "상품",
+    "icon": "shopping",
+    "kind": "feed",
+    "title": "상품",
+    "sectionLabel": "오늘의 특가",
+    "items": [
+     "사과 1.5kg",
+     "닭가슴살 1kg",
+     "생수 2L 6개",
+     "양파 3kg"
+    ]
+   },
+   {
+    "label": "주문",
+    "icon": "list",
+    "kind": "feed",
+    "title": "주문",
+    "sectionLabel": "주문 내역",
+    "items": [
+     "오늘 · 배송 중",
+     "지난주 · 받음",
+     "지난달 · 받음"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "배송지",
+     "결제 수단",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "장보기"
+ },
+ {
+  "appName": "패션",
+  "persona": "bouncy",
+  "brandColor": "#C2255C",
+  "look": "photo",
+  "motions": [
+   "pinch-zoom",
+   "sticky-tab-sync",
+   "double-tap-like"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "패션",
+    "subtitle": "",
+    "metricLabel": "내 옷장",
+    "metricValue": 64,
+    "metricSuffix": "벌",
+    "ctaLabel": "코디하기",
+    "sectionLabel": "오늘의 코디",
+    "items": [
+     "니트 + 슬랙스",
+     "셔츠 + 청바지",
+     "코트 + 머플러",
+     "운동화 코디"
+    ]
+   },
+   {
+    "label": "둘러보기",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "둘러보기",
+    "sectionLabel": "요즘 인기",
+    "items": [
+     "겨울 아우터",
+     "출근룩",
+     "데이트룩",
+     "캐주얼"
+    ]
+   },
+   {
+    "label": "저장",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "저장",
+    "sectionLabel": "저장한 코디",
+    "items": [
+     "주말 나들이",
+     "면접 복장",
+     "여행 코디"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 사이즈",
+     "옷장 정리",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "패션"
+ },
+ {
+  "appName": "뷰티",
+  "persona": "fluid",
+  "brandColor": "#D6336C",
+  "look": "photo",
+  "motions": [
+   "hold-compare",
+   "filter-chips",
+   "pinch-zoom"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "뷰티",
+    "subtitle": "",
+    "metricLabel": "오늘 피부 점수",
+    "metricValue": 82,
+    "metricSuffix": "점",
+    "ctaLabel": "기록하기",
+    "sectionLabel": "내 루틴",
+    "items": [
+     "아침 · 토너 → 크림",
+     "저녁 · 클렌징 → 세럼",
+     "주 2회 · 팩",
+     "선크림 잊지 않기"
+    ]
+   },
+   {
+    "label": "제품",
+    "icon": "shopping",
+    "kind": "feed",
+    "title": "제품",
+    "sectionLabel": "많이 찾는 제품",
+    "items": [
+     "수분 크림",
+     "선크림",
+     "클렌징 오일",
+     "립밤"
+    ]
+   },
+   {
+    "label": "후기",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "후기",
+    "sectionLabel": "새 후기",
+    "items": [
+     "건성 피부 크림 후기",
+     "여름 선크림 비교",
+     "향수 추천"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "피부 타입",
+     "쓰는 제품",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "뷰티"
+ },
+ {
+  "appName": "인테리어",
+  "persona": "fluid",
+  "brandColor": "#A9733A",
+  "look": "photo",
+  "motions": [
+   "hold-compare",
+   "pinch-zoom",
+   "parallax-card"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "인테리어",
+    "subtitle": "",
+    "metricLabel": "저장한 집 사진",
+    "metricValue": 128,
+    "metricSuffix": "장",
+    "ctaLabel": "사진 올리기",
+    "sectionLabel": "오늘의 집",
+    "items": [
+     "원룸 수납 아이디어",
+     "따뜻한 거실 조명",
+     "작은 베란다 정원",
+     "책상 꾸미기"
+    ]
+   },
+   {
+    "label": "둘러보기",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "둘러보기",
+    "sectionLabel": "공간별",
+    "items": [
+     "거실",
+     "침실",
+     "주방",
+     "작업실"
+    ]
+   },
+   {
+    "label": "가구",
+    "icon": "shopping",
+    "kind": "feed",
+    "title": "가구",
+    "sectionLabel": "인기 가구",
+    "items": [
+     "원목 책상",
+     "패브릭 소파",
+     "수납 선반",
+     "스탠드 조명"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 집 사진",
+     "저장",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "인테리어"
+ },
+ {
+  "appName": "집안일",
+  "persona": "crisp",
+  "brandColor": "#1C7ED6",
+  "motions": [
+   "live-tracker",
+   "wheel-picker",
+   "filter-chips"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "집안일",
+    "subtitle": "",
+    "metricLabel": "다가오는 방문",
+    "metricValue": 1,
+    "metricSuffix": "건",
+    "ctaLabel": "예약하기",
+    "sectionLabel": "자주 찾는 서비스",
+    "items": [
+     "집 청소 · 3시간",
+     "에어컨 청소",
+     "이불 빨래",
+     "수전 수리"
+    ]
+   },
+   {
+    "label": "예약",
+    "icon": "calendar",
+    "kind": "action",
+    "title": "예약",
+    "ctaLabel": "예약하기",
+    "sectionLabel": "어떤 서비스인가요?",
+    "items": [
+     "청소",
+     "세탁",
+     "수리",
+     "정리 수납"
+    ]
+   },
+   {
+    "label": "내역",
+    "icon": "list",
+    "kind": "feed",
+    "title": "내역",
+    "sectionLabel": "지난 서비스",
+    "items": [
+     "11월 · 집 청소",
+     "10월 · 에어컨 청소",
+     "9월 · 수전 수리"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "주소",
+     "결제 수단",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "집안일"
+ },
+ {
+  "appName": "웹툰",
+  "persona": "fluid",
+  "brandColor": "#40C057",
+  "look": "photo",
+  "motions": [
+   "scrollytelling-bento",
+   "skeleton-shimmer",
+   "snap-carousel"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "feed",
+    "title": "웹툰",
+    "sectionLabel": "오늘 올라온 작품",
+    "items": [
+     "하늘 정원 · 52화",
+     "바다의 기사 · 108화",
+     "작은 마법사 · 17화",
+     "도시 탐정 · 64화"
+    ]
+   },
+   {
+    "label": "요일",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "요일",
+    "sectionLabel": "요일별 연재",
+    "items": [
+     "월요일",
+     "화요일",
+     "수요일",
+     "목요일"
+    ]
+   },
+   {
+    "label": "보관함",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "보관함",
+    "sectionLabel": "보던 작품",
+    "items": [
+     "하늘 정원 · 51화까지",
+     "도시 탐정 · 63화까지"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "알림",
+     "다운로드",
+     "쿠키",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "웹툰"
+ },
+ {
+  "appName": "사진",
+  "persona": "fluid",
+  "brandColor": "#495057",
+  "look": "photo",
+  "motions": [
+   "hold-compare",
+   "pinch-zoom",
+   "snap-carousel"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "사진",
+    "subtitle": "",
+    "metricLabel": "이번 달 사진",
+    "metricValue": 342,
+    "metricSuffix": "장",
+    "ctaLabel": "사진 찍기",
+    "sectionLabel": "최근 앨범",
+    "items": [
+     "주말 바다",
+     "가족 저녁",
+     "고양이",
+     "출근길 하늘"
+    ]
+   },
+   {
+    "label": "앨범",
+    "icon": "list",
+    "kind": "feed",
+    "title": "앨범",
+    "sectionLabel": "내 앨범",
+    "items": [
+     "여행",
+     "음식",
+     "사람",
+     "풍경"
+    ]
+   },
+   {
+    "label": "추억",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "추억",
+    "sectionLabel": "1년 전 오늘",
+    "items": [
+     "작년 겨울 눈",
+     "생일 파티",
+     "첫 캠핑"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "백업",
+     "공유 앨범",
+     "저장 공간",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "사진"
+ },
+ {
+  "appName": "지도",
+  "persona": "crisp",
+  "brandColor": "#0B7285",
+  "motions": [
+   "drag-pin",
+   "floating-pill",
+   "expandable-tile"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "지도",
+    "subtitle": "",
+    "metricLabel": "오늘 이동",
+    "metricValue": 12,
+    "metricSuffix": "km",
+    "ctaLabel": "길찾기",
+    "sectionLabel": "자주 가는 곳",
+    "items": [
+     "집",
+     "회사",
+     "헬스장",
+     "단골 카페"
+    ]
+   },
+   {
+    "label": "주변",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "주변",
+    "sectionLabel": "내 주변",
+    "items": [
+     "주유소",
+     "약국",
+     "편의점",
+     "주차장"
+    ]
+   },
+   {
+    "label": "저장",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "저장",
+    "sectionLabel": "저장한 곳",
+    "items": [
+     "가 보고 싶은 곳",
+     "주말 산책 길",
+     "맛있는 빵집"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "위치 기록",
+     "음성 안내",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "지도"
+ },
+ {
+  "appName": "대중교통",
+  "persona": "crisp",
+  "brandColor": "#3B5BDB",
+  "look": "bold",
+  "motions": [
+   "gooey-segmented",
+   "live-tracker",
+   "rubber-band-refresh"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "대중교통",
+    "subtitle": "",
+    "metricLabel": "다음 버스",
+    "metricValue": 3,
+    "metricSuffix": "분",
+    "ctaLabel": "길찾기",
+    "sectionLabel": "즐겨 찾는 정류장",
+    "items": [
+     "시청 앞 · 3분 · 7분",
+     "역 1번 출구 · 5분",
+     "학교 정문 · 12분",
+     "집 앞 · 곧 도착"
+    ]
+   },
+   {
+    "label": "노선",
+    "icon": "list",
+    "kind": "feed",
+    "title": "노선",
+    "sectionLabel": "자주 타는 노선",
+    "items": [
+     "간선 101",
+     "지선 7012",
+     "2호선 강변 방면",
+     "광역 9401"
+    ]
+   },
+   {
+    "label": "알림",
+    "icon": "notifications",
+    "kind": "feed",
+    "title": "알림",
+    "sectionLabel": "하차 알림",
+    "items": [
+     "시청역에서 알려 주기",
+     "막차 알림"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "교통카드",
+     "알림",
+     "자주 가는 곳",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "대중교통"
+ },
+ {
+  "appName": "이동",
+  "persona": "bouncy",
+  "brandColor": "#F59F00",
+  "look": "bold",
+  "motions": [
+   "drag-pin",
+   "haptic-slider",
+   "morphing-action-button"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "이동",
+    "subtitle": "",
+    "metricLabel": "이번 달 이동",
+    "metricValue": 14,
+    "metricSuffix": "번",
+    "ctaLabel": "호출하기",
+    "sectionLabel": "자주 가는 곳",
+    "items": [
+     "집 → 회사",
+     "회사 → 헬스장",
+     "역 → 집",
+     "공항"
+    ]
+   },
+   {
+    "label": "호출",
+    "icon": "explore",
+    "kind": "action",
+    "title": "호출",
+    "ctaLabel": "호출하기",
+    "sectionLabel": "어떻게 갈까요?",
+    "items": [
+     "일반",
+     "큰 차",
+     "조용히 가기",
+     "반려동물 동승"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "list",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "이동 기록",
+    "items": [
+     "어제 · 8,400원",
+     "지난주 · 12,100원",
+     "지난주 · 6,800원"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "결제 수단",
+     "쿠폰",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "이동"
+ },
+ {
+  "appName": "아웃도어",
+  "persona": "fluid",
+  "brandColor": "#5C940D",
+  "look": "photo",
+  "motions": [
+   "scrubbing-chart",
+   "parallax-card",
+   "snap-carousel"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "아웃도어",
+    "subtitle": "",
+    "metricLabel": "올해 오른 산",
+    "metricValue": 9,
+    "metricSuffix": "곳",
+    "ctaLabel": "기록 시작",
+    "sectionLabel": "다가오는 계획",
+    "items": [
+     "토요일 · 북한산 둘레길",
+     "다음 달 · 계곡 캠핑",
+     "봄 · 섬 트레킹",
+     "장비 점검"
+    ]
+   },
+   {
+    "label": "코스",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "코스",
+    "sectionLabel": "추천 코스",
+    "items": [
+     "초보 3km 숲길",
+     "능선 7km",
+     "해안 둘레길",
+     "야경 명소"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "지난 기록",
+    "items": [
+     "11월 · 8.2km",
+     "10월 · 12.5km",
+     "9월 · 5.1km"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "장비 목록",
+     "안전 알림",
+     "백업",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "아웃도어"
+ },
+ {
+  "appName": "골프",
+  "persona": "crisp",
+  "brandColor": "#2B8A3E",
+  "look": "bold",
+  "motions": [
+   "wheel-picker",
+   "haptic-slider",
+   "scrubbing-chart"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "골프",
+    "subtitle": "",
+    "metricLabel": "평균 타수",
+    "metricValue": 92,
+    "metricSuffix": "타",
+    "ctaLabel": "스코어 적기",
+    "sectionLabel": "최근 라운딩",
+    "items": [
+     "11월 · 89타",
+     "10월 · 94타",
+     "9월 · 91타",
+     "연습장 기록"
+    ]
+   },
+   {
+    "label": "예약",
+    "icon": "calendar",
+    "kind": "action",
+    "title": "예약",
+    "ctaLabel": "예약하기",
+    "sectionLabel": "시간대",
+    "items": [
+     "오전",
+     "오후",
+     "야간"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "홀별 기록",
+    "items": [
+     "드라이버 평균 210m",
+     "퍼팅 평균 1.9번",
+     "파 세이브 42%"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "핸디캡",
+     "동반자",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "골프"
+ },
+ {
+  "appName": "명상·수면",
+  "persona": "fluid",
+  "brandColor": "#5F3DC4",
+  "look": "photo",
+  "motions": [
+   "breathing-circle",
+   "wheel-picker",
+   "spring-toggle"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "명상·수면",
+    "subtitle": "",
+    "metricLabel": "어젯밤 잠",
+    "metricValue": 7,
+    "metricSuffix": "시간",
+    "ctaLabel": "시작하기",
+    "sectionLabel": "오늘의 명상",
+    "items": [
+     "호흡 5분",
+     "잠들기 전 10분",
+     "아침 깨우기",
+     "빗소리"
+    ]
+   },
+   {
+    "label": "소리",
+    "icon": "play",
+    "kind": "feed",
+    "title": "소리",
+    "sectionLabel": "잠드는 소리",
+    "items": [
+     "빗소리",
+     "파도",
+     "모닥불",
+     "숲속 새소리"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "수면 기록",
+    "items": [
+     "월 · 6시간 40분",
+     "화 · 7시간 10분",
+     "수 · 5시간 50분"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "잠들 시간 알림",
+     "알람",
+     "기록 백업",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "명상·수면"
+ },
+ {
+  "appName": "운세",
+  "persona": "fluid",
+  "brandColor": "#7048E8",
+  "look": "photo",
+  "motions": [
+   "fan-card-stack",
+   "flip-card",
+   "onboarding-intro"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "운세",
+    "subtitle": "",
+    "metricLabel": "오늘의 운",
+    "metricValue": 87,
+    "metricSuffix": "점",
+    "ctaLabel": "카드 뽑기",
+    "sectionLabel": "오늘의 한 줄",
+    "items": [
+     "작은 행운이 찾아와요",
+     "연락 오는 사람이 있어요",
+     "지출은 조금 아껴요",
+     "저녁엔 쉬어요"
+    ]
+   },
+   {
+    "label": "타로",
+    "icon": "favorite",
+    "kind": "action",
+    "title": "타로",
+    "ctaLabel": "카드 뽑기",
+    "sectionLabel": "무엇이 궁금한가요?",
+    "items": [
+     "오늘",
+     "연애",
+     "일",
+     "돈"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "list",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "지난 결과",
+    "items": [
+     "어제 · 맑음",
+     "그제 · 조금 흐림",
+     "지난주 · 좋음"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 생일",
+     "알림",
+     "기록",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "운세"
+ },
+ {
+  "appName": "약 챙기기",
+  "persona": "crisp",
+  "brandColor": "#0CA678",
+  "motions": [
+   "spring-toggle",
+   "undo-snackbar",
+   "wheel-picker"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "약 챙기기",
+    "subtitle": "",
+    "metricLabel": "오늘 남은 약",
+    "metricValue": 2,
+    "metricSuffix": "번",
+    "ctaLabel": "먹었어요",
+    "sectionLabel": "오늘",
+    "items": [
+     "아침 · 비타민",
+     "점심 · 유산균",
+     "저녁 · 혈압약",
+     "자기 전 · 마그네슘"
+    ]
+   },
+   {
+    "label": "약통",
+    "icon": "list",
+    "kind": "feed",
+    "title": "약통",
+    "sectionLabel": "먹는 약",
+    "items": [
+     "비타민 D",
+     "유산균",
+     "혈압약",
+     "오메가3"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "이번 주",
+    "items": [
+     "월 · 모두 먹음",
+     "화 · 1번 놓침",
+     "수 · 모두 먹음"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "알림 시간",
+     "가족과 공유",
+     "백업",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "약 챙기기"
+ },
+ {
+  "appName": "취업",
+  "persona": "crisp",
+  "brandColor": "#1971C2",
+  "motions": [
+   "live-tracker",
+   "filter-chips",
+   "morphing-action-button"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "취업",
+    "subtitle": "",
+    "metricLabel": "지원한 곳",
+    "metricValue": 6,
+    "metricSuffix": "곳",
+    "ctaLabel": "공고 찾기",
+    "sectionLabel": "마감 임박",
+    "items": [
+     "디자이너 · D-2",
+     "주말 카페 알바 · D-1",
+     "사무 보조 · D-5",
+     "물류 단기 · 오늘"
+    ]
+   },
+   {
+    "label": "공고",
+    "icon": "search",
+    "kind": "feed",
+    "title": "공고",
+    "sectionLabel": "추천 공고",
+    "items": [
+     "신입 개발자",
+     "카페 바리스타",
+     "편의점 야간",
+     "학원 보조 강사"
+    ]
+   },
+   {
+    "label": "지원",
+    "icon": "list",
+    "kind": "feed",
+    "title": "지원",
+    "sectionLabel": "지원 현황",
+    "items": [
+     "서류 합격 1",
+     "면접 예정 1",
+     "결과 대기 4"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "이력서",
+     "자기소개서",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "취업"
+ },
+ {
+  "appName": "팬덤",
+  "persona": "bouncy",
+  "brandColor": "#E64980",
+  "look": "bold",
+  "motions": [
+   "floating-hearts",
+   "double-tap-like",
+   "snap-carousel"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "팬덤",
+    "subtitle": "",
+    "metricLabel": "응원한 날",
+    "metricValue": 312,
+    "metricSuffix": "일",
+    "ctaLabel": "응원하기",
+    "sectionLabel": "오늘의 소식",
+    "items": [
+     "새 앨범 사진 공개",
+     "라디오 출연 오늘 밤",
+     "팬 사인회 신청 마감",
+     "생일 카페 지도"
+    ]
+   },
+   {
+    "label": "일정",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "일정",
+    "sectionLabel": "이번 주",
+    "items": [
+     "화 · 음악 방송",
+     "목 · 라디오",
+     "토 · 콘서트"
+    ]
+   },
+   {
+    "label": "굿즈",
+    "icon": "shopping",
+    "kind": "feed",
+    "title": "굿즈",
+    "sectionLabel": "새 굿즈",
+    "items": [
+     "응원봉 2세대",
+     "포토 카드 세트",
+     "시즌 그리팅"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 최애",
+     "알림",
+     "모은 카드",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "팬덤"
+ },
+ {
+  "appName": "학교·학원",
+  "persona": "crisp",
+  "brandColor": "#1098AD",
+  "motions": [
+   "expandable-tile",
+   "spring-toggle",
+   "coach-mark"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "학교·학원",
+    "subtitle": "",
+    "metricLabel": "이번 주 숙제",
+    "metricValue": 3,
+    "metricSuffix": "개",
+    "ctaLabel": "확인하기",
+    "sectionLabel": "새 알림장",
+    "items": [
+     "금요일 체험 학습 안내",
+     "수학 익힘책 24쪽",
+     "준비물 · 색연필",
+     "상담 주간 신청"
+    ]
+   },
+   {
+    "label": "알림장",
+    "icon": "notifications",
+    "kind": "feed",
+    "title": "알림장",
+    "sectionLabel": "지난 알림",
+    "items": [
+     "급식 메뉴",
+     "방과 후 수업",
+     "학원 시간 변경"
+    ]
+   },
+   {
+    "label": "일정",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "일정",
+    "sectionLabel": "학사 일정",
+    "items": [
+     "12월 22일 · 방학식",
+     "1월 2일 · 개학",
+     "1월 10일 · 상담"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "자녀 정보",
+     "알림",
+     "선생님께 연락",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "학교·학원"
+ },
+ {
+  "appName": "일정",
+  "persona": "crisp",
+  "brandColor": "#4263EB",
+  "motions": [
+   "reorder-list",
+   "gooey-segmented",
+   "wheel-picker"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "일정",
+    "subtitle": "",
+    "metricLabel": "오늘 일정",
+    "metricValue": 4,
+    "metricSuffix": "개",
+    "ctaLabel": "일정 추가",
+    "sectionLabel": "오늘",
+    "items": [
+     "10:00 회의",
+     "12:30 점심 약속",
+     "15:00 치과",
+     "19:00 운동"
+    ]
+   },
+   {
+    "label": "이번 주",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "이번 주",
+    "sectionLabel": "다가오는 일정",
+    "items": [
+     "화 · 팀 저녁",
+     "목 · 친구 생일",
+     "토 · 이사 돕기"
+    ]
+   },
+   {
+    "label": "할 일",
+    "icon": "list",
+    "kind": "feed",
+    "title": "할 일",
+    "sectionLabel": "일정에 묶인 할 일",
+    "items": [
+     "발표 자료",
+     "선물 사기",
+     "박스 구하기"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "캘린더 연결",
+     "알림",
+     "공휴일",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "일정"
+ },
+ {
+  "appName": "근태",
+  "persona": "crisp",
+  "brandColor": "#364FC7",
+  "motions": [
+   "morphing-action-button",
+   "tactile-keypad",
+   "expandable-tile"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "근태",
+    "subtitle": "",
+    "metricLabel": "이번 주 근무",
+    "metricValue": 32,
+    "metricSuffix": "시간",
+    "ctaLabel": "출근하기",
+    "sectionLabel": "오늘",
+    "items": [
+     "09:02 출근",
+     "점심 12:00–13:00",
+     "남은 연차 8일",
+     "급여일 D-5"
+    ]
+   },
+   {
+    "label": "신청",
+    "icon": "calendar",
+    "kind": "action",
+    "title": "신청",
+    "ctaLabel": "신청하기",
+    "sectionLabel": "무엇을 신청할까요?",
+    "items": [
+     "연차",
+     "반차",
+     "외근",
+     "재택"
+    ]
+   },
+   {
+    "label": "공지",
+    "icon": "notifications",
+    "kind": "feed",
+    "title": "공지",
+    "sectionLabel": "사내 공지",
+    "items": [
+     "연말 행사 안내",
+     "보안 교육",
+     "건강 검진"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 정보",
+     "급여 명세",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "근태"
+ },
+ {
+  "appName": "기부",
+  "persona": "fluid",
+  "brandColor": "#E03131",
+  "look": "photo",
+  "motions": [
+   "progress-ring",
+   "haptic-slider",
+   "confetti-burst"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "기부",
+    "subtitle": "",
+    "metricLabel": "올해 나눈 마음",
+    "metricValue": 120000,
+    "metricSuffix": "원",
+    "ctaLabel": "후원하기",
+    "sectionLabel": "함께하는 이야기",
+    "items": [
+     "유기 동물 보호소",
+     "어린이 도서관 짓기",
+     "숲 가꾸기",
+     "동네 무료 급식"
+    ]
+   },
+   {
+    "label": "봉사",
+    "icon": "calendar",
+    "kind": "feed",
+    "title": "봉사",
+    "sectionLabel": "봉사 모집",
+    "items": [
+     "토 · 공원 정리",
+     "일 · 무료 급식",
+     "다음 주 · 도서 정리"
+    ]
+   },
+   {
+    "label": "소식",
+    "icon": "notifications",
+    "kind": "feed",
+    "title": "소식",
+    "sectionLabel": "후원 소식",
+    "items": [
+     "보호소 새 지붕 완성",
+     "도서관 책 300권 도착"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "정기 후원",
+     "기부 영수증",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "기부"
+ },
+ {
+  "appName": "AI 비서",
+  "persona": "fluid",
+  "brandColor": "#5C7CFA",
+  "motions": [
+   "streaming-text",
+   "skeleton-shimmer",
+   "context-menu"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "AI 비서",
+    "subtitle": "",
+    "metricLabel": "이번 주 대화",
+    "metricValue": 26,
+    "metricSuffix": "번",
+    "ctaLabel": "물어보기",
+    "sectionLabel": "자주 쓰는 부탁",
+    "items": [
+     "메일 다듬기",
+     "오늘 일정 정리",
+     "여행 계획 짜기",
+     "번역하기"
+    ]
+   },
+   {
+    "label": "대화",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "대화",
+    "sectionLabel": "최근 대화",
+    "items": [
+     "발표 자료 목차",
+     "저녁 메뉴 추천",
+     "영어 메일 답장"
+    ]
+   },
+   {
+    "label": "모음",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "모음",
+    "sectionLabel": "저장한 답변",
+    "items": [
+     "보고서 틀",
+     "자기소개 문장"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "말투",
+     "기억하는 것",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "AI 비서"
+ },
+ {
+  "appName": "번역",
+  "persona": "crisp",
+  "brandColor": "#228BE6",
+  "motions": [
+   "streaming-text",
+   "scan-frame",
+   "container-transform"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "번역",
+    "subtitle": "",
+    "metricLabel": "이번 주 번역",
+    "metricValue": 48,
+    "metricSuffix": "번",
+    "ctaLabel": "번역하기",
+    "sectionLabel": "최근 번역",
+    "items": [
+     "화장실이 어디예요?",
+     "이거 얼마예요?",
+     "예약했어요",
+     "천천히 말해 주세요"
+    ]
+   },
+   {
+    "label": "회화",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "회화",
+    "sectionLabel": "상황별 문장",
+    "items": [
+     "공항",
+     "식당",
+     "호텔",
+     "길 묻기"
+    ]
+   },
+   {
+    "label": "저장",
+    "icon": "favorite",
+    "kind": "feed",
+    "title": "저장",
+    "sectionLabel": "저장한 문장",
+    "items": [
+     "알레르기가 있어요",
+     "카드로 낼게요"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "언어 설정",
+     "음성",
+     "오프라인 사전",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "번역"
+ },
+ {
+  "appName": "선물",
+  "persona": "bouncy",
+  "brandColor": "#F06595",
+  "look": "photo",
+  "motions": [
+   "step-wizard",
+   "fan-card-stack",
+   "confetti-burst"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "선물",
+    "subtitle": "",
+    "metricLabel": "다가오는 기념일",
+    "metricValue": 3,
+    "metricSuffix": "개",
+    "ctaLabel": "선물 고르기",
+    "sectionLabel": "곧 다가와요",
+    "items": [
+     "엄마 생신 · D-6",
+     "결혼기념일 · D-20",
+     "친구 집들이 · D-3"
+    ]
+   },
+   {
+    "label": "고르기",
+    "icon": "favorite",
+    "kind": "action",
+    "title": "고르기",
+    "ctaLabel": "보내기",
+    "sectionLabel": "누구에게 보낼까요?",
+    "items": [
+     "가족",
+     "친구",
+     "연인",
+     "동료"
+    ]
+   },
+   {
+    "label": "받은 선물",
+    "icon": "list",
+    "kind": "feed",
+    "title": "받은 선물",
+    "sectionLabel": "받은 선물",
+    "items": [
+     "커피 쿠폰",
+     "케이크",
+     "꽃다발"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "주소록",
+     "기념일",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "선물"
+ },
+ {
+  "appName": "악기",
+  "persona": "fluid",
+  "brandColor": "#862E9C",
+  "look": "photo",
+  "motions": [
+   "scrubbing-chart",
+   "haptic-slider",
+   "confetti-burst"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "악기",
+    "subtitle": "",
+    "metricLabel": "이번 주 연습",
+    "metricValue": 210,
+    "metricSuffix": "분",
+    "ctaLabel": "연습 시작",
+    "sectionLabel": "오늘 연습",
+    "items": [
+     "스케일 10분",
+     "새 곡 마디 1–8",
+     "메트로놈 80",
+     "녹음해 보기"
+    ]
+   },
+   {
+    "label": "곡",
+    "icon": "play",
+    "kind": "feed",
+    "title": "곡",
+    "sectionLabel": "연습 중인 곡",
+    "items": [
+     "작은 별",
+     "캐논 변주",
+     "봄의 왈츠"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "연습 기록",
+    "items": [
+     "월 · 30분",
+     "화 · 45분",
+     "수 · 쉼"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "악기",
+     "메트로놈",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "악기"
+ },
+ {
+  "appName": "그림·글쓰기",
+  "persona": "fluid",
+  "brandColor": "#CC5DE8",
+  "look": "photo",
+  "motions": [
+   "pinch-zoom",
+   "undo-snackbar",
+   "reorder-list"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "그림·글쓰기",
+    "subtitle": "",
+    "metricLabel": "이번 달 작품",
+    "metricValue": 12,
+    "metricSuffix": "개",
+    "ctaLabel": "새로 만들기",
+    "sectionLabel": "오늘의 주제",
+    "items": [
+     "창밖 풍경",
+     "좋아하는 음식",
+     "어린 시절 기억",
+     "한 문장 일기"
+    ]
+   },
+   {
+    "label": "작품",
+    "icon": "list",
+    "kind": "feed",
+    "title": "작품",
+    "sectionLabel": "내 작품",
+    "items": [
+     "겨울 숲 스케치",
+     "고양이 낙서",
+     "짧은 시 3편"
+    ]
+   },
+   {
+    "label": "둘러보기",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "둘러보기",
+    "sectionLabel": "다른 사람 작품",
+    "items": [
+     "수채 풍경",
+     "인물 크로키",
+     "에세이 한 편"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "도구",
+     "공개 범위",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "그림·글쓰기"
+ },
+ {
+  "appName": "돌봄",
+  "persona": "fluid",
+  "brandColor": "#0C8599",
+  "motions": [
+   "live-tracker",
+   "expandable-tile",
+   "spring-toggle"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "돌봄",
+    "subtitle": "",
+    "metricLabel": "이번 주 안부",
+    "metricValue": 5,
+    "metricSuffix": "번",
+    "ctaLabel": "안부 묻기",
+    "sectionLabel": "오늘",
+    "items": [
+     "아침 약 드심",
+     "산책 20분",
+     "점심 식사 완료",
+     "저녁 전화 약속"
+    ]
+   },
+   {
+    "label": "기록",
+    "icon": "list",
+    "kind": "feed",
+    "title": "기록",
+    "sectionLabel": "돌봄 기록",
+    "items": [
+     "월 · 병원 다녀옴",
+     "화 · 산책",
+     "수 · 가족 방문"
+    ]
+   },
+   {
+    "label": "가족",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "가족",
+    "sectionLabel": "가족 대화",
+    "items": [
+     "엄마 · 오늘 컨디션 좋아요",
+     "동생 · 토요일 방문"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "보호자 연결",
+     "긴급 연락",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "돌봄"
+ },
+ {
+  "appName": "설문·투표",
+  "persona": "bouncy",
+  "brandColor": "#4C6EF5",
+  "motions": [
+   "step-wizard",
+   "scrubbing-chart",
+   "confetti-burst"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "설문·투표",
+    "subtitle": "",
+    "metricLabel": "참여한 투표",
+    "metricValue": 18,
+    "metricSuffix": "번",
+    "ctaLabel": "투표하기",
+    "sectionLabel": "진행 중",
+    "items": [
+     "점심 메뉴 정하기",
+     "다음 모임 장소",
+     "동아리 이름",
+     "여행지 고르기"
+    ]
+   },
+   {
+    "label": "투표",
+    "icon": "chart",
+    "kind": "action",
+    "title": "투표",
+    "ctaLabel": "투표하기",
+    "sectionLabel": "어디로 갈까요?",
+    "items": [
+     "바다",
+     "산",
+     "도시",
+     "집"
+    ]
+   },
+   {
+    "label": "결과",
+    "icon": "chart",
+    "kind": "feed",
+    "title": "결과",
+    "sectionLabel": "끝난 투표",
+    "items": [
+     "점심 · 국수 승",
+     "장소 · 공원 승"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내가 만든 투표",
+     "알림",
+     "공개 범위",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "설문·투표"
+ },
+ {
+  "appName": "모임",
+  "persona": "bouncy",
+  "brandColor": "#FF8A00",
+  "motions": [
+   "filter-chips",
+   "snap-carousel",
+   "confetti-burst"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "모임",
+    "subtitle": "우리 동네",
+    "metricLabel": "이번 주 모임",
+    "metricValue": 2,
+    "metricSuffix": "개",
+    "ctaLabel": "글쓰기",
+    "sectionLabel": "새 소식",
+    "items": [
+     "토요일 아침 등산 모임",
+     "보드게임 번개",
+     "새 이웃 인사",
+     "인기 글"
+    ]
+   },
+   {
+    "label": "모임",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "모임",
+    "sectionLabel": "추천 모임",
+    "items": [
+     "주말 러닝",
+     "독서 모임",
+     "사진 산책",
+     "요리 클래스"
+    ]
+   },
+   {
+    "label": "채팅",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "채팅",
+    "sectionLabel": "최근 대화",
+    "items": [
+     "등산 모임 · 방금",
+     "보드게임 · 10분 전",
+     "이웃 지민 · 어제",
+     "공지"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "내 모임",
+     "내 글",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "모임"
+ },
+ {
+  "appName": "예약",
+  "persona": "crisp",
+  "brandColor": "#6D5DFC",
+  "motions": [
+   "step-wizard",
+   "wheel-picker",
+   "filter-chips"
+  ],
+  "tabs": [
+   {
+    "label": "홈",
+    "icon": "home",
+    "kind": "dashboard",
+    "title": "예약",
+    "subtitle": "",
+    "metricLabel": "다가오는 예약",
+    "metricValue": 1,
+    "metricSuffix": "건",
+    "ctaLabel": "예약하기",
+    "sectionLabel": "다가오는 예약",
+    "items": [
+     "12월 20일 오후 3시",
+     "지난 예약 다시 하기",
+     "단골 매장",
+     "이번 달 혜택"
+    ]
+   },
+   {
+    "label": "예약",
+    "icon": "calendar",
+    "kind": "action",
+    "title": "예약",
+    "ctaLabel": "예약하기",
+    "sectionLabel": "무엇을 할까요?",
+    "items": [
+     "커트",
+     "펌",
+     "염색",
+     "두피 관리"
+    ]
+   },
+   {
+    "label": "매장",
+    "icon": "explore",
+    "kind": "feed",
+    "title": "매장",
+    "sectionLabel": "가까운 매장",
+    "items": [
+     "역 앞 본점",
+     "공원 옆 2호점",
+     "새로 연 매장",
+     "후기 많은 매장"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "예약 내역",
+     "쿠폰",
+     "알림",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "예약"
+ },
+ {
+  "appName": "채팅",
+  "persona": "bouncy",
+  "brandColor": "#3B82F6",
+  "motions": [
+   "swipe-action-row",
+   "context-menu",
+   "double-tap-like"
+  ],
+  "tabs": [
+   {
+    "label": "채팅",
+    "icon": "chat",
+    "kind": "feed",
+    "title": "채팅",
+    "sectionLabel": "최근 대화",
+    "items": [
+     "지민 · 내일 몇 시야?",
+     "가족 · 사진 3장",
+     "회사 동기 · ㅋㅋㅋ",
+     "서연 · 고마워!"
+    ]
+   },
+   {
+    "label": "친구",
+    "icon": "person",
+    "kind": "feed",
+    "title": "친구",
+    "sectionLabel": "친구",
+    "items": [
+     "즐겨찾기",
+     "생일인 친구",
+     "새 친구",
+     "모든 친구"
+    ]
+   },
+   {
+    "label": "나",
+    "icon": "person",
+    "kind": "profile",
+    "title": "내 정보",
+    "items": [
+     "프로필 꾸미기",
+     "알림",
+     "개인정보",
+     "설정"
+    ]
+   }
+  ],
+  "frame": "채팅"
+ }
+]
