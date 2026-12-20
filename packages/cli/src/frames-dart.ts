@@ -9395,7 +9395,7 @@ class _FPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = [if (icon != null) icon!, if (text != null) text!].join(' ');
+    final words = [?icon, ?text].join(' ');
     return AnimatedScale(
       scale: on ? 1.2 : 1,
       alignment: Alignment.bottomCenter,

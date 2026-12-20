@@ -398,3 +398,12 @@ test("작은 재생 막대·지도 핀·카메라 찾기 틀·누르고 비교·
   assert.match(generateAppShell(feedOnly), /MiniPlayer\(\n\s+title: '새벽 산책',/);
   assert.match(generateRNAppShell(feedOnly), /<MiniPlayer title=\{"새벽 산책"\}/);
 });
+
+test("모든 분야에 Flutter · RN 첫 화면이 다 있다", async () => {
+  const { FRAME_KINDS } = await import("../dist/frames.js");
+  const { DART_FRAME_KINDS } = await import("../dist/frames-dart.js");
+  const { RN_FRAME_KINDS } = await import("../dist/frames-rn.js");
+  const kinds = [...new Set(Object.values(FRAME_KINDS).map((v) => v.kind))];
+  assert.deepEqual(kinds.filter((k) => !DART_FRAME_KINDS.includes(k)), []);
+  assert.deepEqual(kinds.filter((k) => !RN_FRAME_KINDS.includes(k)), []);
+});
