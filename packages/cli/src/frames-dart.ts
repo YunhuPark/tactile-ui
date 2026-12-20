@@ -95,9 +95,11 @@ const game = () =>
     stateful(
       `  final _confetti = GlobalKey<ConfettiBurstState>();
   late final AnimationController _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 340));
+  static const _peeks = {'상점': '🛒 오늘의 특가 3개 · 자정에 바뀌어요', '가방': '🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인', '친구': '🟢 지금 접속 중 2명 · 함께 모험 가능'};
   int _coins = 1240;
   bool _busy = false;
   bool _open = false;
+  String? _peek;
 
   @override
   void dispose() {
@@ -195,15 +197,25 @@ const game = () =>
                       Expanded(
                         child: _FBouncy(
                           label: t,
-                          color: Colors.white.withValues(alpha: 0.16),
+                          color: Colors.white.withValues(alpha: _peek == t ? 0.35 : 0.16),
                           ink: Colors.white,
                           shadow: Colors.black.withValues(alpha: 0.35),
-                          onTap: () {},
+                          height: 56,
+                          onTap: () => setState(() => _peek = _peek == t ? null : t),
                         ),
                       ),
                     ],
                   ],
                 ),
+                if (_peek != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(14)),
+                    child: Text(_peeks[_peek]!, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+                  ),
+                ],
               ],
             ),
           ),
@@ -4680,6 +4692,8 @@ const grocery = () =>
   bool _beef = false;
   int _left = 2 * 3600 + 14 * 60 + 33;
   late final Timer _timer;
+  int _ordered = 0;
+  Timer? _done;
 
   @override
   void initState() {
@@ -4693,7 +4707,21 @@ const grocery = () =>
   @override
   void dispose() {
     _timer.cancel();
+    _done?.cancel();
     super.dispose();
+  }
+
+  void _order(int count) {
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _ordered = count;
+      _qty.fillRange(0, _qty.length, 0);
+      _beef = false;
+    });
+    _done?.cancel();
+    _done = Timer(const Duration(milliseconds: 2200), () {
+      if (mounted) setState(() => _ordered = 0);
+    });
   }
 
   void _add(int j, int d) {
@@ -4844,10 +4872,22 @@ const grocery = () =>
             _FCart(
               count: count,
               total: total,
-              label: '장바구니 보기',
-              onTap: null,
+              label: '주문하기',
+              onTap: () => _order(count),
               note: '$hh시간 $mm분 $ss초 안에 주문하면 내일 아침 도착',
             ),
+            if (_ordered > 0)
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                height: 56,
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: const Color(0xFF2F9E44), borderRadius: BorderRadius.circular(16)),
+                  child: Text('$_ordered개 주문했어요 ✓ 내일 아침에 만나요', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
           ],
         ),
       ),
@@ -5513,6 +5553,7 @@ const fashion = () =>
   bool _open = false;
   int _sel = 0;
   bool _compare = false;
+  final List<int> _bag = [];
 
   void _toggle() {
     HapticFeedback.selectionClick();
@@ -5686,12 +5727,14 @@ const fashion = () =>
                   ),
                   const SizedBox(height: 12),
                   _FBouncy(
-                    label: '장바구니에 담기',
+                    label: _bag.contains(_sel) ? '담았어요 ✓ · 장바구니 \${_bag.length}개' : '장바구니에 담기',
                     height: 52,
-                    color: const Color(0xFF191F28),
+                    color: _bag.contains(_sel) ? const Color(0xFF2F9E44) : const Color(0xFF191F28),
                     ink: Colors.white,
                     shadow: Colors.black26,
-                    onTap: () => setState(() => _open = false),
+                    onTap: () => setState(() {
+                      if (!_bag.contains(_sel)) _bag.add(_sel);
+                    }),
                   ),
                 ],
               ),
@@ -5893,6 +5936,7 @@ const hotspot = () =>
   bool _open = false;
   int _sel = 0;
   final Set<int> _saved = {};
+  final List<int> _bag = [];
 
   void _save() {
     HapticFeedback.lightImpact();
@@ -6022,12 +6066,14 @@ const hotspot = () =>
                   ),
                   const SizedBox(height: 16),
                   _FBouncy(
-                    label: '이 상품 보러 가기',
+                    label: _bag.contains(_sel) ? '담았어요 ✓ · 장바구니 \${_bag.length}개' : '장바구니에 담기',
                     height: 52,
-                    color: const Color(0xFF35C5F0),
+                    color: _bag.contains(_sel) ? const Color(0xFF2F9E44) : const Color(0xFF35C5F0),
                     ink: Colors.white,
                     shadow: const Color(0xFF1E9CC4),
-                    onTap: () {},
+                    onTap: () => setState(() {
+                      if (!_bag.contains(_sel)) _bag.add(_sel);
+                    }),
                   ),
                 ],
               ),
@@ -9651,6 +9697,10 @@ const places = () =>
   final Set<String> _kinds = {};
   int? _sel;
   int _stop = 0;
+  // 출발 · 도착은 한 곳씩, 저장은 여러 곳
+  String? _from;
+  String? _to;
+  final Set<String> _saved = {};
 ${PLACE("450", "420", "h / 2 - 30")}
   @override
   void dispose() {
@@ -9783,13 +9833,29 @@ ${PLACE("450", "420", "h / 2 - 30")}
                               Expanded(
                                 child: Padding(
                                   padding: EdgeInsets.only(left: j == 0 ? 0 : 8),
-                                  child: _FBouncy(
-                                    label: b,
-                                    height: 44,
-                                    color: j == 1 ? const Color(0xFF191F28) : const Color(0xFFF2F4F6),
-                                    ink: j == 1 ? Colors.white : const Color(0xFF333D4B),
-                                    shadow: j == 1 ? Colors.black : const Color(0xFFD1D6DB),
-                                    onTap: () => j == 1 ? HapticFeedback.mediumImpact() : null,
+                                  child: Builder(
+                                    builder: (context) {
+                                      final on = j == 0 ? _from == s.\$1 : j == 1 ? _to == s.\$1 : _saved.contains(s.\$1);
+                                      return _FBouncy(
+                                        label: on ? (j == 2 ? '저장됨 ✓' : '\$b ✓') : b,
+                                        height: 44,
+                                        color: on ? const Color(0xFF191F28) : const Color(0xFFF2F4F6),
+                                        ink: on ? Colors.white : const Color(0xFF333D4B),
+                                        shadow: on ? Colors.black : const Color(0xFFD1D6DB),
+                                        onTap: () => setState(() {
+                                          final name = s.\$1;
+                                          if (j == 0) {
+                                            _from = on ? null : name;
+                                          } else if (j == 1) {
+                                            _to = on ? null : name;
+                                          } else if (on) {
+                                            _saved.remove(name);
+                                          } else {
+                                            _saved.add(name);
+                                          }
+                                        }),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),

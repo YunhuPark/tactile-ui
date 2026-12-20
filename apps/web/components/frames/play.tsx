@@ -35,12 +35,15 @@ function Bouncy({ children, onClick, className = "", style }: { children: ReactN
 
 /* ───────────── 게임: 보상 상자를 흔들어 열면 조각이 터진다 ───────────── */
 
+const GAME_PEEK: Record<string, string> = { 상점: "🛒 오늘의 특가 3개 · 자정에 바뀌어요", 가방: "🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인", 친구: "🟢 지금 접속 중 2명 · 함께 모험 가능" };
+
 export function GameReward() {
   const confetti = useRef<ConfettiHandle>(null);
   const box = useAnimationControls();
   const reduce = useReducedMotion();
   const [coins, setCoins] = useState(1240);
   const [state, setState] = useState<"shut" | "shaking" | "open">("shut");
+  const [peek, setPeek] = useState<string | null>(null);
   const open = async () => {
     if (state !== "shut") return;
     setState("shaking");
@@ -103,11 +106,18 @@ export function GameReward() {
           </Bouncy>
           <div className="grid grid-cols-3 gap-3">
             {["상점", "가방", "친구"].map((t) => (
-              <Bouncy key={t} className="h-14 rounded-[16px] bg-white/15 text-[15px] font-bold shadow-[0_5px_0_rgba(0,0,0,.35)]">
+              <Bouncy key={t} onClick={() => setPeek((p) => (p === t ? null : t))} className={`h-14 rounded-[16px] text-[15px] font-bold shadow-[0_5px_0_rgba(0,0,0,.35)] ${peek === t ? "bg-white/35" : "bg-white/15"}`}>
                 {t}
               </Bouncy>
             ))}
           </div>
+          <AnimatePresence mode="popLayout" initial={false}>
+            {peek && (
+              <motion.div key={peek} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="rounded-[14px] bg-black/25 px-4 py-3 text-[14px] font-semibold">
+                {GAME_PEEK[peek]}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </XRay>
       <div className="pointer-events-none absolute inset-0">

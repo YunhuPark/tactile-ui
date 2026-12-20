@@ -104,12 +104,15 @@ const game = () =>
     [react("useRef", "useState"), rn("Animated", "Pressable", "StyleSheet", "Text", "View")],
     `
 /** 분야 화면 — 첫 탭. 보상 상자를 흔들어 열면 코인이 튄다. */
+const F_PEEK: Record<string, string> = { 상점: "🛒 오늘의 특가 3개 · 자정에 바뀌어요", 가방: "🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인", 친구: "🟢 지금 접속 중 2명 · 함께 모험 가능" };
+
 function Frame({ topInset }: { topInset: number }) {
   const confetti = useRef<ConfettiBurstHandle>(null);
   const shake = useRef(new Animated.Value(0)).current;
   const lid = useRef(new Animated.Value(0)).current;
   const [coins, setCoins] = useState(1240);
   const [open, setOpen] = useState(false);
+  const [peek, setPeek] = useState<string | null>(null);
   const busy = useRef(false);
   const openBox = () => {
     if (busy.current || open) return;
@@ -195,10 +198,11 @@ function Frame({ topInset }: { topInset: number }) {
           <View style={fs.row}>
             {["상점", "가방", "친구"].map((t) => (
               <View key={t} style={fs.fill}>
-                <FBouncy label={t} color="rgba(255,255,255,0.16)" ink="#fff" shadow="#000" onPress={() => {}} />
+                <FBouncy label={t} color={peek === t ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.16)"} ink="#fff" shadow="#000" onPress={() => setPeek((p) => (p === t ? null : t))} />
               </View>
             ))}
           </View>
+          {peek && <Text style={fs.peek}>{F_PEEK[peek]}</Text>}
         </View>
       </View>
     </ConfettiBurst>
@@ -222,6 +226,7 @@ const fs = StyleSheet.create({
   band: { backgroundColor: "#FCD34D", height: "100%", width: 24 },
   coinPop: { color: "#FCD34D", fontSize: 28, left: 96, position: "absolute", top: 90 },
   gameButtons: { gap: 12, paddingBottom: 20, paddingHorizontal: 16 },
+  peek: { backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 14, color: "#fff", fontSize: 14, fontWeight: "600", overflow: "hidden", paddingHorizontal: 16, paddingVertical: 12 },
   bouncy: { alignItems: "center", borderRadius: 18, elevation: 4, justifyContent: "center", shadowOffset: { height: 5, width: 0 }, shadowOpacity: 1, shadowRadius: 0 },
   bouncyText: { fontSize: 17, fontWeight: "800" },
 });
@@ -3320,6 +3325,12 @@ function Frame({ topInset }: { topInset: number }) {
     const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(id);
   }, []);
+  const [ordered, setOrdered] = useState(0);
+  useEffect(() => {
+    if (!ordered) return;
+    const t = setTimeout(() => setOrdered(0), 2200);
+    return () => clearTimeout(t);
+  }, [ordered]);
   const add = (j: number, d: number) => {
     if (d > 0) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     else Haptics.selectionAsync();
@@ -3370,12 +3381,30 @@ function Frame({ topInset }: { topInset: number }) {
           <HapticSlider value={grams} onValueChange={setGrams} min={300} max={1200} step={100} format={(v) => \`\${v}g\`} accessibilityLabel="무게" spring={SPRING} />
         </View>
       </ScrollView>
-      <FCart count={count} total={total} label="장바구니 보기" onPress={null} note={\`\${hh}시간 \${mm}분 \${ss}초 안에 주문하면 내일 아침 도착\`} />
+      <FCart
+        count={count}
+        total={total}
+        label="주문하기"
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          setOrdered(count);
+          setQty(F_GOODS.map(() => 0));
+          setBeef(false);
+        }}
+        note={\`\${hh}시간 \${mm}분 \${ss}초 안에 주문하면 내일 아침 도착\`}
+      />
+      {ordered > 0 && (
+        <View style={fs.ordered}>
+          <Text style={fs.orderedText}>{ordered}개 주문했어요 ✓ 내일 아침에 만나요</Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const fs = StyleSheet.create({
+  ordered: { alignItems: "center", backgroundColor: "#2F9E44", borderRadius: 16, bottom: 12, height: 56, justifyContent: "center", left: 12, position: "absolute", right: 12 },
+  orderedText: { color: "#fff", fontSize: 16, fontWeight: "700" },
   page: { backgroundColor: "#fff", flex: 1 },
   flex: { flex: 1 },
   body: { paddingBottom: 130, paddingHorizontal: 16 },
@@ -3863,6 +3892,7 @@ function Frame({ topInset }: { topInset: number }) {
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const [compare, setCompare] = useState(false);
+  const [bag, setBag] = useState<number[]>([]);
   const p = F_PIECES[sel];
   return (
     <View style={[fs.page, { paddingTop: topInset }]}>
@@ -3927,7 +3957,13 @@ function Frame({ topInset }: { topInset: number }) {
             </View>
           )}
         </Pressable>
-        <FBtn label="장바구니에 담기" bg="#191F28" ink="#fff" height={52} onPress={() => setOpen(false)} />
+        <FBtn
+          label={bag.includes(sel) ? \`담았어요 ✓ · 장바구니 \${bag.length}개\` : "장바구니에 담기"}
+          bg={bag.includes(sel) ? "#2F9E44" : "#191F28"}
+          ink="#fff"
+          height={52}
+          onPress={() => !bag.includes(sel) && setBag((l) => [...l, sel])}
+        />
       </FSheet>
     </View>
   );
@@ -4114,6 +4150,7 @@ function Frame({ topInset }: { topInset: number }) {
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
   const [saved, setSaved] = useState<number[]>([]);
+  const [bag, setBag] = useState<number[]>([]);
   const pop = useRef(new Animated.Value(1)).current;
   const it = F_ITEMS[sel];
   const on = saved.includes(sel);
@@ -4174,7 +4211,13 @@ function Frame({ topInset }: { topInset: number }) {
           </Pressable>
         </View>
         <View style={fs.go}>
-          <FBtn label="이 상품 보러 가기" bg="#35C5F0" ink="#fff" height={52} onPress={() => setOpen(false)} />
+          <FBtn
+            label={bag.includes(sel) ? \`담았어요 ✓ · 장바구니 \${bag.length}개\` : "장바구니에 담기"}
+            bg={bag.includes(sel) ? "#2F9E44" : "#35C5F0"}
+            ink="#fff"
+            height={52}
+            onPress={() => !bag.includes(sel) && setBag((l) => [...l, sel])}
+          />
         </View>
       </FSheet>
     </View>
@@ -6593,6 +6636,10 @@ function Frame({ topInset }: { topInset: number }) {
 ${BOXED("450", "420", "H / 2 - 30")}  const [kinds, setKinds] = useState<FKind[]>([]);
   const [sel, setSel] = useState<number | null>(null);
   const [stop, setStop] = useState(0);
+  // 출발 · 도착은 한 곳씩, 저장은 여러 곳
+  const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string[]>([]);
   const shown = F_PLACES.map((_, j) => j).filter((j) => !kinds.length || kinds.includes(F_PLACES[j].kind));
   const stops = [112, Math.round(H * 0.48), H - 8];
   const pick = (j: number) => {
@@ -6658,11 +6705,24 @@ ${BOXED("450", "420", "H / 2 - 30")}  const [kinds, setKinds] = useState<FKind[]
           >
             {s && (
               <View style={fs.acts}>
-                {["출발", "도착", "저장"].map((b, j) => (
-                  <View key={b} style={fs.flex}>
-                    <FBtn label={b} bg={j === 1 ? "#191F28" : "#F2F4F6"} ink={j === 1 ? "#fff" : "#333D4B"} height={44} onPress={() => j === 1 && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)} />
-                  </View>
-                ))}
+                {(["출발", "도착", "저장"] as const).map((b) => {
+                  const on = b === "출발" ? from === s.name : b === "도착" ? to === s.name : saved.includes(s.name);
+                  return (
+                    <View key={b} style={fs.flex}>
+                      <FBtn
+                        label={on ? (b === "저장" ? "저장됨 ✓" : \`\${b} ✓\`) : b}
+                        bg={on ? "#191F28" : "#F2F4F6"}
+                        ink={on ? "#fff" : "#333D4B"}
+                        height={44}
+                        onPress={() => {
+                          if (b === "출발") setFrom(on ? null : s.name);
+                          else if (b === "도착") setTo(on ? null : s.name);
+                          else setSaved((l) => (on ? l.filter((x) => x !== s.name) : [...l, s.name]));
+                        }}
+                      />
+                    </View>
+                  );
+                })}
               </View>
             )}
             {shown.map((j) => {

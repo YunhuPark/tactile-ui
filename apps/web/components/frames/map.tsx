@@ -69,6 +69,10 @@ export function PlacesMap() {
   const [kinds, setKinds] = useState<Kind[]>([]);
   const [sel, setSel] = useState<Place | null>(null);
   const [stop, setStop] = useState(0);
+  // 출발 · 도착은 한 곳씩, 저장은 여러 곳
+  const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string[]>([]);
   const shown = PLACES.filter((p) => !kinds.length || kinds.includes(p.kind));
   const stops = [112, Math.round(H * 0.48), H - 8];
   useEffect(() => {
@@ -149,17 +153,26 @@ export function PlacesMap() {
           >
             {sel && (
               <div className="mb-4 flex gap-2">
-                {["출발", "도착", "저장"].map((b, j) => (
-                  <motion.button
-                    key={b}
-                    type="button"
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => haptic(j === 1 ? "mediumImpact" : "lightImpact")}
-                    className={`h-11 flex-1 rounded-[12px] text-[15px] font-bold ${j === 1 ? "bg-[#191F28] text-white" : "bg-[#F2F4F6] text-[#333D4B]"}`}
-                  >
-                    {b}
-                  </motion.button>
-                ))}
+                {(["출발", "도착", "저장"] as const).map((b) => {
+                  const on = b === "출발" ? from === sel.name : b === "도착" ? to === sel.name : saved.includes(sel.name);
+                  return (
+                    <motion.button
+                      key={b}
+                      type="button"
+                      aria-pressed={on}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => {
+                        haptic(on ? "selectionClick" : "mediumImpact");
+                        if (b === "출발") setFrom(on ? null : sel.name);
+                        else if (b === "도착") setTo(on ? null : sel.name);
+                        else setSaved((l) => (on ? l.filter((x) => x !== sel.name) : [...l, sel.name]));
+                      }}
+                      className={`h-11 flex-1 rounded-[12px] text-[15px] font-bold ${on ? "bg-[#191F28] text-white" : "bg-[#F2F4F6] text-[#333D4B]"}`}
+                    >
+                      {on ? (b === "저장" ? "저장됨 ✓" : `${b} ✓`) : b}
+                    </motion.button>
+                  );
+                })}
               </div>
             )}
             <ul className="divide-y divide-black/5">

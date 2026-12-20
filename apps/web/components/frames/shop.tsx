@@ -161,6 +161,12 @@ export function GroceryList() {
   const [grams, setGrams] = useState(600);
   const [beef, setBeef] = useState(false);
   const [left, setLeft] = useState(2 * 3600 + 14 * 60 + 33);
+  const [ordered, setOrdered] = useState(0);
+  useEffect(() => {
+    if (!ordered) return;
+    const t = setTimeout(() => setOrdered(0), 2200);
+    return () => clearTimeout(t);
+  }, [ordered]);
   useEffect(() => {
     const id = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(id);
@@ -237,7 +243,30 @@ export function GroceryList() {
         </div>
       </div>
       <XRay label="FloatingCart">
-        <CartBar count={count} total={total} label="장바구니 보기" note={`${hh}시간 ${mm}분 ${String(ss).padStart(2, "0")}초 안에 주문하면 내일 아침 도착`} />
+        <CartBar
+          count={count}
+          total={total}
+          label="주문하기"
+          note={`${hh}시간 ${mm}분 ${String(ss).padStart(2, "0")}초 안에 주문하면 내일 아침 도착`}
+          onTap={() => {
+            haptic("mediumImpact");
+            setOrdered(count);
+            setQty(GOODS.map(() => 0));
+            setBeef(false);
+          }}
+        />
+        <AnimatePresence>
+          {ordered > 0 && (
+            <motion.div
+              className="absolute inset-x-3 bottom-3 z-20 flex h-14 items-center justify-center rounded-[16px] bg-[#2F9E44] text-[16px] font-bold text-white"
+              initial={{ y: 90 }}
+              animate={{ y: 0 }}
+              exit={{ y: 90 }}
+            >
+              {ordered}개 주문했어요 ✓ 내일 아침에 만나요
+            </motion.div>
+          )}
+        </AnimatePresence>
       </XRay>
     </div>
   );
@@ -256,6 +285,8 @@ export function OrderMenu() {
   const box = useRef<HTMLDivElement>(null);
   const secs = useRef<(HTMLDivElement | null)[]>([]);
   const [cat, setCat] = useState(0);
+  // 탭을 눌러 옮기는 동안에는 스크롤이 탭을 바꾸지 않는다 (지나가는 분류에 탭이 흔들리지 않게)
+  const jump = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [sheet, setSheet] = useState<{ name: string; price: number } | null>(null);
   const [opt, setOpt] = useState(0);
   const [n, setN] = useState(1);
@@ -264,14 +295,25 @@ export function OrderMenu() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => {
     const t = timers.current;
-    return () => t.forEach(clearTimeout);
+    return () => {
+      t.forEach(clearTimeout);
+      if (jump.current) clearTimeout(jump.current);
+    };
   }, []);
   const onScroll = () => {
-    const top = box.current?.scrollTop ?? 0;
+    if (jump.current) {
+      clearTimeout(jump.current);
+      jump.current = setTimeout(() => (jump.current = null), 150);
+      return;
+    }
+    const el = box.current;
+    const top = el?.scrollTop ?? 0;
     let k = 0;
     secs.current.forEach((s, j) => {
       if (s && s.offsetTop - 120 <= top) k = j;
     });
+    // 끝까지 내리면 마지막 분류 (마지막 칸이 짧아 위까지 못 올라와도)
+    if (el && top >= el.scrollHeight - el.clientHeight - 2) k = secs.current.length - 1;
     if (k !== cat) {
       haptic("selectionClick");
       setCat(k);
@@ -333,7 +375,13 @@ export function OrderMenu() {
               onClick={() => {
                 haptic("selectionClick");
                 setCat(j);
-                box.current?.scrollTo({ top: (secs.current[j]?.offsetTop ?? 0) - 8, behavior: "smooth" });
+                const el = box.current;
+                if (!el) return;
+                const to = Math.min((secs.current[j]?.offsetTop ?? 0) - 8, el.scrollHeight - el.clientHeight);
+                if (Math.abs(el.scrollTop - to) < 2) return;
+                if (jump.current) clearTimeout(jump.current);
+                jump.current = setTimeout(() => (jump.current = null), 600); // 스크롤이 늦게 시작해도 풀리지 않게
+                el.scrollTo({ top: to, behavior: "smooth" });
               }}
               className={`relative py-3 text-[15px] font-bold ${j === cat ? "text-[#191F28]" : "text-black/35"}`}
             >
@@ -614,6 +662,7 @@ const PIECES = [
 
 export function FashionLook() {
   const [sel, setSel] = useState<number | null>(null);
+  const [bag, setBag] = useState<number[]>([]);
   const [compare, setCompare] = useState(false);
   const p = sel === null ? null : PIECES[sel];
   return (
@@ -691,9 +740,19 @@ export function FashionLook() {
                 </AnimatePresence>
               </button>
             </XRay>
-            <button type="button" onClick={() => haptic("mediumImpact")} className="mt-3 h-13 w-full rounded-[14px] bg-[#191F28] py-3.5 text-[16px] font-bold text-white">
-              장바구니에 담기
-            </button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              aria-pressed={sel !== null && bag.includes(sel)}
+              onClick={() => {
+                if (sel === null || bag.includes(sel)) return;
+                haptic("mediumImpact");
+                setBag((l) => [...l, sel]);
+              }}
+              className={`mt-3 h-13 w-full rounded-[14px] py-3.5 text-[16px] font-bold text-white transition-colors ${sel !== null && bag.includes(sel) ? "bg-[#2F9E44]" : "bg-[#191F28]"}`}
+            >
+              {sel !== null && bag.includes(sel) ? `담았어요 ✓ · 장바구니 ${bag.length}개` : "장바구니에 담기"}
+            </motion.button>
           </>
         )}
       </PopSheet>
@@ -821,6 +880,7 @@ function Room({ styled }: { styled: boolean }) {
 export function RoomTags() {
   const [sel, setSel] = useState<number | null>(null);
   const [saved, setSaved] = useState<number[]>([]);
+  const [bag, setBag] = useState<number[]>([]);
   const reduce = useReducedMotion();
   const it = sel === null ? null : ITEMS[sel];
   return (
@@ -870,9 +930,19 @@ export function RoomTags() {
                 {saved.includes(sel) ? "🔖" : "📑"}
               </motion.button>
             </div>
-            <button type="button" onClick={() => haptic("mediumImpact")} className="mt-4 h-13 w-full rounded-[14px] bg-[#35C5F0] py-3.5 text-[16px] font-bold text-white">
-              이 상품 보러 가기
-            </button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              aria-pressed={bag.includes(sel)}
+              onClick={() => {
+                if (bag.includes(sel)) return;
+                haptic("mediumImpact");
+                setBag((l) => [...l, sel]);
+              }}
+              className={`mt-4 h-13 w-full rounded-[14px] py-3.5 text-[16px] font-bold text-white transition-colors ${bag.includes(sel) ? "bg-[#2F9E44]" : "bg-[#35C5F0]"}`}
+            >
+              {bag.includes(sel) ? `담았어요 ✓ · 장바구니 ${bag.length}개` : "장바구니에 담기"}
+            </motion.button>
           </div>
         )}
       </PopSheet>
