@@ -171,9 +171,13 @@ function NavItem({ active, onClick, dot, children }: { active: boolean; onClick:
 function TypeView({ type }: { type: AppType }) {
   const ph = PERSONA_PHYSICS[type.spec.persona];
   const [tab, setTab] = useState(0);
-  const [at, setAt] = useState<ShellMotion | null>(null);
+  const [at, setAt] = useState<string | null>(null);
   const [replay, setReplay] = useState(0);
-  const show = (m: ShellMotion) => {
+  const show = (id: string) => {
+    setAt(id);
+    // 분야 고유 화면 틀은 첫 탭이 그 기법들을 모두 보여 준다
+    if (type.frame) return setTab(0);
+    const m = id as ShellMotion;
     const tabs = motionTabs(type.spec, m);
     setAt(m);
     if (FIRST_RUN.includes(m)) setReplay((r) => r + 1); // 처음 켤 때 화면은 다시 켜서 보여 준다
@@ -184,7 +188,7 @@ function TypeView({ type }: { type: AppType }) {
       <div className="flex min-w-0 flex-col" style={{ ["--brand" as string]: type.spec.brandColor }}>
         <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
           <ScaledPhone>
-            <ShellPreview key={replay} spec={type.spec} tab={tab} onTab={setTab} firstRun={at && FIRST_RUN.includes(at) ? at : null} />
+            <ShellPreview key={replay} spec={type.spec} tab={tab} onTab={setTab} firstRun={at && FIRST_RUN.includes(at as ShellMotion) ? (at as ShellMotion) : null} frame={type.frame} />
           </ScaledPhone>
           <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[14px] font-medium shadow-sm">
             <Toggle on={false} onClick={() => setReplay((r) => r + 1)}>↻ 다시 시작</Toggle>
@@ -201,13 +205,13 @@ function TypeView({ type }: { type: AppType }) {
             <H>이 분야 대표 앱들이 쓰는 기법</H>
             <ul className="space-y-1.5">
               {type.uses.map((u) => (
-                <li key={u.motion}>
+                <li key={u.key}>
                   <button
-                    onClick={() => show(u.motion)}
-                    aria-pressed={at === u.motion}
-                    className={`w-full rounded-xl border px-3 py-2.5 text-left ${at === u.motion ? "border-[#191F28] bg-black/[.03]" : "border-black/[.07] hover:bg-black/[.02]"}`}
+                    onClick={() => show(u.key)}
+                    aria-pressed={at === u.key}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left ${at === u.key ? "border-[#191F28] bg-black/[.03]" : "border-black/[.07] hover:bg-black/[.02]"}`}
                   >
-                    <div className="text-[15px] font-bold">{plainName(u.motion as ItemId)}</div>
+                    <div className="text-[15px] font-bold">{u.title}</div>
                     <div className="mt-0.5 text-[13px] text-black/60">{u.where}</div>
                   </button>
                 </li>

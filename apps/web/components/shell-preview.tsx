@@ -22,6 +22,7 @@ import { HoldCompare } from "@/components/motions/hold-compare";
 import { MiniPlayer } from "@/components/motions/mini-player";
 import { PageTurn } from "@/components/motions/page-turn";
 import { ScanFrame } from "@/components/motions/scan-frame";
+import { frameOf } from "@/components/frames";
 import { StreamingText } from "@/components/motions/streaming-text";
 import { ValueFlash } from "@/components/motions/value-flash";
 import { LiveTracker } from "@/components/motions/live-tracker";
@@ -891,12 +892,17 @@ function FirstRun({ spec, on, tabOf, only }: { spec: AppSpec; on: ScreenProps["o
 
 /** tab·onTab 을 주면 바깥에서 보고 있는 탭을 정한다(고른 기법이 있는 화면으로 데려갈 때). */
 /** firstRun: 처음 켤 때 화면(소개·잠금·안내) 중 보여 줄 것. 없으면 모두, null 이면 없이 */
-export function ShellPreview({ spec, tab: outer, onTab, firstRun }: { spec: AppSpec; tab?: number; onTab?: (i: number) => void; firstRun?: ShellMotion | null }) {
+export function ShellPreview({ spec, tab: outer, onTab, firstRun, frame }: { spec: AppSpec; tab?: number; onTab?: (i: number) => void; firstRun?: ShellMotion | null; frame?: string | null }) {
+  const fr = frameOf(frame);
+  const Screen = fr?.screen;
+  const Wrap = fr?.wrap;
   const [inner, setInner] = useState(0);
   const i = Math.min(outer ?? inner, spec.tabs.length - 1);
+  const navDark = !!fr?.dark && (i === 0 || !!fr.wrap);
   const t = spec.tabs[i];
   const setTab = onTab ?? setInner;
-  const on = (m: ShellMotion) => spec.motions.includes(m) && motionTabs(spec, m).includes(i);
+  // 재생 화면 틀은 재생 막대를 탭 위에 따로 띄우므로 카드로 또 넣지 않는다
+  const on = (m: ShellMotion) => spec.motions.includes(m) && motionTabs(spec, m).includes(i) && !(fr && (i === 0 || (fr.wrap && m === "mini-player")));
 
   const confetti = useRef<ConfettiHandle>(null);
   const [pill, setPill] = useState<PillContent | null>(null);
@@ -923,16 +929,22 @@ export function ShellPreview({ spec, tab: outer, onTab, firstRun }: { spec: AppS
   const props = { spec, t, i, on, celebrate, brand: spec.brandColor };
   const page = (
     <>
-      <div className="shrink-0" style={{ background: BG }}>
-        <StatusBar />
+      <div className="shrink-0" style={{ background: fr && (i === 0 || fr.wrap) ? fr.top ?? "#fff" : BG }}>
+        <StatusBar dark={!!fr?.dark && (i === 0 || !!fr.wrap)} />
       </div>
       <div key={i} className="relative flex min-h-0 flex-1 flex-col">
+        {Screen && i === 0 ? (
+          <Screen id={frame!} />
+        ) : (
+          <>
         {t.kind === "dashboard" && <Dashboard {...props} />}
         {t.kind === "feed" && <Feed {...props} />}
         {t.kind === "action" && <Action {...props} />}
         {t.kind === "profile" && <Profile {...props} />}
+          </>
+        )}
       </div>
-      <nav ref={nav} className="relative z-10 flex h-[84px] shrink-0 border-t border-black/5 bg-white/95 pb-6 backdrop-blur">
+      <nav ref={nav} className={`relative z-10 flex h-[84px] shrink-0 border-t pb-6 backdrop-blur ${navDark ? "border-white/10 bg-[#0d0d0d]/95" : "border-black/5 bg-white/95"}`}>
         {gooey ? (
           <XRay label="GooeySegmentedControl" className="flex flex-1 items-center px-4">
             <div className="w-full">
@@ -947,7 +959,7 @@ export function ShellPreview({ spec, tab: outer, onTab, firstRun }: { spec: AppS
               setTab(j);
             }}
             className="flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium"
-            style={{ color: j === i ? "var(--brand)" : "rgba(0,0,0,.35)" }}
+            style={{ color: j === i ? (navDark ? "#fff" : "var(--brand)") : navDark ? "rgba(255,255,255,.4)" : "rgba(0,0,0,.35)" }}
           >
             <TabIcon name={x.icon} size={24} />
             {x.label}
@@ -958,7 +970,15 @@ export function ShellPreview({ spec, tab: outer, onTab, firstRun }: { spec: AppS
   );
   return (
     <ScreenRoot>
-      <AvatarLook.Provider value={avatarLook(spec)}>{spec.motions.includes("stacked-card-modal") ? <EditScope>{page}</EditScope> : page}</AvatarLook.Provider>
+      <AvatarLook.Provider value={avatarLook(spec)}>
+        {Wrap ? (
+          <Wrap>{page}</Wrap>
+        ) : spec.motions.includes("stacked-card-modal") ? (
+          <EditScope>{page}</EditScope>
+        ) : (
+          page
+        )}
+      </AvatarLook.Provider>
       <FloatingPill content={pill} expanded={wide} onToggle={() => setWide((x) => !x)} />
       <div className="pointer-events-none absolute inset-0 z-50">
         <Confetti ref={confetti} />

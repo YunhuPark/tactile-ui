@@ -1,5 +1,6 @@
-import { normalizeSpec, type AppSpec, type ShellMotion } from "@/lib/generated/scaffold";
+import { normalizeSpec, type AppSpec } from "@/lib/generated/scaffold";
 import { DOMAINS } from "@/lib/director/domains";
+import { FRAMES } from "@/lib/frames";
 import { PLAIN as PLAIN_TEXT } from "@/lib/plain";
 import type { ItemId } from "@/lib/catalog";
 
@@ -14,8 +15,10 @@ export type AppType = {
   /** 이 분야 대표 앱들이 잘하는 것 한 줄 */
   line: string;
   spec: AppSpec;
+  /** 분야 고유 화면 틀 */
+  frame?: string;
   /** 넣은 기법과 그 기법이 하는 일 */
-  uses: { motion: ShellMotion; where: string }[];
+  uses: { key: string; motion?: ItemId; title: string; where: string }[];
 };
 
 /** 디자인을 뺀 회색 */
@@ -51,7 +54,7 @@ const REF: Record<string, string> = {
   요리: "조리 단계를 넘기며 보고, 타이머가 함께 간다",
   맛집: "빈자리 날짜를 고르고, 줄 선 번호가 실시간으로 줄어든다",
   식단: "먹은 것을 기록하면 영양 게이지가 바로 차오른다",
-  지도: "지도를 끌면 핀이 들렸다가 가까운 곳에 내려앉는다",
+  지도: "지도 위 시트를 세 단계로 끌어 올리며 장소를 보고, 분류 버튼이 바로 추린다",
   집안일: "날짜를 칩으로 고르고, 진행 상황을 차례대로 알려 준다",
   대중교통: "최단·최소 환승 탭을 오가고, 도착까지 남은 시간이 잘 보인다",
   이동: "출발지를 옮기면 요금과 시간이 바로 바뀌고, 호출 상태가 떠 있다",
@@ -109,7 +112,12 @@ export const APP_TYPES: AppType[] = GROUPS.flatMap((g) =>
       name: id,
       group: g.name,
       line: REF[id] ?? "",
-      uses: d.motions.map((m) => ({ motion: m, where: PLAIN_TEXT[m as ItemId]?.line ?? "" })),
+      frame: FRAMES[id] ? id : undefined,
+      uses: (FRAMES[id]?.uses ?? (d.motions as ItemId[])).map((m) =>
+        typeof m === "string"
+          ? { key: m, motion: m, title: PLAIN_TEXT[m]?.title ?? m, where: PLAIN_TEXT[m]?.line ?? "" }
+          : { key: m[0], title: m[0], where: m[1] },
+      ),
       spec: normalizeSpec({
         appName: id,
         persona: d.persona,

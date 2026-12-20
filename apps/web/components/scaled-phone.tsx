@@ -51,10 +51,11 @@ const HAPTIC_KO: Record<HapticType, string> = {
 /** 데스크톱에서는 진동 대신 어떤 햅틱이 울렸는지 보여준다. */
 function HapticToast() {
   const [events, setEvents] = useState<{ k: number; type: HapticType }[]>([]);
+  const seq = useRef(0);
   useEffect(() => {
     const on = (e: Event) => {
       const type = (e as CustomEvent<HapticType>).detail;
-      const k = performance.now();
+      const k = ++seq.current;
       setEvents((ev) => [...ev.slice(-2), { k, type }]);
       setTimeout(() => setEvents((ev) => ev.filter((x) => x.k !== k)), 1100);
     };
