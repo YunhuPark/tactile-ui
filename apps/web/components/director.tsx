@@ -293,7 +293,9 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     try {
       const brief = shot ? SCREENSHOT_BRIEF(stitch ? summaryToPrompt(stitch) : text) : stitch ? summaryToPrompt(stitch) : text.slice(0, 12000);
       const raw = await generateSpec(provider, key.trim(), model, brief, shot?.dataUrl);
-      create({ spec: normalizeSpec(raw), source: provider, model, stitch, shot: shotInfo });
+      // 분야는 글 속 낱말로 알아챈다(첫 탭이 그 분야 화면이 된다). AI 가 frame 을 직접 적었다면 그것을 쓴다.
+      const frame = diagnoseLocally(isHtml ? "" : text, stitch).domain;
+      create({ spec: normalizeSpec({ frame, ...(raw && typeof raw === "object" ? raw : {}) }), source: provider, model, stitch, shot: shotInfo });
     } catch (e) {
       setError(`AI 진단 실패: ${(e as Error).message}`);
     } finally {
@@ -546,7 +548,7 @@ ${specJson}
         {/* 앱의 색은 폰 안에만. 바깥 버튼과 글자는 앱 색이 무엇이든 읽혀야 한다. */}
         <main ref={stageRef} className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto" style={{ ["--brand" as string]: p.brand }}>
           <ScaledPhone>
-            <ShellPreview key={run} spec={spec} tab={phoneTab} onTab={setPhoneTab} />
+            <ShellPreview key={run} spec={spec} tab={phoneTab} onTab={setPhoneTab} frame={spec.frame} />
           </ScaledPhone>
           <p aria-live="polite" className={`mx-4 mb-5 rounded-2xl px-4 py-2.5 text-center text-[15px] font-semibold ${tryIt ? "bg-[#191F28] text-white" : "invisible"}`}>
             {tryIt && `👆 ${tryIt}`}

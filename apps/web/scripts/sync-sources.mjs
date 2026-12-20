@@ -1,6 +1,6 @@
 // packages/skills 의 템플릿·헌법·커맨드를 웹앱이 import 할 수 있는 TS 모듈로 복사한다.
 // predev / prebuild 에서 자동 실행된다. 결과물(lib/generated)은 커밋하지 않는다.
-import { copyFileSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,7 +19,11 @@ const readDir = (dir, ext) =>
 mkdirSync(out, { recursive: true });
 
 // CLI 와 같은 App Shell 생성기 (단일 원본: packages/cli/src/scaffold.ts)
-copyFileSync(join(here, "..", "..", "..", "packages", "cli", "src", "scaffold.ts"), join(out, "scaffold.ts"));
+// 생성기가 나눠 둔 파일(분야별 첫 화면)도 함께 옮기고, ESM 용 ".js" 확장자를 웹 번들러에 맞게 뗀다.
+for (const f of ["scaffold.ts", "frames.ts", "frames-dart.ts", "frames-rn.ts"]) {
+  const src = readFileSync(join(here, "..", "..", "..", "packages", "cli", "src", f), "utf8");
+  writeFileSync(join(out, f), src.replace(/from "\.\/([\w-]+)\.js"/g, 'from "./$1"'));
+}
 
 const templates = readDir(join(skills, "templates", "flutter"), ".dart");
 const rnTemplates = readDir(join(skills, "templates", "react-native"), ".tsx");

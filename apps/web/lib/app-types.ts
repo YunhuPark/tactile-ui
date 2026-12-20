@@ -125,6 +125,7 @@ export const APP_TYPES: AppType[] = GROUPS.flatMap((g) =>
         look: "card",
         tabs: d.tabs.map((t, i) => (i === 0 && !t.title ? { ...t, title: id } : t)),
         motions: d.motions,
+        frame: id,
       }),
     };
   }),
