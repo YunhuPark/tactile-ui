@@ -44,7 +44,7 @@ export const FRAMES: Record<string, Frame> = {
   아웃도어: f("trail", [["그래프와 지도 함께", "높이 그래프를 훑으면 지도 위 표시가 길을 따라 움직여요."], "scrubbing-chart", "slide-to-act"]),
 
   /* 콘텐츠·취미 */
-  독서: f("book", [["표지에서 커지며 열기", "책 표지를 누르면 그 자리에서 커지며 읽는 화면이 돼요."], "page-turn", "reorder-list"]),
+  독서: f("book", [["표지에서 커지며 열기", "책 표지를 누르면 그 자리에서 커지며 읽는 화면이 돼요."], "page-turn"]),
   뉴스: f("news", ["swipe-card-deck", ["이모지 반응", "기사에 이모지를 누르면 위로 떠오르며 수가 올라가요."], "skeleton-shimmer"]),
   게임: f("game", [["보상 상자", "상자를 누르면 흔들리다 열리며 조각이 터져요."], ["통통 튀는 버튼", "누르면 눌렸다가 튀어 오르는 버튼이에요."], "confetti-burst"], { dark: true, top: "#1E1B4B" }),
   "승부 예측": f("match", ["value-flash", ["골 들어간 순간", "점수가 바뀌면 그 칸이 번쩍이고 진동해요."], "confetti-burst"], { dark: true, top: "#0B1F14" }),
@@ -71,7 +71,7 @@ export const FRAMES: Record<string, Frame> = {
   일정: f("calendar", [["끌어서 시간 옮기기", "일정 블록을 위아래로 끌면 15분 단위로 붙으며 진동해요."], ["달 ↔ 주 보기", "달력을 접으면 한 주 보기로 부드럽게 바뀌어요."], "context-menu"]),
   근태: f("clock", ["slide-to-act", ["바로 바뀌는 상태", "출근하면 시계 링과 상태가 그 자리에서 바뀌어요."], "progress-ring"]),
   취업: f("jobs", ["swipe-card-deck", ["한 번에 지원", "지원 버튼이 변하며 지원 완료로 바뀌어요."], "live-tracker"]),
-  "학교·학원": f("school", [["눌러서 확인", "알림장을 누르면 확인 도장이 찍혀요."], "snap-carousel", "expandable-tile"]),
+  "학교·학원": f("school", [["눌러서 확인", "알림장을 누르면 확인 도장이 찍혀요."], "expandable-tile"]),
   "AI 비서": f("ai", ["streaming-text", ["길게 눌러 다시 쓰기", "답을 꾹 누르면 다시 쓰기·복사 메뉴가 떠요."], "skeleton-shimmer"]),
   번역: f("scan", ["scan-frame", "streaming-text", ["찾은 글자 위에 번역", "틀 안 글을 찾으면 그 자리에 번역이 덮여요."]], { dark: true, top: "#000" }),
   공부: f("lesson", [["연속 학습 불꽃", "매일 하면 불꽃이 커지고, 오늘 끝내면 불이 붙어요."], ["틀리면 흔들림", "틀린 답을 고르면 문제 카드가 좌우로 흔들리고 진동해요."], ["연속 정답 진동", "연속으로 맞히면 콤보 수와 진동이 점점 세져요."]]),
