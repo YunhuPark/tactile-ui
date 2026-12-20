@@ -892,19 +892,18 @@ function Frame({ topInset }: { topInset: number }) {
   const [width, setWidth] = useState(6);
   const [scale, setScale] = useState(1);
   const touch = useRef({ max: 0, moved: false, at: 0, pinch: 0, from: 1 });
-  const now = useRef({ ink, width, scale });
-  now.current = { ink, width, scale };
+  const now = useRef({ ink, width, scale, lines });
+  now.current = { ink, width, scale, lines };
   const back = () => {
-    setLines((l) => {
-      if (!l.length) return l;
-      const last = l[l.length - 1];
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      setGone((g) => [...g, last]);
-      undo.current?.show("한 획 되돌렸어요", () => {
-        setGone((g) => g.filter((x) => x !== last));
-        setLines((ll) => [...ll, last]);
-      });
-      return l.slice(0, -1);
+    const l = now.current.lines;
+    if (!l.length) return;
+    const last = l[l.length - 1];
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setLines((l) => l.filter((x) => x !== last));
+    setGone((g) => [...g, last]);
+    undo.current?.show("한 획 되돌렸어요", () => {
+      setGone((g) => g.filter((x) => x !== last));
+      setLines((ll) => [...ll, last]);
     });
   };
   const redo = () => {
@@ -6260,6 +6259,1618 @@ const fs = StyleSheet.create({
 `,
   );
 
+/* ───────────── 지도 분야 공통 ───────────── */
+
+/** 지도 보기: 옮김은 스프링, 확대는 단계. 지도 좌표 900×900 */
+const VIEW = `
+type FView = ReturnType<typeof fUseView>;
+function fUseView(min: number, max: number) {
+  const mx = useRef(new Animated.Value(0)).current;
+  const my = useRef(new Animated.Value(0)).current;
+  const [zoom, setZoom] = useState(1);
+  const now = useRef({ x: 0, y: 0, z: 1 });
+  useEffect(() => {
+    const a = mx.addListener(({ value }) => (now.current.x = value));
+    const b = my.addListener(({ value }) => (now.current.y = value));
+    return () => {
+      mx.removeListener(a);
+      my.removeListener(b);
+    };
+  }, [mx, my]);
+  const go = (x: number, y: number) => {
+    Animated.spring(mx, { toValue: x, useNativeDriver: false, ...SPRING }).start();
+    Animated.spring(my, { toValue: y, useNativeDriver: false, ...SPRING }).start();
+  };
+  const setZ = (z: number) => {
+    now.current.z = z;
+    setZoom(z);
+  };
+  return {
+    mx,
+    my,
+    zoom,
+    /** 지도의 (x, y) 를 화면의 (sx, sy) 로 */
+    moveTo: (x: number, y: number, sx: number, sy: number, z?: number) => {
+      if (z !== undefined) {
+        // 확대가 바뀌면 지금 화면 가운데가 그대로 있도록 먼저 맞춘 뒤 옮긴다
+        mx.setValue(sx - ((sx - now.current.x) / now.current.z) * z);
+        my.setValue(sy - ((sy - now.current.y) / now.current.z) * z);
+        setZ(z);
+      }
+      go(sx - x * now.current.z, sy - y * now.current.z);
+    },
+    jumpTo: (x: number, y: number, sx: number, sy: number) => {
+      mx.setValue(sx - x * now.current.z);
+      my.setValue(sy - y * now.current.z);
+    },
+    zoomBy: (f: number, sx: number, sy: number) => {
+      const next = Math.min(max, Math.max(min, Math.round(now.current.z * f * 10) / 10));
+      if (next === now.current.z) return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.selectionAsync();
+      const cx = (sx - now.current.x) / now.current.z;
+      const cy = (sy - now.current.y) / now.current.z;
+      mx.setValue(sx - cx * next);
+      my.setValue(sy - cy * next);
+      setZ(next);
+    },
+    world: (lx: number, ly: number) => ({ x: (lx - now.current.x) / now.current.z, y: (ly - now.current.y) / now.current.z }),
+    now,
+  };
+}
+`;
+
+/** 지도 판: 끌어서 옮기고, 누른 자리를 지도 좌표로. 표시(marks)는 지도 좌표에 놓인다 */
+const MAP = `
+type FMark = { key: string; x: number; y: number; center?: boolean; node: ReactNode };
+function FMap({ view, onTap, onPan, onPanEnd, art, marks }: { view: FView; onTap?: (x: number, y: number) => void; onPan?: () => void; onPanEnd?: () => void; art: (z: number) => ReactNode; marks: FMark[] }) {
+  const live = useRef({ onTap, onPan, onPanEnd, view, start: { x: 0, y: 0 }, moved: false });
+  live.current.onTap = onTap;
+  live.current.onPan = onPan;
+  live.current.onPanEnd = onPanEnd;
+  live.current.view = view;
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        const v = live.current.view;
+        v.mx.stopAnimation();
+        v.my.stopAnimation();
+        live.current.start = { x: v.now.current.x, y: v.now.current.y };
+        live.current.moved = false;
+      },
+      onPanResponderMove: (_, g) => {
+        const l = live.current;
+        if (!l.moved && Math.hypot(g.dx, g.dy) > 5) {
+          l.moved = true;
+          l.onPan?.();
+        }
+        if (!l.moved) return;
+        l.view.mx.setValue(l.start.x + g.dx);
+        l.view.my.setValue(l.start.y + g.dy);
+      },
+      onPanResponderRelease: (e) => {
+        const l = live.current;
+        if (l.moved) return l.onPanEnd?.();
+        const p = l.view.world(e.nativeEvent.locationX, e.nativeEvent.locationY);
+        l.onTap?.(p.x, p.y);
+      },
+    }),
+  ).current;
+  const z = view.zoom;
+  return (
+    <View {...pan.panHandlers} accessibilityLabel="지도" style={fs.map}>
+      <Animated.View pointerEvents="none" style={{ position: "absolute", left: view.mx, top: view.my, width: 900 * z, height: 900 * z }}>
+        {art(z)}
+      </Animated.View>
+      {marks.map((k) => (
+        <Animated.View
+          key={k.key}
+          pointerEvents="none"
+          style={[k.center ? fs.markC : fs.markB, { left: Animated.add(view.mx, k.x * z - 100), top: Animated.add(view.my, k.y * z - (k.center ? 50 : 100)) }]}
+        >
+          {k.node}
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
+`;
+
+/** 동네 지도 그림 */
+const MAPART = `
+const F_ROADS_H = [140, 300, 430, 600];
+const F_ROADS_V = [180, 340, 500, 660, 800];
+const F_BLOCKS = [
+  [200, 160, 120, 120],
+  [360, 160, 120, 120],
+  [200, 320, 120, 90],
+  [360, 460, 120, 120],
+  [520, 460, 120, 120],
+  [680, 320, 100, 90],
+];
+function FMapArt({ z }: { z: number }) {
+  const box = (l: number, t: number, w: number, h: number, c: string, r = 0, rot = 0) => ({ position: "absolute" as const, left: l * z, top: t * z, width: w * z, height: h * z, backgroundColor: c, borderRadius: r * z, transform: [{ rotate: \`\${rot}deg\` }] });
+  return (
+    <>
+      <View style={box(560, 180, 220, 170, "#CFE6C9", 40)} />
+      <View style={box(140, 560, 160, 140, "#CFE6C9", 30)} />
+      <View style={box(-40, 700, 1000, 70, "#BFDDF2", 0, -6)} />
+      {F_ROADS_H.map((y) => (
+        <View key={\`h\${y}\`} style={box(0, y, 900, y === 430 ? 20 : 12, "#fff")} />
+      ))}
+      {F_ROADS_V.map((x) => (
+        <View key={\`v\${x}\`} style={box(x, 0, x === 500 ? 20 : 12, 900, "#fff")} />
+      ))}
+      {F_BLOCKS.map(([l, t, w, h]) => (
+        <View key={\`\${l}-\${t}\`} style={box(l, t, w, h, "#E2E5DE", 6)} />
+      ))}
+    </>
+  );
+}
+`;
+
+/** 지도 핀 */
+const PIN = `
+function FPin({ on, icon, text }: { on: boolean; icon?: string; text?: string }) {
+  const s = useRef(new Animated.Value(on ? 1.2 : 1)).current;
+  useEffect(() => {
+    Animated.spring(s, { toValue: on ? 1.2 : 1, useNativeDriver: true, stiffness: 500, damping: 14, mass: 1 }).start();
+  }, [on, s]);
+  return (
+    <Animated.View style={{ alignItems: "center", transform: [{ scale: s }] }}>
+      <Text style={[fs.pin, on && fs.pinOn]}>{[icon, text].filter(Boolean).join(" ")}</Text>
+      <View style={[fs.stick, on && fs.stickOn]} />
+    </Animated.View>
+  );
+}
+`;
+
+/** 검색 칸 · 확대 버튼 · 분류 알약 */
+const MAPUI = `
+function FSearch({ text }: { text: string }) {
+  return (
+    <View style={fs.search}>
+      <Text style={fs.searchText}>⌕ {text}</Text>
+    </View>
+  );
+}
+function FZoom({ onIn, onOut }: { onIn: () => void; onOut: () => void }) {
+  return (
+    <View style={fs.zoom}>
+      <Pressable accessibilityRole="button" accessibilityLabel="확대" onPress={onIn} style={fs.zoomBtn}>
+        <Text style={fs.zoomText}>+</Text>
+      </Pressable>
+      <View style={fs.zoomLine} />
+      <Pressable accessibilityRole="button" accessibilityLabel="축소" onPress={onOut} style={fs.zoomBtn}>
+        <Text style={fs.zoomText}>−</Text>
+      </Pressable>
+    </View>
+  );
+}
+function FPill({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on }}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      style={({ pressed }) => [fs.pill, on && fs.pillOn, pressed && { transform: [{ scale: 0.94 }] }]}
+    >
+      <Text style={[fs.pillText, on && fs.pillTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+`;
+
+/** 몇 단계 높이에 착 붙는 시트. stops 는 아래부터 잰 높이 */
+const SNAP = `
+function FSnap({ h, stops, stop, onStop, label, head, children }: { h: number; stops: number[]; stop: number; onStop: (k: number) => void; label: string; head: ReactNode; children: ReactNode }) {
+  const y = useRef(new Animated.Value(h - stops[stop])).current;
+  const live = useRef({ h, stops, stop, onStop, y0: 0 });
+  live.current = { ...live.current, h, stops, stop, onStop };
+  useEffect(() => {
+    Animated.spring(y, { toValue: h - stops[stop], useNativeDriver: false, ...SPRING }).start();
+    // stops 는 매번 새 배열이라 값으로 본다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [h, stop, stops.join(",")]);
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        y.stopAnimation((v) => (live.current.y0 = v));
+      },
+      onPanResponderMove: (_, g) => {
+        const l = live.current;
+        const lo = l.h - l.stops[l.stops.length - 1];
+        const hi = l.h - l.stops[0];
+        let v = l.y0 + g.dy;
+        if (v < lo) v = lo - (lo - v) * 0.3;
+        if (v > hi) v = hi + (v - hi) * 0.3;
+        y.setValue(v);
+      },
+      onPanResponderRelease: (_, g) => {
+        const l = live.current;
+        if (Math.abs(g.dy) < 6) return l.onStop(l.stop === 0 ? 1 : l.stop);
+        const at = l.h - (l.y0 + g.dy);
+        let k = l.stops.map((s, j) => ({ j, d: Math.abs(s - at) })).sort((a, b) => a.d - b.d)[0].j;
+        if (g.vy < -0.6) k = Math.min(l.stops.length - 1, l.stops.filter((s) => s <= at + 1).length);
+        if (g.vy > 0.6) k = Math.max(0, l.stops.filter((s) => s < at - 1).length - 1);
+        if (k !== l.stop) Haptics.selectionAsync();
+        l.onStop(k);
+        if (k === l.stop) Animated.spring(y, { toValue: l.h - l.stops[k], velocity: g.vy, useNativeDriver: false, ...SPRING }).start();
+      },
+    }),
+  ).current;
+  return (
+    <Animated.View accessibilityLabel={\`\${label}, \${stop + 1}/\${stops.length}단계\`} style={[fs.sheet, { top: y, height: h }]}>
+      <View {...pan.panHandlers} style={fs.sheetHead}>
+        <View style={fs.grip} />
+        {head}
+      </View>
+      <ScrollView scrollEnabled={stop === stops.length - 1} contentContainerStyle={fs.sheetBody}>
+        {children}
+      </ScrollView>
+    </Animated.View>
+  );
+}
+`;
+
+/** 지도 화면 공통 스타일 */
+const MAPSTYLE = `
+  map: { backgroundColor: "#EEF1EC", bottom: 0, left: 0, overflow: "hidden", position: "absolute", right: 0, top: 0 },
+  markB: { alignItems: "center", height: 100, justifyContent: "flex-end", position: "absolute", width: 200 },
+  markC: { alignItems: "center", height: 100, justifyContent: "center", position: "absolute", width: 200 },
+  pin: { backgroundColor: "#fff", borderRadius: 99, color: "#191F28", elevation: 3, fontSize: 12, fontWeight: "700", overflow: "hidden", paddingHorizontal: 8, paddingVertical: 4, shadowOpacity: 0.2, shadowRadius: 6 },
+  pinOn: { backgroundColor: "#191F28", color: "#fff" },
+  stick: { backgroundColor: "#fff", height: 8, width: 2 },
+  stickOn: { backgroundColor: "#191F28" },
+`;
+const UISTYLE = `
+  search: { backgroundColor: "#fff", borderRadius: 14, elevation: 3, height: 48, justifyContent: "center", paddingHorizontal: 16, shadowOpacity: 0.12, shadowRadius: 12 },
+  searchText: { color: "rgba(0,0,0,0.4)", fontSize: 15 },
+  zoom: { backgroundColor: "#fff", borderRadius: 12, elevation: 3, overflow: "hidden", position: "absolute", right: 12, shadowOpacity: 0.15, shadowRadius: 10, top: 118 },
+  zoomBtn: { alignItems: "center", height: 40, justifyContent: "center", width: 40 },
+  zoomText: { color: "#191F28", fontSize: 20 },
+  zoomLine: { backgroundColor: "rgba(0,0,0,0.1)", height: 1 },
+  pill: { backgroundColor: "#fff", borderRadius: 99, elevation: 2, height: 36, justifyContent: "center", paddingHorizontal: 14, shadowOpacity: 0.12, shadowRadius: 8 },
+  pillOn: { backgroundColor: "#191F28" },
+  pillText: { color: "#191F28", fontSize: 13, fontWeight: "700" },
+  pillTextOn: { color: "#fff" },
+  overlay: { gap: 8, left: 12, position: "absolute", right: 12, top: 8 },
+  pills: { flexDirection: "row", gap: 8 },
+`;
+const SNAPSTYLE = `
+  sheet: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, elevation: 12, left: 0, position: "absolute", right: 0, shadowOpacity: 0.12, shadowRadius: 24 },
+  sheetHead: { paddingBottom: 8, paddingHorizontal: 20, paddingTop: 10 },
+  grip: { alignSelf: "center", backgroundColor: "rgba(0,0,0,0.15)", borderRadius: 3, height: 6, marginBottom: 12, width: 40 },
+  sheetBody: { paddingBottom: 24, paddingHorizontal: 20 },
+`;
+
+const MAPRN = (more: string[] = []) => rn("Animated", "PanResponder", "Pressable", "ScrollView", "StyleSheet", "Text", "View", ...more);
+
+/** 크기를 처음 알았을 때 한 번 자리 잡기 */
+const BOXED = (x: string, y: string, sy: string) => `  const [box, setBox] = useState({ w: 0, h: 0 });
+  const placed = useRef(false);
+  const W = box.w;
+  const H = box.h;
+  useEffect(() => {
+    if (!H || placed.current) return;
+    placed.current = true;
+    view.jumpTo(${x}, ${y}, W / 2, ${sy});
+    // 크기를 처음 알았을 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [H > 0]);
+  const onLayout = (e: { nativeEvent: { layout: { width: number; height: number } } }) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height });
+`;
+
+/* ───────────── 장소 찾기: 세 단계 시트 + 분류 버튼 ───────────── */
+
+const places = () =>
+  frame(
+    [],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), MAPRN()],
+    `${VIEW}${MAP}${MAPART}${PIN}${MAPUI}${SNAP}${BTN}
+type FKind = "음식점" | "카페" | "약국" | "주유소";
+const F_PLACES: { name: string; kind: FKind; x: number; y: number; dist: string; star: number; open: string }[] = [
+  { name: "골목 국숫집", kind: "음식점", x: 380, y: 330, dist: "120m", star: 4.6, open: "21:00까지" },
+  { name: "모퉁이 빵집", kind: "카페", x: 520, y: 400, dist: "240m", star: 4.8, open: "20:00까지" },
+  { name: "온누리 약국", kind: "약국", x: 300, y: 470, dist: "310m", star: 4.4, open: "22:00까지" },
+  { name: "숲속 카페", kind: "카페", x: 610, y: 260, dist: "450m", star: 4.7, open: "23:00까지" },
+  { name: "한그릇 식당", kind: "음식점", x: 470, y: 560, dist: "520m", star: 4.5, open: "15:00 브레이크" },
+  { name: "큰길 주유소", kind: "주유소", x: 700, y: 520, dist: "780m", star: 4.2, open: "24시간" },
+  { name: "새봄 약국", kind: "약국", x: 230, y: 250, dist: "860m", star: 4.3, open: "19:00까지" },
+];
+const F_ICON: Record<FKind, string> = { 음식점: "🍜", 카페: "☕", 약국: "💊", 주유소: "⛽" };
+
+/** 분야 화면 — 첫 탭. 세 단계 시트 + 분류 버튼 */
+function Frame({ topInset }: { topInset: number }) {
+  const view = fUseView(0.7, 2.2);
+${BOXED("450", "420", "H / 2 - 30")}  const [kinds, setKinds] = useState<FKind[]>([]);
+  const [sel, setSel] = useState<number | null>(null);
+  const [stop, setStop] = useState(0);
+  const shown = F_PLACES.map((_, j) => j).filter((j) => !kinds.length || kinds.includes(F_PLACES[j].kind));
+  const stops = [112, Math.round(H * 0.48), H - 8];
+  const pick = (j: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const k = stop === 2 ? 1 : Math.max(stop, 1);
+    setSel(j);
+    setStop(k);
+    view.moveTo(F_PLACES[j].x, F_PLACES[j].y, W / 2, (H - stops[k]) / 2 + 40);
+  };
+  const s = sel === null ? null : F_PLACES[sel];
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <View style={fs.flex} onLayout={onLayout}>
+        <FMap
+          view={view}
+          art={(z) => <FMapArt z={z} />}
+          onTap={(x, y) => {
+            const near = shown.map((j) => ({ j, d: Math.hypot(F_PLACES[j].x - x, F_PLACES[j].y - y) })).sort((a, b) => a.d - b.d)[0];
+            if (near && near.d < 40 / view.zoom) pick(near.j);
+            else if (stop > 0) setStop(0);
+          }}
+          marks={shown.map((j) => ({ key: F_PLACES[j].name, x: F_PLACES[j].x, y: F_PLACES[j].y, node: <FPin on={sel === j} icon={F_ICON[F_PLACES[j].kind]} text={sel === j || view.zoom >= 1.2 ? F_PLACES[j].name : undefined} /> }))}
+        />
+        <View pointerEvents="box-none" style={fs.overlay}>
+          <FSearch text="장소, 주소 검색" />
+          <View style={fs.pills}>
+            {(Object.keys(F_ICON) as FKind[]).map((k) => (
+              <FPill
+                key={k}
+                label={\`\${F_ICON[k]} \${k}\`}
+                on={kinds.includes(k)}
+                onPress={() => {
+                  const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k];
+                  setKinds(next);
+                  if (s && next.length && !next.includes(s.kind)) setSel(null);
+                }}
+              />
+            ))}
+          </View>
+        </View>
+        <FZoom onIn={() => view.zoomBy(1.25, W / 2, H / 2)} onOut={() => view.zoomBy(0.8, W / 2, H / 2)} />
+        {H > 0 && (
+          <FSnap
+            h={H}
+            stops={stops}
+            stop={stop}
+            onStop={setStop}
+            label="장소 시트"
+            head={
+              s ? (
+                <View>
+                  <Text style={fs.h1}>
+                    {s.name} <Text style={fs.kind}>{s.kind}</Text>
+                  </Text>
+                  <Text style={fs.muted}>
+                    ★ {s.star} · {s.dist} · {s.open}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={fs.h2}>내 주변 {shown.length}곳</Text>
+              )
+            }
+          >
+            {s && (
+              <View style={fs.acts}>
+                {["출발", "도착", "저장"].map((b, j) => (
+                  <View key={b} style={fs.flex}>
+                    <FBtn label={b} bg={j === 1 ? "#191F28" : "#F2F4F6"} ink={j === 1 ? "#fff" : "#333D4B"} height={44} onPress={() => j === 1 && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)} />
+                  </View>
+                ))}
+              </View>
+            )}
+            {shown.map((j) => {
+              const p = F_PLACES[j];
+              return (
+                <Pressable key={p.name} accessibilityRole="button" onPress={() => pick(j)} style={fs.row}>
+                  <Text style={fs.icon}>{F_ICON[p.kind]}</Text>
+                  <View style={fs.flex}>
+                    <Text style={fs.name}>{p.name}</Text>
+                    <Text style={fs.muted}>
+                      {p.kind} · ★ {p.star} · {p.open}
+                    </Text>
+                  </View>
+                  <Text style={fs.dist}>{p.dist}</Text>
+                </Pressable>
+              );
+            })}
+          </FSnap>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#EEF1EC", flex: 1 },
+  flex: { flex: 1 },
+${MAPSTYLE}${UISTYLE}${SNAPSTYLE}
+  h1: { color: "#191F28", fontSize: 19, fontWeight: "800" },
+  h2: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  kind: { color: "rgba(0,0,0,0.45)", fontSize: 13, fontWeight: "400" },
+  muted: { color: "rgba(0,0,0,0.5)", fontSize: 13 },
+  acts: { flexDirection: "row", gap: 8, marginBottom: 16 },
+  row: { alignItems: "center", borderBottomColor: "rgba(0,0,0,0.05)", borderBottomWidth: 1, flexDirection: "row", gap: 12, paddingVertical: 12 },
+  icon: { backgroundColor: "#F2F4F6", borderRadius: 20, fontSize: 18, height: 40, lineHeight: 40, overflow: "hidden", textAlign: "center", width: 40 },
+  name: { color: "#191F28", fontSize: 15, fontWeight: "600" },
+  dist: { color: "rgba(0,0,0,0.45)", fontSize: 13, fontWeight: "600" },
+});
+`,
+  );
+
+/* ───────────── 집 구하기: 동네 묶음 → 확대하면 가격 핀으로 흩어짐 ───────────── */
+
+const homes = () =>
+  frame(
+    [],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), MAPRN(["type StyleProp", "type ViewStyle"])],
+    `${VIEW}${MAP}${MAPART}${PIN}${MAPUI}${SNAP}${GRAD}
+type FDeal = "전세" | "월세" | "매매";
+const F_AREAS = [
+  { name: "강변동", x: 330, y: 300 },
+  { name: "숲길동", x: 600, y: 330 },
+  { name: "역앞동", x: 450, y: 560 },
+];
+const F_HOMES = (
+  [
+    [0, 280, 260, "전세", "2억 1천", "투룸", "45㎡"],
+    [0, 360, 250, "월세", "500/45", "원룸", "23㎡"],
+    [0, 320, 350, "전세", "1억 8천", "원룸", "28㎡"],
+    [0, 390, 320, "매매", "5억 2천", "쓰리룸", "84㎡"],
+    [0, 260, 330, "월세", "1000/60", "투룸", "39㎡"],
+    [1, 560, 290, "전세", "3억", "투룸", "59㎡"],
+    [1, 640, 300, "월세", "300/55", "원룸", "26㎡"],
+    [1, 610, 380, "매매", "7억 4천", "쓰리룸", "101㎡"],
+    [1, 680, 360, "전세", "2억 5천", "투룸", "49㎡"],
+    [2, 420, 530, "월세", "500/70", "투룸", "42㎡"],
+    [2, 490, 590, "전세", "1억 5천", "원룸", "25㎡"],
+    [2, 400, 610, "월세", "200/40", "원룸", "19㎡"],
+  ] as const
+).map(([area, x, y, deal, price, rooms, size], id) => ({ id, area, x, y, deal: deal as FDeal, price, rooms, size }));
+const F_TINT = ["#A5B4FC", "#FCA5A5", "#86EFAC"];
+
+/** 분야 화면 — 첫 탭. 동네 묶음 → 확대하면 가격 핀으로 흩어짐 */
+function Frame({ topInset }: { topInset: number }) {
+  const view = fUseView(0.8, 2);
+${BOXED("480", "430", "H / 2 - 40")}  const [deals, setDeals] = useState<FDeal[]>([]);
+  const [sel, setSel] = useState<number | null>(null);
+  const [stop, setStop] = useState(0);
+  // 흩어짐: 0 = 동네 가운데, 1 = 제자리
+  const spread = useRef(new Animated.Value(0)).current;
+  const [t, setT] = useState(0);
+  const split = view.zoom >= 1.4;
+  useEffect(() => {
+    const id = spread.addListener(({ value }) => setT(value));
+    return () => spread.removeListener(id);
+  }, [spread]);
+  useEffect(() => {
+    Animated.spring(spread, { toValue: split ? 1 : 0, useNativeDriver: false, ...SPRING }).start();
+  }, [split, spread]);
+  const shown = F_HOMES.filter((h) => !deals.length || deals.includes(h.deal));
+  const tap = (x: number, y: number) => {
+    if (!split) {
+      const a = F_AREAS.map((q, j) => ({ j, d: Math.hypot(q.x - x, q.y - y) })).sort((p, q) => p.d - q.d)[0];
+      if (a.d < 60) {
+        Haptics.selectionAsync();
+        view.moveTo(F_AREAS[a.j].x, F_AREAS[a.j].y, W / 2, (H - 150) / 2, 1.6);
+      }
+      return;
+    }
+    const h = shown.map((q) => ({ q, d: Math.hypot(q.x - x, q.y - (y + 12)) })).sort((p, q) => p.d - q.d)[0];
+    if (h && h.d < 34 / view.zoom) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setSel(h.q.id);
+      setStop(1);
+    } else setSel(null);
+  };
+  const s = sel === null ? null : F_HOMES[sel];
+  const list = s ? [s, ...shown.filter((h) => h.id !== s.id && h.area === s.area)] : shown;
+  const marks: FMark[] = split
+    ? shown.map((h) => {
+        const a = F_AREAS[h.area];
+        return { key: \`h\${h.id}\`, x: a.x + (h.x - a.x) * t, y: a.y + (h.y - a.y) * t, node: <FPin on={sel === h.id} text={\`\${h.deal === "매매" ? "" : h.deal + " "}\${h.price}\`} /> };
+      })
+    : F_AREAS.flatMap((a, j) => {
+        const n = shown.filter((h) => h.area === j).length;
+        return n
+          ? [
+              {
+                key: a.name,
+                x: a.x,
+                y: a.y,
+                center: true,
+                node: (
+                  <View style={fs.cluster}>
+                    <Text style={fs.clusterName}>{a.name}</Text>
+                    <Text style={fs.clusterNum}>{n}</Text>
+                  </View>
+                ),
+              },
+            ]
+          : [];
+      });
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <View style={fs.flex} onLayout={onLayout}>
+        <FMap view={view} art={(z) => <FMapArt z={z} />} onTap={tap} marks={marks} />
+        <View pointerEvents="box-none" style={fs.overlay}>
+          <FSearch text="동네, 지하철역 검색" />
+          <View style={fs.pills}>
+            {(["전세", "월세", "매매"] as FDeal[]).map((k) => (
+              <FPill key={k} label={k} on={deals.includes(k)} onPress={() => setDeals((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]))} />
+            ))}
+          </View>
+        </View>
+        <FZoom
+          onIn={() => view.zoomBy(1.4, W / 2, H / 2 - 60)}
+          onOut={() => {
+            setSel(null);
+            view.zoomBy(0.65, W / 2, H / 2 - 60);
+          }}
+        />
+        {!split && (
+          <View pointerEvents="none" style={fs.tipBox}>
+            <Text style={fs.tip}>동네를 누르면 매물이 펼쳐져요</Text>
+          </View>
+        )}
+        {H > 0 && (
+          <FSnap h={H} stops={[112, Math.round(H * 0.5), H - 8]} stop={stop} onStop={setStop} label="매물 시트" head={<Text style={fs.h2}>{s ? \`\${F_AREAS[s.area].name} 매물\` : \`이 지도 안 매물 \${shown.length}개\`}</Text>}>
+            {list.map((h) => (
+              <Pressable
+                key={h.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sel === h.id }}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setSel(h.id);
+                }}
+                style={[fs.home, sel === h.id && fs.homeOn]}
+              >
+                <FGrad a={F_TINT[h.area]} b="#E5E7EB" style={fs.thumb} />
+                <View style={fs.flex}>
+                  <Text style={fs.price}>
+                    {h.deal} {h.price}
+                  </Text>
+                  <Text style={fs.muted}>
+                    {h.rooms} · {h.size} · {F_AREAS[h.area].name}
+                  </Text>
+                </View>
+              </Pressable>
+            ))}
+          </FSnap>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#EEF1EC", flex: 1 },
+  flex: { flex: 1 },
+${MAPSTYLE}${UISTYLE}${SNAPSTYLE}
+  cluster: { alignItems: "center", backgroundColor: "rgba(59,91,219,0.9)", borderColor: "rgba(59,91,219,0.2)", borderRadius: 40, borderWidth: 6, height: 80, justifyContent: "center", width: 80 },
+  clusterName: { color: "rgba(255,255,255,0.8)", fontSize: 11, fontWeight: "600" },
+  clusterNum: { color: "#fff", fontSize: 18, fontWeight: "800" },
+  tipBox: { alignItems: "center", left: 0, position: "absolute", right: 0, top: 118 },
+  tip: { backgroundColor: "rgba(0,0,0,0.7)", borderRadius: 99, color: "#fff", fontSize: 12, fontWeight: "600", overflow: "hidden", paddingHorizontal: 12, paddingVertical: 6 },
+  h2: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  home: { backgroundColor: "#F7F8FA", borderRadius: 14, flexDirection: "row", gap: 12, marginBottom: 10, padding: 8 },
+  homeOn: { backgroundColor: "#EEF2FF" },
+  thumb: { borderRadius: 10, height: 72, width: 72 },
+  price: { color: "#191F28", fontSize: 16, fontWeight: "800", marginTop: 4 },
+  muted: { color: "rgba(0,0,0,0.55)", fontSize: 13 },
+});
+`,
+  );
+
+/* ───────────── 여행: 분류 탭 + 사진 카드 줄, 카드와 핀이 서로 따라간다 ───────────── */
+
+const trip = () =>
+  frame(
+    [],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), MAPRN(["type StyleProp", "type ViewStyle"])],
+    `${VIEW}${MAP}${MAPART}${PIN}${GRAD}
+type FTripKind = "숙소" | "맛집" | "가 볼 곳" | "카페";
+const F_TRIP: Record<FTripKind, { name: string; x: number; y: number; note: string; c: [string, string] }[]> = {
+  숙소: [
+    { name: "바다 앞 작은 호텔", x: 330, y: 620, note: "1박 9만 원 · ★4.8", c: ["#60A5FA", "#1E3A8A"] },
+    { name: "돌담 한옥 스테이", x: 260, y: 360, note: "1박 14만 원 · ★4.9", c: ["#D6A77A", "#6B4423"] },
+    { name: "숲속 오두막", x: 640, y: 250, note: "1박 11만 원 · ★4.7", c: ["#4ADE80", "#14532D"] },
+    { name: "항구 게스트하우스", x: 560, y: 520, note: "1박 4만 원 · ★4.5", c: ["#F472B6", "#831843"] },
+  ],
+  맛집: [
+    { name: "갈치 조림 골목", x: 410, y: 470, note: "점심 · ★4.6", c: ["#FB923C", "#7C2D12"] },
+    { name: "흑돼지 거리", x: 520, y: 380, note: "저녁 · ★4.7", c: ["#F87171", "#7F1D1D"] },
+    { name: "해녀 국수", x: 300, y: 560, note: "아침 · ★4.5", c: ["#FDE047", "#854D0E"] },
+  ],
+  "가 볼 곳": [
+    { name: "해돋이 오름", x: 700, y: 300, note: "걸어서 40분", c: ["#FDBA74", "#9A3412"] },
+    { name: "에메랄드 해변", x: 380, y: 680, note: "물놀이 · 노을", c: ["#2DD4BF", "#134E4A"] },
+    { name: "동백 숲길", x: 220, y: 260, note: "산책 1시간", c: ["#F43F5E", "#4C0519"] },
+  ],
+  카페: [
+    { name: "창 넓은 카페", x: 450, y: 600, note: "바다 보기 · ★4.8", c: ["#A78BFA", "#3B0764"] },
+    { name: "귤밭 카페", x: 600, y: 420, note: "귤 라테 · ★4.6", c: ["#FB923C", "#C2410C"] },
+  ],
+};
+const F_CARD = 260;
+
+/** 저장 하트: 누르면 작아졌다 통통 */
+function FHeart({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  const s = useRef(new Animated.Value(1)).current;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on }}
+      onPress={() => {
+        if (on) Haptics.selectionAsync();
+        else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        s.setValue(on ? 1 : 0.3);
+        Animated.spring(s, { toValue: 1, useNativeDriver: true, stiffness: 500, damping: 12, mass: 1 }).start();
+        onPress();
+      }}
+      style={fs.heart}
+    >
+      <Animated.Text style={[fs.heartText, { transform: [{ scale: s }] }]}>{on ? "♥" : "♡"}</Animated.Text>
+    </Pressable>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 분류 탭 + 사진 카드 줄, 카드와 핀이 서로 따라간다 */
+function Frame({ topInset }: { topInset: number }) {
+  const view = fUseView(0.7, 2.2);
+${BOXED("330", "620", "(H - 230) / 2 + 70")}  const [kind, setKind] = useState<FTripKind>("숙소");
+  const [at, setAt] = useState(0);
+  const [saved, setSaved] = useState<string[]>([]);
+  const strip = useRef<ScrollView>(null);
+  const list = F_TRIP[kind];
+  const focus = (p: { x: number; y: number }) => view.moveTo(p.x, p.y, W / 2, (H - 230) / 2 + 70);
+  const go = (i: number) => strip.current?.scrollTo({ x: i * (F_CARD + 10), animated: true });
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <View style={fs.flex} onLayout={onLayout}>
+        <FMap
+          view={view}
+          art={(z) => <FMapArt z={z} />}
+          onTap={(x, y) => {
+            const n = list.map((q, j) => ({ j, d: Math.hypot(q.x - x, q.y - (y + 14)) })).sort((a, b) => a.d - b.d)[0];
+            if (n && n.d < 40 / view.zoom) go(n.j);
+          }}
+          marks={list.map((p, j) => ({ key: kind + p.name, x: p.x, y: p.y, node: <FPin on={j === at} text={j === at ? p.name : String(j + 1)} /> }))}
+        />
+        <View style={fs.top}>
+          <Text style={fs.trip}>바닷가 마을 · 3박 4일</Text>
+          <View style={fs.tabs}>
+            {(Object.keys(F_TRIP) as FTripKind[]).map((k) => (
+              <Pressable
+                key={k}
+                accessibilityRole="button"
+                accessibilityState={{ selected: k === kind }}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setKind(k);
+                  setAt(0);
+                  strip.current?.scrollTo({ x: 0, animated: false });
+                  focus(F_TRIP[k][0]);
+                }}
+                style={fs.tab}
+              >
+                <Text style={[fs.tabText, k === kind && fs.tabOn]}>{k}</Text>
+                <View style={[fs.under, k === kind && fs.underOn]} />
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        <ScrollView
+          ref={strip}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={F_CARD + 10}
+          decelerationRate="fast"
+          scrollEventThrottle={16}
+          style={fs.strip}
+          contentContainerStyle={{ gap: 10, paddingHorizontal: Math.max(0, (W - F_CARD) / 2) }}
+          onScroll={(e) => {
+            const i = Math.round(e.nativeEvent.contentOffset.x / (F_CARD + 10));
+            if (i !== at && list[i]) {
+              Haptics.selectionAsync();
+              setAt(i);
+              focus(list[i]);
+            }
+          }}
+        >
+          {list.map((p, j) => (
+            <FGrad key={kind + p.name} a={p.c[0]} b={p.c[1]} style={[fs.card, { opacity: j === at ? 1 : 0.75, transform: [{ scale: j === at ? 1 : 0.92 }] }]}>
+              <View style={fs.cardText}>
+                <Text style={fs.cardName}>{p.name}</Text>
+                <Text style={fs.cardNote}>{p.note}</Text>
+              </View>
+              <FHeart on={saved.includes(p.name)} label={\`\${p.name} 저장\`} onPress={() => setSaved((l) => (l.includes(p.name) ? l.filter((x) => x !== p.name) : [...l, p.name]))} />
+            </FGrad>
+          ))}
+        </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#EEF1EC", flex: 1 },
+  flex: { flex: 1 },
+${MAPSTYLE}
+  top: { backgroundColor: "rgba(255,255,255,0.95)", elevation: 3, left: 0, paddingHorizontal: 16, paddingTop: 8, position: "absolute", right: 0, shadowOpacity: 0.06, shadowRadius: 10, top: 0 },
+  trip: { color: "rgba(0,0,0,0.5)", fontSize: 13, fontWeight: "600" },
+  tabs: { flexDirection: "row", gap: 20, marginTop: 4 },
+  tab: { alignItems: "center" },
+  tabText: { color: "rgba(0,0,0,0.35)", fontSize: 16, fontWeight: "700", paddingBottom: 8 },
+  tabOn: { color: "#191F28" },
+  under: { backgroundColor: "transparent", borderRadius: 2, height: 3, width: "100%" },
+  underOn: { backgroundColor: "#191F28" },
+  strip: { bottom: 12, left: 0, position: "absolute", right: 0 },
+  card: { borderRadius: 18, elevation: 6, height: 200, shadowOpacity: 0.2, shadowRadius: 24, width: F_CARD },
+  cardText: { bottom: 16, left: 16, position: "absolute", right: 16 },
+  cardName: { color: "#fff", fontSize: 18, fontWeight: "800" },
+  cardNote: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
+  heart: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 18, height: 36, justifyContent: "center", position: "absolute", right: 12, top: 12, width: 36 },
+  heartText: { color: "#fff", fontSize: 18 },
+});
+`,
+  );
+
+/* ───────────── 탈것 부르기: 지도를 끌어 타는 곳을 정하고, 부르면 차가 다가온다 ───────────── */
+
+const ride = () =>
+  frame(
+    ["rolling-counter", "live-tracker"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), MAPRN()],
+    `${VIEW}${MAP}${MAPART}${PIN}${BTN}
+const F_SPOTS = [
+  { name: "도서관 정문", x: 340, y: 300 },
+  { name: "시장 입구", x: 510, y: 330 },
+  { name: "공원 북문", x: 640, y: 300 },
+  { name: "역 2번 출구", x: 505, y: 440 },
+  { name: "학교 후문", x: 350, y: 450 },
+  { name: "강변 산책로", x: 420, y: 650 },
+  { name: "버스 차고지", x: 680, y: 600 },
+];
+const F_DEST = { name: "회사", x: 760, y: 140 };
+const F_RIDES = [
+  { name: "일반", eta: 3, mult: 1, icon: "🚕" },
+  { name: "넓은 차", eta: 6, mult: 1.4, icon: "🚐" },
+  { name: "조용한 차", eta: 8, mult: 1.8, icon: "🚘" },
+];
+const F_PANEL = 290;
+
+/** 차를 찾는 동안 숨 쉬는 원 */
+function FPulse() {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([Animated.timing(v, { toValue: 1, duration: 600, useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 600, useNativeDriver: true })]));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return <Animated.View style={[fs.pulse, { opacity: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.5] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }] }]} />;
+}
+
+/** 분야 화면 — 첫 탭. 지도를 끌어 타는 곳을 정하고, 부르면 차가 다가온다 */
+function Frame({ topInset }: { topInset: number }) {
+  const view = fUseView(0.8, 1.6);
+${BOXED("505", "440", "(H - F_PANEL) / 2 + 20")}  const pinY = (H - F_PANEL) / 2 + 20;
+  const [lifted, setLifted] = useState(false);
+  const [spot, setSpot] = useState(3);
+  const [ride, setRide] = useState(0);
+  const [phase, setPhase] = useState<"pick" | "finding" | "coming">("pick");
+  const [step, setStep] = useState(0);
+  const car = useRef(new Animated.Value(0)).current;
+  const [ct, setCt] = useState(0);
+  const lift = useRef(new Animated.Value(0)).current;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const id = car.addListener(({ value }) => setCt(value));
+    return () => {
+      car.removeListener(id);
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [car]);
+  useEffect(() => {
+    Animated.spring(lift, { toValue: lifted ? -16 : 0, useNativeDriver: true, ...SPRING }).start();
+  }, [lifted, lift]);
+  const s = F_SPOTS[spot];
+  const land = () => {
+    const p = view.world(W / 2, pinY);
+    const n = F_SPOTS.map((q, j) => ({ j, d: Math.hypot(q.x - p.x, q.y - p.y) })).sort((a, b) => a.d - b.d)[0].j;
+    setLifted(false);
+    Haptics.selectionAsync();
+    setSpot(n);
+    view.moveTo(F_SPOTS[n].x, F_SPOTS[n].y, W / 2, pinY);
+  };
+  const dist = Math.hypot(F_DEST.x - s.x, F_DEST.y - s.y);
+  const fare = (m: number) => Math.round(((4800 + dist * 14) * m) / 100) * 100;
+  const call = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setPhase("finding");
+    timer.current = setTimeout(() => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      setPhase("coming");
+      setStep(1);
+      car.setValue(0);
+      Animated.timing(car, { toValue: 1, duration: 5000, useNativeDriver: false }).start(({ finished }) => {
+        if (!finished) return;
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        setStep(2);
+      });
+    }, 1600);
+  };
+  const ease = ct < 0.5 ? 2 * ct * ct : 1 - Math.pow(-2 * ct + 2, 2) / 2;
+  const marks: FMark[] = [{ key: "dest", x: F_DEST.x, y: F_DEST.y, node: <FPin on icon="🏁" text={F_DEST.name} /> }];
+  if (phase === "coming") marks.push({ key: "car", x: s.x - 200 + 182 * ease, y: s.y - 170 + 162 * ease, center: true, node: <Text style={{ fontSize: 26 * view.zoom }}>🚕</Text> });
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <View style={fs.flex} onLayout={onLayout}>
+        <FMap view={view} art={(z) => <FMapArt z={z} />} onPan={() => phase === "pick" && setLifted(true)} onPanEnd={() => phase === "pick" && land()} marks={marks} />
+        {H > 0 && phase === "pick" && (
+          <View pointerEvents="none" style={[fs.center, { top: pinY - 60 }]}>
+            <Animated.View style={{ alignItems: "center", transform: [{ translateY: lift }] }}>
+              <Text style={fs.pinBig}>{lifted ? "여기서 탈게요" : s.name}</Text>
+              <View style={fs.pinStick} />
+            </Animated.View>
+            <View style={[fs.shadow, lifted && fs.shadowUp]} />
+          </View>
+        )}
+        <View style={fs.route}>
+          <View style={fs.routeRow}>
+            <View style={fs.dotFrom} />
+            <Text style={[fs.routeText, fs.flex]}>{s.name}</Text>
+            {phase === "pick" && <Text style={fs.routeHint}>지도를 끌어 옮기기</Text>}
+          </View>
+          <View style={fs.routeLine} />
+          <View style={fs.routeRow}>
+            <View style={fs.dotTo} />
+            <Text style={fs.routeText}>{F_DEST.name}</Text>
+          </View>
+        </View>
+        <View style={fs.panel}>
+          {phase === "pick" && (
+            <View style={fs.gap}>
+              {F_RIDES.map((r, j) => (
+                <Pressable
+                  key={r.name}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: j === ride }}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setRide(j);
+                  }}
+                  style={[fs.ride, j === ride && fs.rideOn]}
+                >
+                  <Text style={fs.rideIcon}>{r.icon}</Text>
+                  <View style={fs.flex}>
+                    <Text style={fs.rideName}>{r.name}</Text>
+                    <Text style={fs.muted}>{r.eta}분 뒤 도착</Text>
+                  </View>
+                  <RollingCounter value={fare(r.mult)} suffix="원" style={fs.fare} />
+                </Pressable>
+              ))}
+              <FBtn label={\`\${F_RIDES[ride].name} 부르기\`} bg="#F59F00" ink="#fff" height={56} onPress={call} />
+            </View>
+          )}
+          {phase === "finding" && (
+            <View style={fs.finding}>
+              <FPulse />
+              <Text style={fs.findText}>가까운 차를 찾고 있어요</Text>
+            </View>
+          )}
+          {phase === "coming" && (
+            <View style={fs.gap}>
+              <View style={fs.carRow}>
+                <Text style={fs.carIcon}>🚕</Text>
+                <View style={fs.flex}>
+                  <Text style={fs.carTitle}>{step === 2 ? "차가 도착했어요" : "12가 3456 · 흰색"}</Text>
+                  <Text style={fs.muted}>{s.name}에서 기다려 주세요</Text>
+                </View>
+              </View>
+              <LiveTracker steps={["배차 완료", "오는 중", "도착"]} current={step} eta={step === 2 ? undefined : \`\${F_RIDES[ride].eta}분\`} color="#F59F00" spring={SPRING} />
+              <FBtn
+                label="취소"
+                bg="#F2F4F6"
+                ink="#4E5968"
+                height={44}
+                onPress={() => {
+                  car.stopAnimation();
+                  setPhase("pick");
+                  setStep(0);
+                }}
+              />
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#EEF1EC", flex: 1 },
+  flex: { flex: 1 },
+${MAPSTYLE}
+  center: { alignItems: "center", left: 0, position: "absolute", right: 0 },
+  pinBig: { backgroundColor: "#191F28", borderRadius: 99, color: "#fff", fontSize: 13, fontWeight: "700", overflow: "hidden", paddingHorizontal: 12, paddingVertical: 6 },
+  pinStick: { backgroundColor: "#191F28", height: 20, width: 3 },
+  shadow: { backgroundColor: "rgba(0,0,0,0.3)", borderRadius: 3, height: 6, width: 12 },
+  shadowUp: { opacity: 0.4, transform: [{ scale: 0.5 }] },
+  route: { backgroundColor: "#fff", borderRadius: 16, elevation: 3, left: 12, padding: 12, position: "absolute", right: 12, shadowOpacity: 0.12, shadowRadius: 12, top: 8 },
+  routeRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+  dotFrom: { backgroundColor: "#F59F00", borderRadius: 4, height: 8, width: 8 },
+  dotTo: { backgroundColor: "#191F28", borderRadius: 2, height: 8, width: 8 },
+  routeLine: { backgroundColor: "rgba(0,0,0,0.15)", height: 12, marginLeft: 3, width: 2 },
+  routeText: { color: "#191F28", fontSize: 14, fontWeight: "600" },
+  routeHint: { color: "rgba(0,0,0,0.4)", fontSize: 12 },
+  panel: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, bottom: 0, elevation: 12, height: F_PANEL, left: 0, padding: 16, position: "absolute", right: 0, shadowOpacity: 0.12, shadowRadius: 24 },
+  gap: { gap: 6 },
+  ride: { alignItems: "center", backgroundColor: "#F7F8FA", borderColor: "transparent", borderRadius: 14, borderWidth: 2, flexDirection: "row", gap: 12, paddingHorizontal: 12, paddingVertical: 6 },
+  rideOn: { backgroundColor: "#fff", borderColor: "#191F28" },
+  rideIcon: { fontSize: 24 },
+  rideName: { color: "#191F28", fontSize: 15, fontWeight: "700" },
+  muted: { color: "rgba(0,0,0,0.5)", fontSize: 12 },
+  fare: { color: "#191F28", fontSize: 16, fontWeight: "800" },
+  finding: { alignItems: "center", flex: 1, gap: 16, justifyContent: "center" },
+  pulse: { backgroundColor: "#F59F00", borderRadius: 32, height: 64, width: 64 },
+  findText: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  carRow: { alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 6 },
+  carIcon: { backgroundColor: "#FFF4DB", borderRadius: 24, fontSize: 24, height: 48, lineHeight: 48, overflow: "hidden", textAlign: "center", width: 48 },
+  carTitle: { color: "#191F28", fontSize: 17, fontWeight: "800" },
+});
+`,
+  );
+
+/* ───────────── 대중교통: 길 고르기 + 길 선 + 남은 시간 ───────────── */
+
+/** 지도 위 선 하나를 회전한 막대로 */
+const LINE = `
+function FLine({ a, b, z, color, width, dash }: { a: [number, number]; b: [number, number]; z: number; color: string; width: number; dash?: boolean }) {
+  const dx = (b[0] - a[0]) * z;
+  const dy = (b[1] - a[1]) * z;
+  const len = Math.hypot(dx, dy);
+  return (
+    <View
+      style={{
+        position: "absolute",
+        left: ((a[0] + b[0]) / 2) * z - len / 2,
+        top: ((a[1] + b[1]) / 2) * z - width / 2,
+        width: len + width,
+        height: width,
+        marginLeft: -width / 2,
+        borderRadius: width / 2,
+        backgroundColor: dash ? "transparent" : color,
+        borderWidth: dash ? 2 : 0,
+        borderStyle: "dotted",
+        borderColor: color,
+        transform: [{ rotate: \`\${Math.atan2(dy, dx)}rad\` }],
+      }}
+    />
+  );
+}
+`;
+
+const transit = () =>
+  frame(
+    ["rolling-counter"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), MAPRN()],
+    `${VIEW}${MAP}${MAPART}${PIN}${SNAP}${LINE}
+type FLeg = { mode: "걷기" | "버스" | "지하철"; line?: string; min: number; pts: [number, number][] };
+const F_ROUTES: { name: string; total: number; legs: FLeg[] }[] = [
+  {
+    name: "최단 시간",
+    total: 28,
+    legs: [
+      { mode: "걷기", min: 4, pts: [[300, 640], [340, 600]] },
+      { mode: "지하철", line: "2호선", min: 17, pts: [[340, 600], [340, 430], [500, 430], [660, 300]] },
+      { mode: "걷기", min: 7, pts: [[660, 300], [720, 200]] },
+    ],
+  },
+  {
+    name: "최소 환승",
+    total: 34,
+    legs: [
+      { mode: "걷기", min: 2, pts: [[300, 640], [300, 600]] },
+      { mode: "버스", line: "간선 101", min: 30, pts: [[300, 600], [500, 600], [500, 300], [720, 300]] },
+      { mode: "걷기", min: 2, pts: [[720, 300], [720, 200]] },
+    ],
+  },
+  {
+    name: "덜 걷기",
+    total: 36,
+    legs: [
+      { mode: "버스", line: "마을 7", min: 9, pts: [[300, 640], [180, 600], [180, 430]] },
+      { mode: "지하철", line: "5호선", min: 25, pts: [[180, 430], [500, 430], [500, 200], [720, 200]] },
+      { mode: "걷기", min: 2, pts: [[720, 200], [720, 190]] },
+    ],
+  },
+];
+const F_LEG_COLOR = { 걷기: "#ADB5BD", 버스: "#3B5BDB", 지하철: "#2F9E44" };
+
+/** 분야 화면 — 첫 탭. 길 고르기 + 길 선 + 남은 시간 */
+function Frame({ topInset }: { topInset: number }) {
+  const view = fUseView(0.7, 2.2);
+${BOXED("460", "420", "(H - Math.round(H * 0.42)) / 2 + 60")}  const [r, setR] = useState(0);
+  const [stop, setStop] = useState(1);
+  const [left, setLeft] = useState(192);
+  const [segW, setSegW] = useState(0);
+  const seg = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const id = setInterval(() => setLeft((s) => (s <= 0 ? 420 : s - 1)), 1000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    Animated.spring(seg, { toValue: r * segW, useNativeDriver: true, stiffness: 500, damping: 32, mass: 1 }).start();
+  }, [r, segW, seg]);
+  const route = F_ROUTES[r];
+  const first = route.legs.find((l) => l.mode !== "걷기")!;
+  const end = route.legs[route.legs.length - 1].pts[route.legs[route.legs.length - 1].pts.length - 1];
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <View style={fs.flex} onLayout={onLayout}>
+        <FMap
+          view={view}
+          art={(z) => (
+            <>
+              <FMapArt z={z} />
+              {route.legs.flatMap((l, j) => l.pts.slice(1).map((p, k) => <FLine key={\`\${r}-\${j}-\${k}\`} a={l.pts[k]} b={p} z={z} color={F_LEG_COLOR[l.mode]} width={l.mode === "걷기" ? 6 : 10} dash={l.mode === "걷기"} />))}
+            </>
+          )}
+          marks={[
+            { key: "from", x: 300, y: 640, center: true, node: <View style={fs.from} /> },
+            { key: "to", x: end[0], y: end[1], node: <FPin on icon="🏁" text="회사" /> },
+          ]}
+        />
+        <View style={fs.segBox} onLayout={(e) => setSegW((e.nativeEvent.layout.width - 8) / F_ROUTES.length)}>
+          {segW > 0 && <Animated.View style={[fs.segOn, { width: segW, transform: [{ translateX: seg }] }]} />}
+          {F_ROUTES.map((x, j) => (
+            <Pressable
+              key={x.name}
+              accessibilityRole="button"
+              accessibilityState={{ selected: j === r }}
+              onPress={() => {
+                Haptics.selectionAsync();
+                setR(j);
+              }}
+              style={fs.seg}
+            >
+              <Text style={[fs.segText, j === r && fs.segTextOn]}>{x.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {H > 0 && (
+          <FSnap
+            h={H}
+            stops={[132, Math.round(H * 0.42), H - 8]}
+            stop={stop}
+            onStop={setStop}
+            label="길 안내 시트"
+            head={
+              <View>
+                <View style={fs.headRow}>
+                  <RollingCounter value={route.total} suffix="분" style={fs.total} />
+                  <Text style={fs.next}>
+                    {first.line} {Math.floor(left / 60)}분 {left % 60}초 뒤 도착
+                  </Text>
+                </View>
+                <View style={fs.bar}>
+                  {route.legs.map((l, j) => (
+                    <View key={\`\${r}-\${j}\`} style={[fs.barPart, { flexGrow: l.min, backgroundColor: F_LEG_COLOR[l.mode] }]}>
+                      {l.min >= 5 && <Text style={fs.barText}>{l.min}분</Text>}
+                    </View>
+                  ))}
+                </View>
+              </View>
+            }
+          >
+            {route.legs.map((l, j) => (
+              <View key={\`\${r}-\${j}\`} style={fs.leg}>
+                <View style={fs.legSide}>
+                  <View style={[fs.legDot, { backgroundColor: F_LEG_COLOR[l.mode] }]} />
+                  {j < route.legs.length - 1 && <View style={[fs.legLine, { backgroundColor: F_LEG_COLOR[l.mode] }]} />}
+                </View>
+                <View style={fs.legBody}>
+                  <Text style={fs.legName}>
+                    {l.mode} {l.line ?? ""}
+                  </Text>
+                  <Text style={fs.muted}>{l.min}분</Text>
+                </View>
+              </View>
+            ))}
+          </FSnap>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#EEF1EC", flex: 1 },
+  flex: { flex: 1 },
+${MAPSTYLE}${SNAPSTYLE}
+  from: { backgroundColor: "#3B5BDB", borderColor: "#fff", borderRadius: 8, borderWidth: 3, height: 16, width: 16 },
+  segBox: { backgroundColor: "#fff", borderRadius: 14, elevation: 3, flexDirection: "row", left: 12, padding: 4, position: "absolute", right: 12, shadowOpacity: 0.12, shadowRadius: 12, top: 8 },
+  segOn: { backgroundColor: "#3B5BDB", borderRadius: 10, bottom: 4, left: 4, position: "absolute", top: 4 },
+  seg: { alignItems: "center", flex: 1, height: 40, justifyContent: "center" },
+  segText: { color: "rgba(0,0,0,0.5)", fontSize: 14, fontWeight: "700" },
+  segTextOn: { color: "#fff" },
+  headRow: { alignItems: "flex-end", flexDirection: "row", justifyContent: "space-between" },
+  total: { color: "#191F28", fontSize: 26, fontWeight: "800" },
+  next: { color: "#E03131", fontSize: 13, fontWeight: "600" },
+  bar: { borderRadius: 99, flexDirection: "row", gap: 2, height: 24, marginTop: 8, overflow: "hidden" },
+  barPart: { alignItems: "center", justifyContent: "center" },
+  barText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  leg: { flexDirection: "row", gap: 12 },
+  legSide: { alignItems: "center" },
+  legDot: { borderRadius: 6, height: 12, marginTop: 4, width: 12 },
+  legLine: { flex: 1, width: 2 },
+  legBody: { paddingBottom: 16 },
+  legName: { color: "#191F28", fontSize: 15, fontWeight: "700" },
+  muted: { color: "rgba(0,0,0,0.5)", fontSize: 13 },
+});
+`,
+  );
+
+/* ───────────── 산길: 높이 그래프를 훑으면 지도 위 표시가 길을 따라 움직인다 ───────────── */
+
+const trail = () =>
+  frame(
+    ["slide-to-act"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), MAPRN()],
+    `${VIEW}${MAP}${PIN}${LINE}${BTN}
+const F_TRAIL: [number, number][] = [
+  [220, 700], [260, 620], [330, 590], [380, 520], [360, 450], [420, 390], [500, 360], [540, 290], [620, 260], [660, 200], [720, 170],
+];
+const F_ELEV = [120, 160, 190, 260, 300, 340, 330, 410, 470, 520, 548];
+const fAlong = (t: number): [number, number] => {
+  const f = t * (F_TRAIL.length - 1);
+  const i = Math.min(F_TRAIL.length - 2, Math.floor(f));
+  const k = f - i;
+  return [F_TRAIL[i][0] + (F_TRAIL[i + 1][0] - F_TRAIL[i][0]) * k, F_TRAIL[i][1] + (F_TRAIL[i + 1][1] - F_TRAIL[i][1]) * k];
+};
+const fElevAt = (t: number) => {
+  const f = t * (F_ELEV.length - 1);
+  const i = Math.min(F_ELEV.length - 2, Math.floor(f));
+  return Math.round(F_ELEV[i] + (F_ELEV[i + 1] - F_ELEV[i]) * (f - i));
+};
+
+/** 등고선 숲 */
+function FHills({ z }: { z: number }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: "#E3EED8" }]}>
+      {[
+        [0.84, "#D2E5C3"],
+        [0.52, "#BFD9AE"],
+        [0.24, "#A9C99A"],
+      ].map(([r, c]) => (
+        <View key={c as string} style={{ position: "absolute", left: (675 - 900 * (r as number)) * z, top: (180 - 900 * (r as number)) * z, width: 1800 * (r as number) * z, height: 1800 * (r as number) * z, borderRadius: 9999, backgroundColor: c as string }} />
+      ))}
+      {F_TRAIL.slice(1).map((p, k) => (
+        <FLine key={\`w\${k}\`} a={F_TRAIL[k]} b={p} z={z} color="#fff" width={12} />
+      ))}
+      {F_TRAIL.slice(1).map((p, k) => (
+        <FLine key={\`g\${k}\`} a={F_TRAIL[k]} b={p} z={z} color="#2B8A3E" width={6} />
+      ))}
+    </View>
+  );
+}
+
+/** 분야 화면 — 첫 탭. 높이 그래프를 훑으면 지도 위 표시가 길을 따라 움직인다 */
+function Frame({ topInset }: { topInset: number }) {
+  const view = fUseView(0.7, 2.2);
+${BOXED("470", "440", "(H - 250) / 2 + 10")}  const [me, setMe] = useState(0.18);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const [rec, setRec] = useState(false);
+  const [sec, setSec] = useState(0);
+  const [cw, setCw] = useState(0);
+  const last = useRef<number | null>(null);
+  useEffect(() => {
+    if (!rec) return;
+    const id = setInterval(() => {
+      setSec((s) => s + 1);
+      setMe((m) => Math.min(1, m + 0.01));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [rec]);
+  const t = scrub ?? me;
+  const [px, py] = fAlong(t);
+  const CH = 84;
+  const onChart = (x: number) => {
+    if (!cw) return;
+    const v = Math.min(1, Math.max(0, x / cw));
+    if (last.current === null || Math.round(v * 10) !== Math.round(last.current * 10)) Haptics.selectionAsync();
+    last.current = v;
+    setScrub(v);
+  };
+  const end = () => {
+    last.current = null;
+    setScrub(null);
+  };
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <View style={fs.flex} onLayout={onLayout}>
+        <FMap
+          view={view}
+          art={(z) => <FHills z={z} />}
+          marks={[
+            { key: "top", x: 720, y: 170, node: <FPin on icon="⛰️" text="정상 548m" /> },
+            { key: "me", x: px, y: py, center: true, node: <View style={[fs.me, scrub !== null && fs.meScrub]} /> },
+          ]}
+        />
+        <View style={fs.panel}>
+          <View style={fs.row}>
+            <Text style={fs.title}>{scrub !== null ? "이 지점은" : rec ? \`기록 중 \${Math.floor(sec / 60)}:\${String(sec % 60).padStart(2, "0")}\` : "숲길 정상 코스"}</Text>
+            <Text style={fs.muted}>
+              {(t * 6.2).toFixed(1)}km · 높이 {fElevAt(t)}m
+            </Text>
+          </View>
+          <View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="높이 그래프, 훑으면 지도에 위치가 보여요"
+            accessibilityValue={{ text: \`\${fElevAt(t)}m\` }}
+            onLayout={(e) => setCw(e.nativeEvent.layout.width)}
+            onStartShouldSetResponder={() => true}
+            onResponderGrant={(e) => onChart(e.nativeEvent.locationX)}
+            onResponderMove={(e) => onChart(e.nativeEvent.locationX)}
+            onResponderRelease={end}
+            onResponderTerminate={end}
+            style={fs.chart}
+          >
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              {F_ELEV.map((e, j) => {
+                const w = cw / F_ELEV.length;
+                const h = ((e - 100) / 480) * CH;
+                return <View key={j} style={{ position: "absolute", left: j * w, bottom: 0, width: w - 2, height: h, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: "rgba(43,138,62,0.25)" }} />;
+              })}
+              <View style={[fs.cursor, { left: t * cw, backgroundColor: scrub === null ? "#1C7ED6" : "#F08C00" }]} />
+            </View>
+          </View>
+          <View style={fs.act}>
+            {rec ? (
+              <FBtn
+                label="기록 멈추기"
+                bg="#F2F4F6"
+                ink="#191F28"
+                height={56}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  setRec(false);
+                }}
+              />
+            ) : (
+              <SlideToAct label="밀어서 기록 시작" doneLabel="출발!" spring={SPRING} onComplete={() => setRec(true)} />
+            )}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#E3EED8", flex: 1 },
+  flex: { flex: 1 },
+${MAPSTYLE}
+  me: { backgroundColor: "#1C7ED6", borderColor: "#fff", borderRadius: 10, borderWidth: 3, elevation: 4, height: 20, shadowOpacity: 0.25, shadowRadius: 8, width: 20 },
+  meScrub: { backgroundColor: "#F08C00" },
+  panel: { backgroundColor: "#fff", borderTopLeftRadius: 22, borderTopRightRadius: 22, bottom: 0, elevation: 12, height: 250, left: 0, padding: 16, position: "absolute", right: 0, shadowOpacity: 0.12, shadowRadius: 24 },
+  row: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between" },
+  title: { color: "#191F28", fontSize: 15, fontWeight: "700" },
+  muted: { color: "rgba(0,0,0,0.55)", fontSize: 13 },
+  chart: { height: 84, marginTop: 8 },
+  cursor: { bottom: 0, position: "absolute", top: 0, width: 2 },
+  act: { marginTop: 16 },
+});
+`,
+  );
+
+/* ───────────── 음악: 재생 막대를 끌어 올리면 그대로 커져 전체 재생 화면 ───────────── */
+
+const music = () =>
+  frame(
+    ["double-tap-like", "reorder-list"],
+    [react("useEffect", "useRef", "useState", "type ReactNode"), rn("Animated", "PanResponder", "Pressable", "ScrollView", "StyleSheet", "Text", "View", "type StyleProp", "type ViewStyle")],
+    `${GRAD}
+type FTrack = { title: string; artist: string; c: [string, string]; seconds: number };
+const F_TRACKS: FTrack[] = [
+  { title: "새벽 산책", artist: "잔잔한 밴드", c: ["#E0565B", "#5B1A3A"], seconds: 214 },
+  { title: "비 오는 창가", artist: "오후의 피아노", c: ["#3B82C4", "#16324F"], seconds: 187 },
+  { title: "여름 끝자락", artist: "바다 소년단", c: ["#E8A33D", "#7A3B12"], seconds: 201 },
+  { title: "퇴근길", artist: "도시 산책자", c: ["#3FA37A", "#123B2C"], seconds: 176 },
+  { title: "밤의 정원", artist: "달빛 오케스트라", c: ["#8B5CF6", "#2A1458"], seconds: 233 },
+];
+const F_SHELVES = ["출근길에 듣는 노래", "비 오는 날", "집중할 때", "새로 나온 앨범"];
+const F_MINI = 60;
+const fClock = (s: number) => \`\${Math.floor(s / 60)}:\${String(s % 60).padStart(2, "0")}\`;
+
+/** 분야 화면 — 첫 탭. 재생 막대를 끌어 올리면 그대로 커져 전체 재생 화면 */
+function Frame({ topInset }: { topInset: number }) {
+  const [queue, setQueue] = useState(F_TRACKS);
+  const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [sec, setSec] = useState(0);
+  const [liked, setLiked] = useState<string[]>([]);
+  const [H, setH] = useState(0);
+  const [open, setOpen] = useState(false);
+  const y = useRef(new Animated.Value(10000)).current; // 막대 위쪽 자리: 0 = 전체, rest = 막대
+  const rest = Math.max(0, H - 8 - F_MINI);
+  const live = useRef({ rest, open, y0: 0 });
+  live.current.rest = rest;
+  live.current.open = open;
+  const cur = queue[at];
+  useEffect(() => {
+    if (H) y.setValue(live.current.open ? 0 : rest);
+    // 높이를 처음 알았을 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [H]);
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => setSec((s) => (s + 1) % cur.seconds), 1000);
+    return () => clearInterval(id);
+  }, [playing, cur.seconds]);
+  const snap = (toOpen: boolean, v = 0) => {
+    if (toOpen !== live.current.open) Haptics.selectionAsync();
+    setOpen(toOpen);
+    Animated.spring(y, { toValue: toOpen ? 0 : live.current.rest, velocity: v, useNativeDriver: false, ...SPRING }).start();
+  };
+  const live2 = useRef({ snap });
+  live2.current.snap = snap;
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderGrant: () => {
+        y.stopAnimation((v) => (live.current.y0 = v));
+      },
+      onPanResponderMove: (_, g) => y.setValue(Math.min(live.current.rest, Math.max(0, live.current.y0 + g.dy))),
+      onPanResponderRelease: (_, g) => {
+        const now = Math.min(live.current.rest, Math.max(0, live.current.y0 + g.dy));
+        live2.current.snap(Math.abs(g.vy) > 0.5 ? g.vy < 0 : now < live.current.rest / 2, g.vy);
+      },
+    }),
+  ).current;
+  const play = (t: FTrack) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setAt(Math.max(0, queue.findIndex((x) => x.title === t.title)));
+    setSec(0);
+    setPlaying(true);
+  };
+  const toggle = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPlaying((p) => !p);
+  };
+  const step = (d: number) => {
+    Haptics.selectionAsync();
+    setAt((i) => (i + d + queue.length) % queue.length);
+    setSec(0);
+  };
+  const like = (v: boolean) => setLiked((l) => (v ? [...l.filter((x) => x !== cur.title), cur.title] : l.filter((x) => x !== cur.title)));
+  const isLiked = liked.includes(cur.title);
+  const r = rest || 1;
+  const shrink = y.interpolate({ inputRange: [0, r], outputRange: [0, 1], extrapolate: "clamp" });
+  return (
+    <View style={[fs.page, { paddingTop: topInset }]}>
+      <View style={fs.flex} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+        <ScrollView contentContainerStyle={fs.home}>
+          <Text style={fs.hello}>좋은 아침이에요</Text>
+          <View style={fs.tiles}>
+            {F_TRACKS.slice(0, 4).map((x, j) => (
+              <Pressable key={x.title} accessibilityRole="button" accessibilityLabel={F_SHELVES[j]} onPress={() => play(x)} style={({ pressed }) => [fs.tile, pressed && fs.pressed]}>
+                <FGrad a={x.c[0]} b={x.c[1]} style={fs.tileArt} />
+                <Text numberOfLines={2} style={fs.tileText}>
+                  {F_SHELVES[j]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={fs.h2}>오늘의 추천</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={fs.recs}>
+            {F_TRACKS.map((x) => (
+              <Pressable key={x.title} accessibilityRole="button" accessibilityLabel={\`\${x.title}, \${x.artist}\`} onPress={() => play(x)} style={({ pressed }) => [fs.rec, pressed && fs.pressed]}>
+                <FGrad a={x.c[0]} b={x.c[1]} style={fs.recArt} />
+                <Text numberOfLines={1} style={fs.recTitle}>
+                  {x.title}
+                </Text>
+                <Text numberOfLines={1} style={fs.sub}>
+                  {x.artist}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </ScrollView>
+        {H > 0 && (
+          <Animated.View
+            style={[
+              fs.player,
+              {
+                top: y,
+                bottom: shrink.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
+                left: shrink.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
+                right: shrink.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
+                borderRadius: shrink.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }),
+                backgroundColor: cur.c[0],
+              },
+            ]}
+          >
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, fs.shade, { opacity: shrink.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }) }]} />
+            {/* 접힌 막대 */}
+            <Animated.View {...pan.panHandlers} pointerEvents={open ? "none" : "auto"} style={[fs.mini, { opacity: shrink.interpolate({ inputRange: [0.75, 1], outputRange: [0, 1], extrapolate: "clamp" }) }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={\`\${cur.title}, \${playing ? "재생 중" : "멈춤"}\`} accessibilityHint="누르면 크게" onPress={() => snap(true)} style={fs.miniMain}>
+                <FGrad a={cur.c[0]} b={cur.c[1]} style={fs.miniArt} />
+                <View style={fs.flex}>
+                  <Text numberOfLines={1} style={fs.miniTitle}>
+                    {cur.title}
+                  </Text>
+                  <Text numberOfLines={1} style={fs.sub}>
+                    {cur.artist}
+                  </Text>
+                </View>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={playing ? "멈춤" : "재생"} onPress={toggle} style={fs.miniPlay}>
+                <Text style={fs.white}>{playing ? "❚❚" : "▶"}</Text>
+              </Pressable>
+              <View style={fs.miniBar}>
+                <View style={[fs.miniFill, { width: \`\${(sec / cur.seconds) * 100}%\` }]} />
+              </View>
+            </Animated.View>
+            {/* 전체 재생 화면 */}
+            <Animated.View pointerEvents={open ? "auto" : "none"} style={[fs.full, { height: H, opacity: shrink.interpolate({ inputRange: [0, 0.45], outputRange: [1, 0], extrapolate: "clamp" }) }]}>
+              <View {...pan.panHandlers} style={fs.fullHead}>
+                <Pressable accessibilityRole="button" accessibilityLabel="접기" onPress={() => snap(false)} hitSlop={10}>
+                  <Text style={fs.down}>⌄</Text>
+                </Pressable>
+                <Text style={fs.nowText}>지금 재생 중</Text>
+                <View style={fs.gap36} />
+              </View>
+              <ScrollView contentContainerStyle={fs.fullBody}>
+                <View style={fs.art}>
+                  <DoubleTapLike liked={isLiked} onChange={like} accessibilityLabel={\`\${cur.title} 좋아요\`}>
+                    <FGrad a={cur.c[0]} b={cur.c[1]} style={fs.flex} />
+                  </DoubleTapLike>
+                </View>
+                <View style={fs.titleRow}>
+                  <View style={fs.flex}>
+                    <Text numberOfLines={1} style={fs.bigTitle}>
+                      {cur.title}
+                    </Text>
+                    <Text numberOfLines={1} style={fs.artist}>
+                      {cur.artist}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="좋아요"
+                    accessibilityState={{ selected: isLiked }}
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      like(!isLiked);
+                    }}
+                    style={({ pressed }) => pressed && fs.pressedSmall}
+                  >
+                    <Text style={[fs.likeIcon, isLiked && fs.likeOn]}>{isLiked ? "♥" : "♡"}</Text>
+                  </Pressable>
+                </View>
+                <View style={fs.track}>
+                  <View style={[fs.trackFill, { width: \`\${(sec / cur.seconds) * 100}%\` }]} />
+                </View>
+                <View style={fs.times}>
+                  <Text style={fs.time}>{fClock(sec)}</Text>
+                  <Text style={fs.time}>{fClock(cur.seconds)}</Text>
+                </View>
+                <View style={fs.controls}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="이전 곡" onPress={() => step(-1)} style={({ pressed }) => pressed && fs.pressedSmall}>
+                    <Text style={fs.ctl}>⏮</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={playing ? "멈춤" : "재생"} onPress={toggle} style={({ pressed }) => [fs.bigPlay, pressed && fs.pressed]}>
+                    <Text style={fs.bigPlayText}>{playing ? "❚❚" : "▶"}</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="다음 곡" onPress={() => step(1)} style={({ pressed }) => pressed && fs.pressedSmall}>
+                    <Text style={fs.ctl}>⏭</Text>
+                  </Pressable>
+                </View>
+                <Text style={fs.nextTitle}>다음 곡</Text>
+                <ReorderList
+                  data={queue}
+                  keyOf={(x) => x.title}
+                  labelOf={(x) => x.title}
+                  spacing={4}
+                  borderRadius={8}
+                  handleColor="rgba(255,255,255,0.6)"
+                  spring={SPRING}
+                  onReorder={(from, to) => {
+                    const title = cur.title;
+                    const next = moveItem(queue, from, to);
+                    setQueue(next);
+                    setAt(next.findIndex((x) => x.title === title));
+                  }}
+                  renderItem={(x, _i, handle) => (
+                    <View style={[fs.q, x.title === cur.title && fs.qNow]}>
+                      <FGrad a={x.c[0]} b={x.c[1]} style={fs.qArt} />
+                      <View style={fs.flex}>
+                        <Text numberOfLines={1} style={[fs.qTitle, x.title === cur.title && fs.qTitleNow]}>
+                          {x.title}
+                        </Text>
+                        <Text numberOfLines={1} style={fs.sub}>
+                          {x.artist}
+                        </Text>
+                      </View>
+                      {handle}
+                    </View>
+                  )}
+                />
+              </ScrollView>
+            </Animated.View>
+          </Animated.View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const fs = StyleSheet.create({
+  page: { backgroundColor: "#121212", flex: 1 },
+  flex: { flex: 1 },
+  home: { paddingBottom: 120, paddingHorizontal: 16, paddingTop: 12 },
+  hello: { color: "#fff", fontSize: 24, fontWeight: "800", marginBottom: 16 },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tile: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 6, flexDirection: "row", gap: 10, height: 56, overflow: "hidden", paddingRight: 8, width: "48.5%" },
+  tileArt: { height: 56, width: 56 },
+  tileText: { color: "#fff", flex: 1, fontSize: 13, fontWeight: "700" },
+  pressed: { transform: [{ scale: 0.96 }] },
+  pressedSmall: { transform: [{ scale: 0.85 }] },
+  h2: { color: "#fff", fontSize: 20, fontWeight: "800", marginBottom: 12, marginTop: 28 },
+  recs: { gap: 12 },
+  rec: { width: 140 },
+  recArt: { borderRadius: 6, height: 140, width: 140 },
+  recTitle: { color: "#fff", fontSize: 14, fontWeight: "700", marginTop: 8 },
+  sub: { color: "rgba(255,255,255,0.6)", fontSize: 12 },
+  white: { color: "#fff", fontSize: 18 },
+  player: { elevation: 12, overflow: "hidden", position: "absolute", shadowOpacity: 0.35, shadowRadius: 24 },
+  shade: { backgroundColor: "rgba(18,18,18,0.75)" },
+  mini: { alignItems: "center", flexDirection: "row", height: F_MINI, left: 0, paddingHorizontal: 10, position: "absolute", right: 0, top: 0 },
+  miniMain: { alignItems: "center", flex: 1, flexDirection: "row", gap: 12 },
+  miniArt: { borderRadius: 4, height: 40, width: 40 },
+  miniTitle: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  miniPlay: { alignItems: "center", height: 40, justifyContent: "center", width: 40 },
+  miniBar: { backgroundColor: "rgba(255,255,255,0.2)", bottom: 0, height: 2, left: 8, position: "absolute", right: 8 },
+  miniFill: { backgroundColor: "#fff", height: 2 },
+  full: { left: 0, position: "absolute", right: 0, top: 0 },
+  fullHead: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", paddingBottom: 8, paddingHorizontal: 20, paddingTop: 16 },
+  down: { color: "#fff", fontSize: 22 },
+  nowText: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600" },
+  gap36: { width: 36 },
+  fullBody: { paddingBottom: 32, paddingHorizontal: 24 },
+  art: { aspectRatio: 1, borderRadius: 8, marginTop: 8, overflow: "hidden" },
+  titleRow: { alignItems: "center", flexDirection: "row", gap: 12, marginTop: 24 },
+  bigTitle: { color: "#fff", fontSize: 22, fontWeight: "800" },
+  artist: { color: "rgba(255,255,255,0.7)", fontSize: 15 },
+  likeIcon: { color: "rgba(255,255,255,0.7)", fontSize: 24 },
+  likeOn: { color: "#1ED760" },
+  track: { backgroundColor: "rgba(255,255,255,0.25)", borderRadius: 2, height: 4, marginTop: 16, overflow: "hidden" },
+  trackFill: { backgroundColor: "#fff", height: 4 },
+  times: { flexDirection: "row", justifyContent: "space-between", marginTop: 6 },
+  time: { color: "rgba(255,255,255,0.6)", fontSize: 12, fontVariant: ["tabular-nums"] },
+  controls: { alignItems: "center", flexDirection: "row", gap: 40, justifyContent: "center", marginTop: 12 },
+  ctl: { color: "#fff", fontSize: 26 },
+  bigPlay: { alignItems: "center", backgroundColor: "#fff", borderRadius: 32, height: 64, justifyContent: "center", width: 64 },
+  bigPlayText: { color: "#000", fontSize: 22 },
+  nextTitle: { color: "#fff", fontSize: 16, fontWeight: "700", marginBottom: 8, marginTop: 32 },
+  q: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.05)", borderRadius: 8, flexDirection: "row", gap: 12, padding: 8 },
+  qNow: { backgroundColor: "rgba(255,255,255,0.15)" },
+  qArt: { borderRadius: 4, height: 40, width: 40 },
+  qTitle: { color: "#fff", fontSize: 14, fontWeight: "600" },
+  qTitleNow: { color: "#1ED760" },
+});
+`,
+  );
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -6308,6 +7919,13 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   photo,
   fandom,
   seats,
+  places,
+  homes,
+  trip,
+  ride,
+  transit,
+  trail,
+  music,
 };
 
 export const RN_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];

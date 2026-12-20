@@ -5964,7 +5964,7 @@ const hotspot = () =>
                       ),
                     ),
                   ),
-),
+                  ),
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
                     child: Text('+ 를 누르면 물건 정보 · 꾹 누르면 꾸미기 전', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black38)),
@@ -9138,7 +9138,7 @@ const seats = () =>
                         ),
                       ),
                     ),
-),
+                    ),
                     const SizedBox(height: 8),
                     const Text('두 번 누르면 확대 · 최대 2자리', style: TextStyle(color: Colors.white38, fontSize: 12)),
                   ],
@@ -9212,6 +9212,2408 @@ const seats = () =>
 ${WON}${BOUNCY}`),
   );
 
+/* ───────────── 지도 분야 공통 ───────────── */
+
+/** 지도 보기: 옮김·확대를 스프링으로. 지도 좌표 900×900 */
+const VIEW = `
+class _FView extends ChangeNotifier {
+  _FView(TickerProvider vsync, this.min, this.max) : _c = AnimationController.unbounded(vsync: vsync) {
+    _c.addListener(() {
+      final t = _c.value;
+      m = Offset.lerp(_from, _to, t)!;
+      zoom = _zf + (_zt - _zf) * t;
+      notifyListeners();
+    });
+  }
+
+  final double min;
+  final double max;
+  final AnimationController _c;
+  Offset m = Offset.zero;
+  double zoom = 1;
+  Offset _from = Offset.zero;
+  Offset _to = Offset.zero;
+  double _zf = 1;
+  double _zt = 1;
+
+  void _go(Offset to, double z) {
+    _c.stop();
+    _from = m;
+    _to = to;
+    _zf = zoom;
+    _zt = z;
+    _c.value = 0;
+    _c.animateWith(SpringSimulation(kSpring, 0, 1, 0));
+  }
+
+  /// 지도의 (x, y) 를 화면의 (sx, sy) 로 옮긴다
+  void moveTo(double x, double y, double sx, double sy, [double? z]) {
+    final k = z ?? _zt;
+    _go(Offset(sx - x * k, sy - y * k), k);
+  }
+
+  void jumpTo(double x, double y, double sx, double sy) {
+    _c.stop();
+    m = _to = Offset(sx - x * zoom, sy - y * zoom);
+    notifyListeners();
+  }
+
+  void zoomBy(double f, double sx, double sy) {
+    final next = ((_zt * f * 10).round() / 10).clamp(min, max);
+    if (next == _zt) {
+      HapticFeedback.lightImpact();
+      return;
+    }
+    HapticFeedback.selectionClick();
+    final cx = (sx - m.dx) / zoom;
+    final cy = (sy - m.dy) / zoom;
+    _go(Offset(sx - cx * next, sy - cy * next), next);
+  }
+
+  void drag(Offset d) {
+    _c.stop();
+    m += d;
+    _to = m;
+    _zt = zoom;
+    notifyListeners();
+  }
+
+  Offset world(Offset local) => (local - m) / zoom;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+}
+`;
+
+/** 지도 판: 끌어서 옮기고, 누른 자리를 지도 좌표로 알려 준다. 표시는 (x, y, 가운데?, 위젯) */
+const MAP = `
+class _FMap extends StatelessWidget {
+  const _FMap({required this.view, required this.onTap, required this.onPan, required this.onPanEnd, required this.art, required this.under, required this.marks});
+  final _FView view;
+  final ValueChanged<Offset>? onTap;
+  final VoidCallback? onPan;
+  final VoidCallback? onPanEnd;
+  final Widget art;
+  final CustomPainter? under;
+  final List<(double, double, bool, Widget)> marks;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '지도',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: onTap == null ? null : (d) => onTap!(view.world(d.localPosition)),
+        onPanStart: (_) => onPan?.call(),
+        onPanUpdate: (d) => view.drag(d.delta),
+        onPanEnd: (_) => onPanEnd?.call(),
+        child: ClipRect(
+          child: ColoredBox(
+            color: const Color(0xFFEEF1EC),
+            child: AnimatedBuilder(
+              animation: view,
+              builder: (context, _) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: view.m.dx,
+                    top: view.m.dy,
+                    child: Transform.scale(
+                      scale: view.zoom,
+                      alignment: Alignment.topLeft,
+                      child: SizedBox(
+                        width: 900,
+                        height: 900,
+                        child: Stack(children: [Positioned.fill(child: art), if (under != null) Positioned.fill(child: CustomPaint(painter: under))]),
+                      ),
+                    ),
+                  ),
+                  for (final k in marks)
+                    Positioned(
+                      left: view.m.dx + k.$1 * view.zoom,
+                      top: view.m.dy + k.$2 * view.zoom,
+                      child: IgnorePointer(child: FractionalTranslation(translation: k.$3 ? const Offset(-0.5, -0.5) : const Offset(-0.5, -1), child: k.$4)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+`;
+
+/** 동네 지도 그림: 공원 · 강 · 길 · 건물 */
+const MAPART = `
+class _FMapArt extends StatelessWidget {
+  const _FMapArt();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget box(double l, double t, double w, double h, Color c, [double r = 0]) => Positioned(
+          left: l,
+          top: t,
+          width: w,
+          height: h,
+          child: DecoratedBox(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(r))),
+        );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        box(560, 180, 220, 170, const Color(0xFFCFE6C9), 40),
+        box(140, 560, 160, 140, const Color(0xFFCFE6C9), 30),
+        Positioned(left: -40, top: 700, width: 1000, height: 70, child: Transform.rotate(angle: -0.1, child: const ColoredBox(color: Color(0xFFBFDDF2)))),
+        for (final y in const [140.0, 300.0, 430.0, 600.0]) box(0, y, 900, y == 430 ? 20 : 12, Colors.white),
+        for (final x in const [180.0, 340.0, 500.0, 660.0, 800.0]) box(x, 0, x == 500 ? 20 : 12, 900, Colors.white),
+        Positioned(
+          left: 100,
+          top: 100,
+          width: 900,
+          height: 14,
+          child: Transform.rotate(angle: 0.49, alignment: Alignment.topLeft, child: const ColoredBox(color: Colors.white)),
+        ),
+        for (final b in const [(200.0, 160.0, 120.0, 120.0), (360.0, 160.0, 120.0, 120.0), (200.0, 320.0, 120.0, 90.0), (360.0, 460.0, 120.0, 120.0), (520.0, 460.0, 120.0, 120.0), (680.0, 320.0, 100.0, 90.0)])
+          box(b.$1, b.$2, b.$3, b.$4, const Color(0xFFE2E5DE), 6),
+      ],
+    );
+  }
+}
+`;
+
+/** 지도 핀: 고르면 커지고 검게 */
+const PIN = `
+class _FPin extends StatelessWidget {
+  const _FPin({required this.on, required this.icon, required this.text});
+  final bool on;
+  final String? icon;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = [if (icon != null) icon!, if (text != null) text!].join(' ');
+    return AnimatedScale(
+      scale: on ? 1.2 : 1,
+      alignment: Alignment.bottomCenter,
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.elasticOut,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: on ? const Color(0xFF191F28) : Colors.white,
+              borderRadius: BorderRadius.circular(99),
+              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
+            ),
+            child: Text(words, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? Colors.white : const Color(0xFF191F28))),
+          ),
+          Container(width: 2, height: 8, color: on ? const Color(0xFF191F28) : Colors.white),
+        ],
+      ),
+    );
+  }
+}
+`;
+
+/** 검색 칸 + 확대 버튼 + 분류 알약 */
+const MAPUI = `
+class _FSearch extends StatelessWidget {
+  const _FSearch(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 2))]),
+      child: Row(
+        children: [
+          const Icon(Icons.search, size: 18, color: Colors.black38),
+          const SizedBox(width: 8),
+          Text(text, style: const TextStyle(fontSize: 15, color: Colors.black38)),
+        ],
+      ),
+    );
+  }
+}
+
+class _FZoom extends StatelessWidget {
+  const _FZoom({required this.onIn, required this.onOut});
+  final VoidCallback onIn;
+  final VoidCallback onOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x26000000), blurRadius: 10, offset: Offset(0, 2))]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(tooltip: '확대', onPressed: onIn, icon: const Icon(Icons.add)),
+          const SizedBox(width: 40, height: 1, child: ColoredBox(color: Colors.black12)),
+          IconButton(tooltip: '축소', onPressed: onOut, icon: const Icon(Icons.remove)),
+        ],
+      ),
+    );
+  }
+}
+
+class _FPill extends StatelessWidget {
+  const _FPill({required this.label, required this.on, required this.onTap});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: on,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 36,
+          margin: const EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? const Color(0xFF191F28) : Colors.white,
+            borderRadius: BorderRadius.circular(99),
+            boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 8, offset: Offset(0, 2))],
+          ),
+          child: Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? Colors.white : const Color(0xFF191F28))),
+        ),
+      ),
+    );
+  }
+}
+`;
+
+/** 몇 단계 높이에 착 붙는 시트. stops 는 아래부터 잰 높이. Stack 바로 아래에 둔다 */
+const SNAP = `
+class _FSnap extends StatefulWidget {
+  const _FSnap({required this.h, required this.stops, required this.stop, required this.onStop, required this.label, required this.head, required this.child});
+  final double h;
+  final List<double> stops;
+  final int stop;
+  final ValueChanged<int> onStop;
+  final String label;
+  final Widget head;
+  final Widget child;
+
+  @override
+  State<_FSnap> createState() => _FSnapState();
+}
+
+class _FSnapState extends State<_FSnap> with SingleTickerProviderStateMixin {
+  late final AnimationController _y = AnimationController.unbounded(vsync: this, value: widget.h - widget.stops[widget.stop]);
+
+  @override
+  void didUpdateWidget(_FSnap old) {
+    super.didUpdateWidget(old);
+    if (old.stop != widget.stop || old.h != widget.h) _to(widget.stop);
+  }
+
+  @override
+  void dispose() {
+    _y.dispose();
+    super.dispose();
+  }
+
+  void _to(int k, [double v = 0]) {
+    final t = widget.h - widget.stops[k];
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _y.value = t;
+    } else {
+      _y.animateWith(SpringSimulation(kSpring, _y.value, t, v));
+    }
+  }
+
+  void _end(double vel) {
+    final s = widget.stops;
+    final h = widget.h - _y.value;
+    var k = 0;
+    for (var j = 1; j < s.length; j++) {
+      if ((s[j] - h).abs() < (s[k] - h).abs()) k = j;
+    }
+    if (vel < -600) k = math.min(s.length - 1, s.where((x) => x <= h + 1).length);
+    if (vel > 600) k = math.max(0, s.where((x) => x < h - 1).length - 1);
+    if (k != widget.stop) HapticFeedback.selectionClick();
+    widget.onStop(k);
+    if (k == widget.stop) _to(k, vel);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.stops;
+    final lo = widget.h - s.last;
+    final hi = widget.h - s.first;
+    return AnimatedBuilder(
+      animation: _y,
+      builder: (context, child) => Positioned(left: 0, right: 0, top: _y.value, height: widget.h, child: child!),
+      child: Semantics(
+        container: true,
+        label: '\${widget.label}, \${widget.stop + 1}/\${s.length}단계',
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 24, offset: Offset(0, -6))],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.onStop(widget.stop == 0 ? 1 : widget.stop),
+                onVerticalDragStart: (_) => _y.stop(),
+                onVerticalDragUpdate: (d) {
+                  var v = _y.value + d.delta.dy;
+                  if (v < lo) v = _y.value + d.delta.dy * 0.3;
+                  if (v > hi) v = _y.value + d.delta.dy * 0.3;
+                  _y.value = v;
+                },
+                onVerticalDragEnd: (d) => _end(d.velocity.pixelsPerSecond.dy),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(child: Container(width: 40, height: 6, decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(3)))),
+                      const SizedBox(height: 12),
+                      widget.head,
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: widget.stop == s.length - 1 ? null : const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: widget.child,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+`;
+
+
+/** 지도 화면의 첫 자리 맞추기 (크기를 처음 알았을 때 한 번) */
+const PLACE = (x: string, y: string, sy: string) => `  bool _placed = false;
+
+  void _place(double w, double h) {
+    if (_placed) return;
+    _placed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _view.jumpTo(${x}, ${y}, w / 2, ${sy}));
+  }
+`;
+
+/* ───────────── 장소 찾기: 세 단계 시트 + 분류 버튼 ───────────── */
+
+const places = () =>
+  frame(
+    [],
+    [MATH, PHYSICS],
+    stateful(
+      `  static const _icon = {'음식점': '🍜', '카페': '☕', '약국': '💊', '주유소': '⛽'};
+  static const _places = [
+    ('골목 국숫집', '음식점', 380.0, 330.0, '120m', 4.6, '21:00까지'),
+    ('모퉁이 빵집', '카페', 520.0, 400.0, '240m', 4.8, '20:00까지'),
+    ('온누리 약국', '약국', 300.0, 470.0, '310m', 4.4, '22:00까지'),
+    ('숲속 카페', '카페', 610.0, 260.0, '450m', 4.7, '23:00까지'),
+    ('한그릇 식당', '음식점', 470.0, 560.0, '520m', 4.5, '15:00 브레이크'),
+    ('큰길 주유소', '주유소', 700.0, 520.0, '780m', 4.2, '24시간'),
+    ('새봄 약국', '약국', 230.0, 250.0, '860m', 4.3, '19:00까지'),
+  ];
+  late final _view = _FView(this, 0.7, 2.2);
+  final Set<String> _kinds = {};
+  int? _sel;
+  int _stop = 0;
+${PLACE("450", "420", "h / 2 - 30")}
+  @override
+  void dispose() {
+    _view.dispose();
+    super.dispose();
+  }
+
+  List<int> get _shown => [for (var j = 0; j < _places.length; j++) if (_kinds.isEmpty || _kinds.contains(_places[j].$2)) j];
+
+  void _pick(int j, double w, double h, List<double> stops) {
+    HapticFeedback.lightImpact();
+    final k = _stop == 2 ? 1 : math.max(_stop, 1);
+    setState(() {
+      _sel = j;
+      _stop = k;
+    });
+    _view.moveTo(_places[j].$3, _places[j].$4, w / 2, (h - stops[k]) / 2 + 40);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          final h = box.maxHeight;
+          _place(w, h);
+          final stops = [112.0, (h * 0.48).roundToDouble(), h - 8];
+          final shown = _shown;
+          final s = _sel == null ? null : _places[_sel!];
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: _FMap(
+                  view: _view,
+                  art: const _FMapArt(),
+                  under: null,
+                  onPan: null,
+                  onPanEnd: null,
+                  onTap: (p) {
+                    int? best;
+                    var d = double.infinity;
+                    for (final j in shown) {
+                      final e = (Offset(_places[j].$3, _places[j].$4) - p).distance;
+                      if (e < d) {
+                        d = e;
+                        best = j;
+                      }
+                    }
+                    if (best != null && d < 40 / _view.zoom) {
+                      _pick(best, w, h, stops);
+                    } else if (_stop > 0) {
+                      setState(() => _stop = 0);
+                    }
+                  },
+                  marks: [
+                    for (final j in shown)
+                      (
+                        _places[j].$3,
+                        _places[j].$4,
+                        false,
+                        _FPin(on: _sel == j, icon: _icon[_places[j].$2], text: _sel == j || _view.zoom >= 1.2 ? _places[j].$1 : null),
+                      ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 8,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _FSearch('장소, 주소 검색'),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 44,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        children: [
+                          for (final k in _icon.keys)
+                            _FPill(
+                              label: '\${_icon[k]} $k',
+                              on: _kinds.contains(k),
+                              onTap: () => setState(() {
+                                if (!_kinds.remove(k)) _kinds.add(k);
+                                if (_sel != null && _kinds.isNotEmpty && !_kinds.contains(_places[_sel!].$2)) _sel = null;
+                              }),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(right: 12, top: 118, child: _FZoom(onIn: () => _view.zoomBy(1.25, w / 2, h / 2), onOut: () => _view.zoomBy(0.8, w / 2, h / 2))),
+              _FSnap(
+                h: h,
+                stops: stops,
+                stop: _stop,
+                onStop: (k) => setState(() => _stop = k),
+                label: '장소 시트',
+                head: s == null
+                    ? Text('내 주변 \${shown.length}곳', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(s.$1, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                              const SizedBox(width: 8),
+                              Text(s.$2, style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                            ],
+                          ),
+                          Text('★ \${s.$6} · \${s.$5} · \${s.$7}', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                        ],
+                      ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (s != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Row(
+                          children: [
+                            for (final (j, b) in const ['출발', '도착', '저장'].indexed)
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(left: j == 0 ? 0 : 8),
+                                  child: _FBouncy(
+                                    label: b,
+                                    height: 44,
+                                    color: j == 1 ? const Color(0xFF191F28) : const Color(0xFFF2F4F6),
+                                    ink: j == 1 ? Colors.white : const Color(0xFF333D4B),
+                                    shadow: j == 1 ? Colors.black : const Color(0xFFD1D6DB),
+                                    onTap: () => j == 1 ? HapticFeedback.mediumImpact() : null,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    for (final j in shown)
+                      InkWell(
+                        onTap: () => _pick(j, w, h, stops),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(color: Color(0xFFF2F4F6), shape: BoxShape.circle),
+                                child: Text(_icon[_places[j].$2]!, style: const TextStyle(fontSize: 18)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(_places[j].$1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                                    Text('\${_places[j].$2} · ★ \${_places[j].$6} · \${_places[j].$7}', style: const TextStyle(fontSize: 13, color: Colors.black45)),
+                                  ],
+                                ),
+                              ),
+                              Text(_places[j].$5, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black45)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+${VIEW}${MAP}${MAPART}${PIN}${MAPUI}${SNAP}${BOUNCY}`,
+      "TickerProviderStateMixin",
+    ),
+  );
+
+/* ───────────── 집 구하기: 동네 묶음 → 확대하면 가격 핀으로 흩어짐 ───────────── */
+
+const homes = () =>
+  frame(
+    [],
+    [MATH, PHYSICS],
+    stateful(
+      `  static const _areas = [('강변동', 330.0, 300.0), ('숲길동', 600.0, 330.0), ('역앞동', 450.0, 560.0)];
+  static const _homes = [
+    (0, 280.0, 260.0, '전세', '2억 1천', '투룸', '45㎡'),
+    (0, 360.0, 250.0, '월세', '500/45', '원룸', '23㎡'),
+    (0, 320.0, 350.0, '전세', '1억 8천', '원룸', '28㎡'),
+    (0, 390.0, 320.0, '매매', '5억 2천', '쓰리룸', '84㎡'),
+    (0, 260.0, 330.0, '월세', '1000/60', '투룸', '39㎡'),
+    (1, 560.0, 290.0, '전세', '3억', '투룸', '59㎡'),
+    (1, 640.0, 300.0, '월세', '300/55', '원룸', '26㎡'),
+    (1, 610.0, 380.0, '매매', '7억 4천', '쓰리룸', '101㎡'),
+    (1, 680.0, 360.0, '전세', '2억 5천', '투룸', '49㎡'),
+    (2, 420.0, 530.0, '월세', '500/70', '투룸', '42㎡'),
+    (2, 490.0, 590.0, '전세', '1억 5천', '원룸', '25㎡'),
+    (2, 400.0, 610.0, '월세', '200/40', '원룸', '19㎡'),
+  ];
+  static const _tint = [Color(0xFFA5B4FC), Color(0xFFFCA5A5), Color(0xFF86EFAC)];
+  late final _view = _FView(this, 0.8, 2);
+  // 흩어짐: 0 = 동네 가운데, 1 = 제자리
+  late final AnimationController _spread = AnimationController(vsync: this, duration: const Duration(milliseconds: 520));
+  final Set<String> _deals = {};
+  int? _sel;
+  int _stop = 0;
+  bool _split = false;
+${PLACE("480", "430", "h / 2 - 40")}
+  @override
+  void initState() {
+    super.initState();
+    _view.addListener(() {
+      final s = _view.zoom >= 1.4;
+      if (s == _split) return;
+      setState(() => _split = s);
+      s ? _spread.forward(from: 0) : _spread.reverse();
+    });
+  }
+
+  @override
+  void dispose() {
+    _view.dispose();
+    _spread.dispose();
+    super.dispose();
+  }
+
+  List<int> get _shown => [for (var j = 0; j < _homes.length; j++) if (_deals.isEmpty || _deals.contains(_homes[j].$4)) j];
+
+  void _tap(Offset p, double w, double h) {
+    if (!_split) {
+      var best = 0;
+      for (var j = 1; j < _areas.length; j++) {
+        if ((Offset(_areas[j].$2, _areas[j].$3) - p).distance < (Offset(_areas[best].$2, _areas[best].$3) - p).distance) best = j;
+      }
+      if ((Offset(_areas[best].$2, _areas[best].$3) - p).distance < 60) {
+        HapticFeedback.selectionClick();
+        _view.moveTo(_areas[best].$2, _areas[best].$3, w / 2, (h - 150) / 2, 1.6);
+      }
+      return;
+    }
+    int? best;
+    var d = double.infinity;
+    for (final j in _shown) {
+      final e = (Offset(_homes[j].$2, _homes[j].$3) - (p + const Offset(0, 12))).distance;
+      if (e < d) {
+        d = e;
+        best = j;
+      }
+    }
+    if (best != null && d < 34 / _view.zoom) {
+      HapticFeedback.lightImpact();
+      setState(() {
+        _sel = best;
+        _stop = 1;
+      });
+    } else {
+      setState(() => _sel = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          final h = box.maxHeight;
+          _place(w, h);
+          final shown = _shown;
+          final list = _sel == null ? shown : [_sel!, ...shown.where((j) => j != _sel && _homes[j].$1 == _homes[_sel!].$1)];
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _spread,
+                  builder: (context, _) {
+                    final t = Curves.easeOutBack.transform(_spread.value);
+                    return _FMap(
+                      view: _view,
+                      art: const _FMapArt(),
+                      under: null,
+                      onPan: null,
+                      onPanEnd: null,
+                      onTap: (p) => _tap(p, w, h),
+                      marks: [
+                        if (!_split)
+                          for (var a = 0; a < _areas.length; a++)
+                            if (shown.any((j) => _homes[j].$1 == a))
+                              (
+                                _areas[a].$2,
+                                _areas[a].$3,
+                                true,
+                                Container(
+                                  width: 68,
+                                  height: 68,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xE63B5BDB),
+                                    shape: BoxShape.circle,
+                                    boxShadow: [BoxShadow(color: const Color(0xFF3B5BDB).withValues(alpha: 0.2), spreadRadius: 6)],
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(_areas[a].$1, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)),
+                                      Text('\${shown.where((j) => _homes[j].$1 == a).length}', style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                        if (_split)
+                          for (final j in shown)
+                            (
+                              _areas[_homes[j].$1].$2 + (_homes[j].$2 - _areas[_homes[j].$1].$2) * t,
+                              _areas[_homes[j].$1].$3 + (_homes[j].$3 - _areas[_homes[j].$1].$3) * t,
+                              false,
+                              Opacity(
+                                opacity: _spread.value,
+                                child: _FPin(on: _sel == j, icon: null, text: '\${_homes[j].$4 == '매매' ? '' : '\${_homes[j].$4} '}\${_homes[j].$5}'),
+                              ),
+                            ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 8,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _FSearch('동네, 지하철역 검색'),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        for (final k in const ['전세', '월세', '매매'])
+                          _FPill(label: k, on: _deals.contains(k), onTap: () => setState(() => _deals.contains(k) ? _deals.remove(k) : _deals.add(k))),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                right: 12,
+                top: 118,
+                child: _FZoom(
+                  onIn: () => _view.zoomBy(1.4, w / 2, h / 2 - 60),
+                  onOut: () {
+                    setState(() => _sel = null);
+                    _view.zoomBy(0.65, w / 2, h / 2 - 60);
+                  },
+                ),
+              ),
+              if (!_split)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 118,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(99)),
+                        child: const Text('동네를 누르면 매물이 펼쳐져요', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                ),
+              _FSnap(
+                h: h,
+                stops: [112, (h * 0.5).roundToDouble(), h - 8],
+                stop: _stop,
+                onStop: (k) => setState(() => _stop = k),
+                label: '매물 시트',
+                head: Text(_sel == null ? '이 지도 안 매물 \${shown.length}개' : '\${_areas[_homes[_sel!].$1].$1} 매물', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                child: Column(
+                  children: [
+                    for (final j in list)
+                      Semantics(
+                        button: true,
+                        selected: _sel == j,
+                        label: '\${_homes[j].$4} \${_homes[j].$5}, \${_homes[j].$6}',
+                        excludeSemantics: true,
+                        onTap: () => setState(() => _sel = j),
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            setState(() => _sel = j);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(color: _sel == j ? const Color(0xFFEEF2FF) : const Color(0xFFF7F8FA), borderRadius: BorderRadius.circular(14)),
+                            child: Row(
+                              children: [
+                                Container(width: 72, height: 72, decoration: _fGrad(_tint[_homes[j].$1], const Color(0xFFE5E7EB), 10)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('\${_homes[j].$4} \${_homes[j].$5}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                                      Text('\${_homes[j].$6} · \${_homes[j].$7} · \${_areas[_homes[j].$1].$1}', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+${VIEW}${MAP}${MAPART}${PIN}${MAPUI}${SNAP}${GRAD}`,
+      "TickerProviderStateMixin",
+    ),
+  );
+
+/* ───────────── 여행: 분류 탭 + 사진 카드 줄, 카드와 핀이 서로 따라간다 ───────────── */
+
+const trip = () =>
+  frame(
+    [],
+    [PHYSICS],
+    stateful(
+      `  static const _trip = {
+    '숙소': [
+      ('바다 앞 작은 호텔', 330.0, 620.0, '1박 9만 원 · ★4.8', Color(0xFF60A5FA), Color(0xFF1E3A8A)),
+      ('돌담 한옥 스테이', 260.0, 360.0, '1박 14만 원 · ★4.9', Color(0xFFD6A77A), Color(0xFF6B4423)),
+      ('숲속 오두막', 640.0, 250.0, '1박 11만 원 · ★4.7', Color(0xFF4ADE80), Color(0xFF14532D)),
+      ('항구 게스트하우스', 560.0, 520.0, '1박 4만 원 · ★4.5', Color(0xFFF472B6), Color(0xFF831843)),
+    ],
+    '맛집': [
+      ('갈치 조림 골목', 410.0, 470.0, '점심 · ★4.6', Color(0xFFFB923C), Color(0xFF7C2D12)),
+      ('흑돼지 거리', 520.0, 380.0, '저녁 · ★4.7', Color(0xFFF87171), Color(0xFF7F1D1D)),
+      ('해녀 국수', 300.0, 560.0, '아침 · ★4.5', Color(0xFFFDE047), Color(0xFF854D0E)),
+    ],
+    '가 볼 곳': [
+      ('해돋이 오름', 700.0, 300.0, '걸어서 40분', Color(0xFFFDBA74), Color(0xFF9A3412)),
+      ('에메랄드 해변', 380.0, 680.0, '물놀이 · 노을', Color(0xFF2DD4BF), Color(0xFF134E4A)),
+      ('동백 숲길', 220.0, 260.0, '산책 1시간', Color(0xFFF43F5E), Color(0xFF4C0519)),
+    ],
+    '카페': [
+      ('창 넓은 카페', 450.0, 600.0, '바다 보기 · ★4.8', Color(0xFFA78BFA), Color(0xFF3B0764)),
+      ('귤밭 카페', 600.0, 420.0, '귤 라테 · ★4.6', Color(0xFFFB923C), Color(0xFFC2410C)),
+    ],
+  };
+  late final _view = _FView(this, 0.7, 2.2);
+  final _pages = PageController(viewportFraction: 0.72);
+  String _kind = '숙소';
+  int _at = 0;
+  final Set<String> _saved = {};
+  Size _size = Size.zero;
+${PLACE("330", "620", "(h - 230) / 2 + 70")}
+  @override
+  void dispose() {
+    _view.dispose();
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _focus(int i) {
+    final p = _trip[_kind]![i];
+    _view.moveTo(p.$2, p.$3, _size.width / 2, (_size.height - 230) / 2 + 70);
+  }
+
+  void _go(int i) {
+    if (_pages.hasClients) _pages.animateToPage(i, duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _trip[_kind]!;
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          final h = box.maxHeight;
+          _size = box.biggest;
+          _place(w, h);
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: _FMap(
+                  view: _view,
+                  art: const _FMapArt(),
+                  under: null,
+                  onPan: null,
+                  onPanEnd: null,
+                  onTap: (p) {
+                    var best = 0;
+                    for (var j = 1; j < list.length; j++) {
+                      if ((Offset(list[j].$2, list[j].$3 - 14) - p).distance < (Offset(list[best].$2, list[best].$3 - 14) - p).distance) best = j;
+                    }
+                    if ((Offset(list[best].$2, list[best].$3 - 14) - p).distance < 40 / _view.zoom) _go(best);
+                  },
+                  marks: [for (var j = 0; j < list.length; j++) (list[j].$2, list[j].$3, false, _FPin(on: j == _at, icon: null, text: j == _at ? list[j].$1 : '\${j + 1}'))],
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  decoration: const BoxDecoration(color: Color(0xF2FFFFFF), boxShadow: [BoxShadow(color: Color(0x0F000000), blurRadius: 10, offset: Offset(0, 2))]),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('바닷가 마을 · 3박 4일', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.black54)),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          for (final k in _trip.keys)
+                            Semantics(
+                              button: true,
+                              selected: k == _kind,
+                              label: k,
+                              excludeSemantics: true,
+                              onTap: () => _tab(k),
+                              child: GestureDetector(
+                                onTap: () => _tab(k),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(right: 20),
+                                  child: Column(
+                                    children: [
+                                      Text(k, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: k == _kind ? const Color(0xFF191F28) : Colors.black38)),
+                                      const SizedBox(height: 8),
+                                      AnimatedContainer(
+                                        duration: const Duration(milliseconds: 280),
+                                        curve: Curves.easeOutBack,
+                                        height: 3,
+                                        width: k == _kind ? k.length * 16.0 : 0,
+                                        decoration: BoxDecoration(color: const Color(0xFF191F28), borderRadius: BorderRadius.circular(2)),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 12,
+                height: 200,
+                child: PageView.builder(
+                  key: ValueKey(_kind),
+                  controller: _pages,
+                  itemCount: list.length,
+                  onPageChanged: (i) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _at = i);
+                    _focus(i);
+                  },
+                  itemBuilder: (context, j) {
+                    final p = list[j];
+                    final s = _saved.contains(p.$1);
+                    return AnimatedScale(
+                      scale: j == _at ? 1 : 0.92,
+                      duration: const Duration(milliseconds: 320),
+                      curve: Curves.easeOutCubic,
+                      child: AnimatedOpacity(
+                        opacity: j == _at ? 1 : 0.75,
+                        duration: const Duration(milliseconds: 320),
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.$5, p.$6]),
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 8))],
+                          ),
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                left: 16,
+                                right: 16,
+                                bottom: 16,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(p.$1, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                                    Text(p.$4, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                                  ],
+                                ),
+                              ),
+                              Positioned(
+                                right: 12,
+                                top: 12,
+                                child: Semantics(
+                                  button: true,
+                                  selected: s,
+                                  label: '\${p.$1} 저장',
+                                  excludeSemantics: true,
+                                  onTap: () => _save(p.$1),
+                                  child: GestureDetector(
+                                    onTap: () => _save(p.$1),
+                                    child: Container(
+                                      width: 36,
+                                      height: 36,
+                                      alignment: Alignment.center,
+                                      decoration: const BoxDecoration(color: Color(0x40000000), shape: BoxShape.circle),
+                                      child: TweenAnimationBuilder<double>(
+                                        key: ValueKey(s),
+                                        tween: Tween<double>(begin: s ? 0.3 : 1, end: 1),
+                                        duration: const Duration(milliseconds: 460),
+                                        curve: Curves.elasticOut,
+                                        builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                                        child: Text(s ? '♥' : '♡', style: const TextStyle(color: Colors.white, fontSize: 18)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _tab(String k) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _kind = k;
+      _at = 0;
+    });
+    if (_pages.hasClients) _pages.jumpToPage(0);
+    _focus(0);
+  }
+
+  void _save(String name) {
+    final s = _saved.contains(name);
+    s ? HapticFeedback.selectionClick() : HapticFeedback.lightImpact();
+    setState(() => s ? _saved.remove(name) : _saved.add(name));
+  }
+}
+${VIEW}${MAP}${MAPART}${PIN}`,
+      "TickerProviderStateMixin",
+    ),
+  );
+
+/* ───────────── 탈것 부르기: 지도를 끌어 타는 곳을 정하고, 부르면 차가 다가온다 ───────────── */
+
+const ride = () =>
+  frame(
+    ["rolling-counter", "live-tracker"],
+    [ASYNC, MATH, PHYSICS],
+    stateful(
+      `  static const _spots = [
+    ('도서관 정문', 340.0, 300.0),
+    ('시장 입구', 510.0, 330.0),
+    ('공원 북문', 640.0, 300.0),
+    ('역 2번 출구', 505.0, 440.0),
+    ('학교 후문', 350.0, 450.0),
+    ('강변 산책로', 420.0, 650.0),
+    ('버스 차고지', 680.0, 600.0),
+  ];
+  static const _dest = ('회사', 760.0, 140.0);
+  static const _rides = [('일반', 3, 1.0, '🚕'), ('넓은 차', 6, 1.4, '🚐'), ('조용한 차', 8, 1.8, '🚘')];
+  static const _panel = 290.0;
+  late final _view = _FView(this, 0.8, 1.6);
+  late final AnimationController _car = AnimationController(vsync: this, duration: const Duration(seconds: 5));
+  bool _lifted = false;
+  int _spot = 3;
+  int _ride = 0;
+  String _phase = 'pick';
+  int _step = 0;
+  Timer? _t;
+  Size _size = Size.zero;
+${PLACE("505", "440", "(h - _panel) / 2 + 20")}
+  @override
+  void dispose() {
+    _t?.cancel();
+    _car.dispose();
+    _view.dispose();
+    super.dispose();
+  }
+
+  double get _pinY => (_size.height - _panel) / 2 + 20;
+
+  void _land() {
+    final p = _view.world(Offset(_size.width / 2, _pinY));
+    var n = 0;
+    for (var j = 1; j < _spots.length; j++) {
+      if ((Offset(_spots[j].$2, _spots[j].$3) - p).distance < (Offset(_spots[n].$2, _spots[n].$3) - p).distance) n = j;
+    }
+    HapticFeedback.selectionClick();
+    setState(() {
+      _lifted = false;
+      _spot = n;
+    });
+    _view.moveTo(_spots[n].$2, _spots[n].$3, _size.width / 2, _pinY);
+  }
+
+  int _fare(double m) {
+    final s = _spots[_spot];
+    final d = (Offset(_dest.$2, _dest.$3) - Offset(s.$2, s.$3)).distance;
+    return (((4800 + d * 14) * m) / 100).round() * 100;
+  }
+
+  void _call() {
+    HapticFeedback.mediumImpact();
+    setState(() => _phase = 'finding');
+    _t = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      HapticFeedback.lightImpact();
+      setState(() {
+        _phase = 'coming';
+        _step = 1;
+      });
+      _car.duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(seconds: 5);
+      _car.forward(from: 0).whenComplete(() {
+        if (!mounted || _phase != 'coming') return;
+        HapticFeedback.mediumImpact();
+        setState(() => _step = 2);
+      });
+    });
+  }
+
+  Widget _panelBody() {
+    if (_phase == 'finding') {
+      return KeyedSubtree(
+        key: const ValueKey('find'),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 1200),
+                builder: (context, v, _) => Transform.scale(
+                  scale: 1 + 0.25 * math.sin(v * math.pi),
+                  child: Container(width: 64, height: 64, decoration: BoxDecoration(color: const Color(0xFFF59F00).withValues(alpha: 1 - 0.5 * math.sin(v * math.pi)), shape: BoxShape.circle)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text('가까운 차를 찾고 있어요', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_phase == 'coming') {
+      return Column(
+        key: const ValueKey('come'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(width: 48, height: 48, alignment: Alignment.center, decoration: const BoxDecoration(color: Color(0xFFFFF4DB), shape: BoxShape.circle), child: const Text('🚕', style: TextStyle(fontSize: 24))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_step == 2 ? '차가 도착했어요' : '12가 3456 · 흰색', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    Text('\${_spots[_spot].$1}에서 기다려 주세요', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          LiveTracker(steps: const ['배차 완료', '오는 중', '도착'], current: _step, eta: _step == 2 ? null : '\${_rides[_ride].$2}분', color: const Color(0xFFF59F00), spring: kSpring),
+          const SizedBox(height: 12),
+          _FBouncy(
+            label: '취소',
+            height: 44,
+            color: const Color(0xFFF2F4F6),
+            ink: const Color(0xFF4E5968),
+            shadow: const Color(0xFFD1D6DB),
+            onTap: () {
+              _car.stop();
+              setState(() {
+                _phase = 'pick';
+                _step = 0;
+              });
+            },
+          ),
+        ],
+      );
+    }
+    return Column(
+      key: const ValueKey('pick'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var j = 0; j < _rides.length; j++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Semantics(
+              button: true,
+              selected: j == _ride,
+              label: '\${_rides[j].$1}, \${_rides[j].$2}분 뒤 도착, \${_fare(_rides[j].$3)}원',
+              excludeSemantics: true,
+              onTap: () => setState(() => _ride = j),
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _ride = j);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: j == _ride ? Colors.white : const Color(0xFFF7F8FA),
+                    border: Border.all(color: j == _ride ? const Color(0xFF191F28) : Colors.transparent, width: 2),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(_rides[j].$4, style: const TextStyle(fontSize: 24)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_rides[j].$1, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                            Text('\${_rides[j].$2}분 뒤 도착', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                          ],
+                        ),
+                      ),
+                      RollingCounter(value: _fare(_rides[j].$3), suffix: '원', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF191F28))),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 6),
+        _FBouncy(label: '\${_rides[_ride].$1} 부르기', height: 56, color: const Color(0xFFF59F00), ink: Colors.white, shadow: const Color(0xFFB87400), onTap: _call),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _spots[_spot];
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          final h = box.maxHeight;
+          _size = box.biggest;
+          _place(w, h);
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _car,
+                  builder: (context, _) {
+                    final t = Curves.easeInOut.transform(_car.value);
+                    return _FMap(
+                      view: _view,
+                      art: const _FMapArt(),
+                      under: null,
+                      onTap: null,
+                      onPan: () => _phase == 'pick' ? setState(() => _lifted = true) : null,
+                      onPanEnd: () => _phase == 'pick' ? _land() : null,
+                      marks: [
+                        (_dest.$2, _dest.$3, false, _FPin(on: true, icon: '🏁', text: _dest.$1)),
+                        if (_phase == 'coming') (s.$2 - 200 + 182 * t, s.$3 - 170 + 162 * t, true, Transform.scale(scale: _view.zoom, child: const Text('🚕', style: TextStyle(fontSize: 26)))),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              // 가운데 고정 핀: 지도를 끄는 동안 들렸다가 놓으면 내려앉는다
+              if (_phase == 'pick')
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: _pinY - 60,
+                  child: IgnorePointer(
+                    child: Column(
+                      children: [
+                        AnimatedSlide(
+                          offset: Offset(0, _lifted ? -0.3 : 0),
+                          duration: const Duration(milliseconds: 380),
+                          curve: Curves.elasticOut,
+                          child: Column(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(color: const Color(0xFF191F28), borderRadius: BorderRadius.circular(99), boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 10)]),
+                                child: Text(_lifted ? '여기서 탈게요' : s.$1, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                              ),
+                              Container(width: 3, height: 20, color: const Color(0xFF191F28)),
+                            ],
+                          ),
+                        ),
+                        AnimatedScale(
+                          scale: _lifted ? 0.5 : 1,
+                          duration: const Duration(milliseconds: 260),
+                          child: Container(width: 12, height: 6, decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(3))),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 2))]),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFFF59F00), shape: BoxShape.circle)),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(s.$1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+                          if (_phase == 'pick') const Text('지도를 끌어 옮기기', style: TextStyle(fontSize: 12, color: Colors.black38)),
+                        ],
+                      ),
+                      Padding(padding: const EdgeInsets.only(left: 3), child: Container(width: 2, height: 12, color: Colors.black12)),
+                      Row(
+                        children: [
+                          Container(width: 8, height: 8, decoration: BoxDecoration(color: const Color(0xFF191F28), borderRadius: BorderRadius.circular(2))),
+                          const SizedBox(width: 8),
+                          Text(_dest.$1, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: _panel,
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                    boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 24, offset: Offset(0, -6))],
+                  ),
+                  child: AnimatedSwitcher(duration: const Duration(milliseconds: 240), child: _panelBody()),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+${VIEW}${MAP}${MAPART}${PIN}${BOUNCY}`,
+      "TickerProviderStateMixin",
+    ),
+  );
+
+/* ───────────── 대중교통: 길 고르기 + 길 선이 차례로 그려짐 + 남은 시간 ───────────── */
+
+/** 길 선: 구간마다 차례로 그려진다 (t: 0 → 구간 수) */
+const LEGS = `
+class _FLegs extends CustomPainter {
+  const _FLegs(this.legs, this.t);
+  final List<(String, String?, int, List<Offset>)> legs;
+  final double t;
+
+  static const color = {'걷기': Color(0xFFADB5BD), '버스': Color(0xFF3B5BDB), '지하철': Color(0xFF2F9E44)};
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var j = 0; j < legs.length; j++) {
+      final k = (t - j).clamp(0.0, 1.0);
+      if (k <= 0) continue;
+      final l = legs[j];
+      final path = Path()..moveTo(l.$4.first.dx, l.$4.first.dy);
+      for (final p in l.$4.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      final walk = l.$1 == '걷기';
+      final paint = Paint()
+        ..color = color[l.$1]!
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = walk ? 6 : 10
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      for (final m in path.computeMetrics()) {
+        final part = m.extractPath(0, m.length * k);
+        if (!walk) {
+          canvas.drawPath(part, paint);
+          continue;
+        }
+        // 걷는 길은 점선
+        for (var d = 0.0; d < m.length * k; d += 14) {
+          canvas.drawPath(m.extractPath(d, math.min(d + 2, m.length * k)), paint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_FLegs old) => old.t != t || old.legs != legs;
+}
+`;
+
+const transit = () =>
+  frame(
+    ["rolling-counter"],
+    [ASYNC, MATH, PHYSICS],
+    stateful(
+      `  static const _routes = [
+    ('최단 시간', 28, [
+      ('걷기', null, 4, [Offset(300, 640), Offset(340, 600)]),
+      ('지하철', '2호선', 17, [Offset(340, 600), Offset(340, 430), Offset(500, 430), Offset(660, 300)]),
+      ('걷기', null, 7, [Offset(660, 300), Offset(720, 200)]),
+    ]),
+    ('최소 환승', 34, [
+      ('걷기', null, 2, [Offset(300, 640), Offset(300, 600)]),
+      ('버스', '간선 101', 30, [Offset(300, 600), Offset(500, 600), Offset(500, 300), Offset(720, 300)]),
+      ('걷기', null, 2, [Offset(720, 300), Offset(720, 200)]),
+    ]),
+    ('덜 걷기', 36, [
+      ('버스', '마을 7', 9, [Offset(300, 640), Offset(180, 600), Offset(180, 430)]),
+      ('지하철', '5호선', 25, [Offset(180, 430), Offset(500, 430), Offset(500, 200), Offset(720, 200)]),
+      ('걷기', null, 2, [Offset(720, 200), Offset(720, 190)]),
+    ]),
+  ];
+  late final _view = _FView(this, 0.7, 2.2);
+  late final AnimationController _draw = AnimationController(vsync: this, upperBound: 3, duration: const Duration(milliseconds: 1500))..forward();
+  int _r = 0;
+  int _stop = 1;
+  int _left = 192;
+  Timer? _t;
+${PLACE("460", "420", "(h - (h * 0.42).roundToDouble()) / 2 + 60")}
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _left = _left <= 0 ? 420 : _left - 1);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _draw.dispose();
+    _view.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final route = _routes[_r];
+    final legs = route.$3;
+    final first = legs.firstWhere((l) => l.$1 != '걷기');
+    final end = legs.last.$4.last;
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final h = box.maxHeight;
+          _place(box.maxWidth, h);
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _draw,
+                  builder: (context, _) => _FMap(
+                    view: _view,
+                    art: const _FMapArt(),
+                    under: _FLegs(legs, _draw.value),
+                    onTap: null,
+                    onPan: null,
+                    onPanEnd: null,
+                    marks: [
+                      (300.0, 640.0, true, Container(width: 16, height: 16, decoration: BoxDecoration(color: const Color(0xFF3B5BDB), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3)))),
+                      (end.dx, end.dy, false, const _FPin(on: true, icon: '🏁', text: '회사')),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 2))]),
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final seg = c.maxWidth / _routes.length;
+                      return Stack(
+                        children: [
+                          AnimatedPositioned(
+                            duration: const Duration(milliseconds: 380),
+                            curve: Curves.easeOutBack,
+                            left: seg * _r,
+                            top: 0,
+                            width: seg,
+                            height: 40,
+                            child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xFF3B5BDB), borderRadius: BorderRadius.circular(10))),
+                          ),
+                          Row(
+                            children: [
+                              for (var j = 0; j < _routes.length; j++)
+                                Expanded(
+                                  child: Semantics(
+                                    button: true,
+                                    selected: j == _r,
+                                    label: _routes[j].$1,
+                                    excludeSemantics: true,
+                                    onTap: () => _pick(j),
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => _pick(j),
+                                      child: SizedBox(
+                                        height: 40,
+                                        child: Center(
+                                          child: AnimatedDefaultTextStyle(
+                                            duration: const Duration(milliseconds: 200),
+                                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: j == _r ? Colors.white : Colors.black45),
+                                            child: Text(_routes[j].$1),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              _FSnap(
+                h: h,
+                stops: [132, (h * 0.42).roundToDouble(), h - 8],
+                stop: _stop,
+                onStop: (k) => setState(() => _stop = k),
+                label: '길 안내 시트',
+                head: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        RollingCounter(value: route.$2, suffix: '분', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF191F28))),
+                        const Spacer(),
+                        Text('\${first.$2} \${_left ~/ 60}분 \${_left % 60}초 뒤 도착', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFE03131))),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: SizedBox(
+                        height: 24,
+                        child: Row(
+                          children: [
+                            for (final (j, l) in legs.indexed)
+                              Expanded(
+                                flex: l.$3,
+                                child: Container(
+                                  margin: EdgeInsets.only(left: j == 0 ? 0 : 2),
+                                  alignment: Alignment.center,
+                                  color: _FLegs.color[l.$1],
+                                  child: l.$3 >= 5 ? Text('\${l.$3}분', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)) : null,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    for (final (j, l) in legs.indexed)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Column(
+                              children: [
+                                Container(margin: const EdgeInsets.only(top: 4), width: 12, height: 12, decoration: BoxDecoration(color: _FLegs.color[l.$1], shape: BoxShape.circle)),
+                                if (j < legs.length - 1) Expanded(child: Container(width: 2, color: _FLegs.color[l.$1])),
+                              ],
+                            ),
+                            const SizedBox(width: 12),
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('\${l.$1} \${l.$2 ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                                  Text('\${l.$3}분', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _pick(int j) {
+    HapticFeedback.selectionClick();
+    setState(() => _r = j);
+    _draw.duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 1500);
+    _draw.forward(from: 0);
+  }
+}
+${VIEW}${MAP}${MAPART}${PIN}${SNAP}${LEGS}`,
+      "TickerProviderStateMixin",
+    ),
+  );
+
+/* ───────────── 산길: 높이 그래프를 훑으면 지도 위 표시가 길을 따라 움직인다 ───────────── */
+
+const TRAILART = `
+const _fTrail = [Offset(220, 700), Offset(260, 620), Offset(330, 590), Offset(380, 520), Offset(360, 450), Offset(420, 390), Offset(500, 360), Offset(540, 290), Offset(620, 260), Offset(660, 200), Offset(720, 170)];
+const _fElev = [120, 160, 190, 260, 300, 340, 330, 410, 470, 520, 548];
+
+Offset _fAlong(double t) {
+  final f = t * (_fTrail.length - 1);
+  final i = math.min(_fTrail.length - 2, f.floor());
+  return Offset.lerp(_fTrail[i], _fTrail[i + 1], f - i)!;
+}
+
+int _fElevAt(double t) {
+  final f = t * (_fElev.length - 1);
+  final i = math.min(_fElev.length - 2, f.floor());
+  return (_fElev[i] + (_fElev[i + 1] - _fElev[i]) * (f - i)).round();
+}
+
+/// 등고선 숲 + 산길
+class _FHillArt extends StatelessWidget {
+  const _FHillArt();
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0.5, -0.6),
+          radius: 0.9,
+          colors: [Color(0xFFA9C99A), Color(0xFFA9C99A), Color(0xFFBFD9AE), Color(0xFFBFD9AE), Color(0xFFD2E5C3), Color(0xFFD2E5C3), Color(0xFFE3EED8)],
+          stops: [0, 0.13, 0.13, 0.29, 0.29, 0.47, 0.47],
+        ),
+      ),
+    );
+  }
+}
+
+class _FTrailLine extends CustomPainter {
+  const _FTrailLine();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()..addPolygon(_fTrail, false);
+    Paint line(Color c, double w) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas
+      ..drawPath(path, line(Colors.white, 12))
+      ..drawPath(path, line(const Color(0xFF2B8A3E), 6));
+  }
+
+  @override
+  bool shouldRepaint(_FTrailLine old) => false;
+}
+
+/// 높이 그래프와 지금 자리 선
+class _FElevChart extends CustomPainter {
+  const _FElevChart(this.t, this.scrub);
+  final double t;
+  final bool scrub;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pts = [for (var j = 0; j < _fElev.length; j++) Offset(j / (_fElev.length - 1) * size.width, size.height - (_fElev[j] - 100) / 480 * size.height)];
+    final area = Path()
+      ..moveTo(0, size.height)
+      ..addPolygon(pts, false)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas
+      ..drawPath(area, Paint()..color = const Color(0x222B8A3E))
+      ..drawPath(
+        Path()..addPolygon(pts, false),
+        Paint()
+          ..color = const Color(0xFF2B8A3E)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      )
+      ..drawLine(Offset(t * size.width, 0), Offset(t * size.width, size.height), Paint()
+        ..color = scrub ? const Color(0xFFF08C00) : const Color(0xFF1C7ED6)
+        ..strokeWidth = 2);
+  }
+
+  @override
+  bool shouldRepaint(_FElevChart old) => old.t != t || old.scrub != scrub;
+}
+`;
+
+const trail = () =>
+  frame(
+    ["slide-to-act"],
+    [ASYNC, MATH, PHYSICS],
+    stateful(
+      `  static const _panel = 250.0;
+  late final _view = _FView(this, 0.7, 2.2);
+  double _me = 0.18;
+  double? _scrub;
+  bool _rec = false;
+  int _sec = 0;
+  Timer? _t;
+${PLACE("470", "440", "(h - _panel) / 2 + 10")}
+  @override
+  void dispose() {
+    _t?.cancel();
+    _view.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    setState(() => _rec = true);
+    _t?.cancel();
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        _sec++;
+        _me = math.min(1, _me + 0.01);
+      });
+    });
+  }
+
+  void _onChart(double x, double w) {
+    final v = (x / w).clamp(0.0, 1.0);
+    if (_scrub == null || (v * 10).round() != (_scrub! * 10).round()) HapticFeedback.selectionClick();
+    setState(() => _scrub = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = _scrub ?? _me;
+    final at = _fAlong(t);
+    return SafeArea(
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          _place(box.maxWidth, box.maxHeight);
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: _FMap(
+                  view: _view,
+                  art: const _FHillArt(),
+                  under: const _FTrailLine(),
+                  onTap: null,
+                  onPan: null,
+                  onPanEnd: null,
+                  marks: [
+                    (720.0, 170.0, false, const _FPin(on: true, icon: '⛰️', text: '정상 548m')),
+                    (
+                      at.dx,
+                      at.dy,
+                      true,
+                      Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: _scrub == null ? const Color(0xFF1C7ED6) : const Color(0xFFF08C00),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                          boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8)],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: _panel,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                    boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 24, offset: Offset(0, -6))],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              _scrub != null ? '이 지점은' : (_rec ? '기록 중 \${_sec ~/ 60}:\${(_sec % 60).toString().padLeft(2, '0')}' : '숲길 정상 코스'),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          Text('\${(t * 6.2).toStringAsFixed(1)}km · 높이 \${_fElevAt(t)}m', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      LayoutBuilder(
+                        builder: (context, c) => Semantics(
+                          slider: true,
+                          label: '높이 그래프, 훑으면 지도에 위치가 보여요',
+                          value: '\${_fElevAt(t)}m',
+                          child: GestureDetector(
+                            onHorizontalDragStart: (d) => _onChart(d.localPosition.dx, c.maxWidth),
+                            onHorizontalDragUpdate: (d) => _onChart(d.localPosition.dx, c.maxWidth),
+                            onHorizontalDragEnd: (_) => setState(() => _scrub = null),
+                            onTapDown: (d) => _onChart(d.localPosition.dx, c.maxWidth),
+                            onTapUp: (_) => setState(() => _scrub = null),
+                            child: CustomPaint(size: Size(c.maxWidth, 84), painter: _FElevChart(t, _scrub != null)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _rec
+                          ? _FBouncy(
+                              label: '기록 멈추기',
+                              height: 56,
+                              color: const Color(0xFFF2F4F6),
+                              ink: const Color(0xFF191F28),
+                              shadow: const Color(0xFFD1D6DB),
+                              onTap: () {
+                                HapticFeedback.mediumImpact();
+                                _t?.cancel();
+                                setState(() => _rec = false);
+                              },
+                            )
+                          : SlideToAct(label: '밀어서 기록 시작', completedLabel: '출발!', spring: kSpring, onCompleted: _start),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+${VIEW}${MAP}${PIN}${TRAILART}${BOUNCY}`,
+      "TickerProviderStateMixin",
+    ),
+  );
+
+/* ───────────── 음악: 재생 막대를 끌어 올리면 그대로 커져 전체 재생 화면 ───────────── */
+
+const music = () =>
+  frame(
+    ["double-tap-like", "reorder-list"],
+    [ASYNC, MATH, PHYSICS],
+    stateful(
+      `  static const _shelves = ['출근길에 듣는 노래', '비 오는 날', '집중할 때', '새로 나온 앨범'];
+  final List<(String, String, Color, Color, int)> _queue = [
+    ('새벽 산책', '잔잔한 밴드', const Color(0xFFE0565B), const Color(0xFF5B1A3A), 214),
+    ('비 오는 창가', '오후의 피아노', const Color(0xFF3B82C4), const Color(0xFF16324F), 187),
+    ('여름 끝자락', '바다 소년단', const Color(0xFFE8A33D), const Color(0xFF7A3B12), 201),
+    ('퇴근길', '도시 산책자', const Color(0xFF3FA37A), const Color(0xFF123B2C), 176),
+    ('밤의 정원', '달빛 오케스트라', const Color(0xFF8B5CF6), const Color(0xFF2A1458), 233),
+  ];
+  // 막대 위쪽 자리: 0 = 전체 화면, _rest = 접힌 막대
+  late final AnimationController _y = AnimationController.unbounded(vsync: this, value: 100000)..addListener(() => setState(() {}));
+  double _rest = 0;
+  bool _open = false;
+  int _at = 0;
+  bool _playing = false;
+  int _sec = 0;
+  final Set<String> _liked = {};
+  Timer? _t;
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    _y.dispose();
+    super.dispose();
+  }
+
+  (String, String, Color, Color, int) get _cur => _queue[_at];
+
+  void _tick() {
+    _t?.cancel();
+    if (!_playing) return;
+    _t = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _sec = (_sec + 1) % _cur.$5);
+    });
+  }
+
+  void _play(String title) {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _at = _queue.indexWhere((x) => x.$1 == title);
+      _sec = 0;
+      _playing = true;
+    });
+    _tick();
+  }
+
+  void _toggle() {
+    HapticFeedback.lightImpact();
+    setState(() => _playing = !_playing);
+    _tick();
+  }
+
+  void _step(int d) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _at = (_at + d + _queue.length) % _queue.length;
+      _sec = 0;
+    });
+  }
+
+  void _snap(bool open, [double v = 0]) {
+    if (open != _open) HapticFeedback.selectionClick();
+    _open = open;
+    final to = open ? 0.0 : _rest;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _y.value = to;
+    } else {
+      _y.animateWith(SpringSimulation(kSpring, _y.value, to, v));
+    }
+  }
+
+  void _like(bool v) => setState(() => v ? _liked.add(_cur.$1) : _liked.remove(_cur.$1));
+
+  static String _clock(int s) => '\${s ~/ 60}:\${(s % 60).toString().padLeft(2, '0')}';
+
+  Widget _home() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+      children: [
+        const Text('좋은 아침이에요', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 16),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 8,
+          crossAxisSpacing: 8,
+          childAspectRatio: 2.9,
+          children: [
+            for (var j = 0; j < 4; j++)
+              Semantics(
+                button: true,
+                label: _shelves[j],
+                excludeSemantics: true,
+                onTap: () => _play(_queue[j].$1),
+                child: GestureDetector(
+                  onTap: () => _play(_queue[j].$1),
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(6)),
+                    child: Row(
+                      children: [
+                        AspectRatio(aspectRatio: 1, child: DecoratedBox(decoration: _fGrad(_queue[j].$3, _queue[j].$4, 0))),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(_shelves[j], maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700, height: 1.2))),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        const Text('오늘의 추천', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 190,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final x in _queue)
+                Semantics(
+                  button: true,
+                  label: '\${x.$1}, \${x.$2}',
+                  excludeSemantics: true,
+                  onTap: () => _play(x.$1),
+                  child: GestureDetector(
+                    onTap: () => _play(x.$1),
+                    child: Container(
+                      width: 140,
+                      margin: const EdgeInsets.only(right: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 140,
+                            height: 140,
+                            decoration: _fGrad(x.$3, x.$4, 6).copyWith(boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24, offset: Offset(0, 8))]),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(x.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+                          Text(x.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _round(String label, String icon, VoidCallback onTap, {required bool big}) => Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            width: big ? 64 : 48,
+            height: big ? 64 : 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: big ? Colors.white : Colors.transparent, shape: BoxShape.circle),
+            child: Text(icon, style: TextStyle(fontSize: big ? 22 : 26, color: big ? Colors.black : Colors.white)),
+          ),
+        ),
+      );
+
+  Widget _full(double fullOpacity) {
+    final c = _cur;
+    final liked = _liked.contains(c.$1);
+    return IgnorePointer(
+      ignoring: !_open,
+      child: Opacity(
+        opacity: fullOpacity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragStart: (_) => _y.stop(),
+              onVerticalDragUpdate: (d) => _y.value = (_y.value + d.delta.dy).clamp(0.0, _rest),
+              onVerticalDragEnd: (d) => _snapEnd(d.velocity.pixelsPerSecond.dy),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                child: Row(
+                  children: [
+                    IconButton(tooltip: '접기', onPressed: () => _snap(false), icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white)),
+                    const Expanded(child: Text('지금 재생 중', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600))),
+                    const SizedBox(width: 48),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                children: [
+                  AspectRatio(
+                    aspectRatio: 1,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: DoubleTapLike(
+                        liked: liked,
+                        semanticLabel: '\${c.$1} 좋아요',
+                        onChanged: _like,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 600),
+                          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [c.$3, c.$4])),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                            Text(c.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                          ],
+                        ),
+                      ),
+                      Semantics(
+                        button: true,
+                        selected: liked,
+                        label: '좋아요',
+                        excludeSemantics: true,
+                        onTap: () => _like(!liked),
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            _like(!liked);
+                          },
+                          child: TweenAnimationBuilder<double>(
+                            key: ValueKey(liked),
+                            tween: Tween<double>(begin: liked ? 0.5 : 1, end: 1),
+                            duration: const Duration(milliseconds: 460),
+                            curve: Curves.elasticOut,
+                            builder: (context, v, child) => Transform.scale(scale: v, child: child),
+                            child: Text(liked ? '♥' : '♡', style: TextStyle(fontSize: 24, color: liked ? const Color(0xFF1ED760) : Colors.white70)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(value: _sec / c.$5, minHeight: 4, color: Colors.white, backgroundColor: Colors.white24),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(_clock(_sec), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                      Text(_clock(c.$5), style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _round('이전 곡', '⏮', () => _step(-1), big: false),
+                      const SizedBox(width: 32),
+                      _round(_playing ? '멈춤' : '재생', _playing ? '❚❚' : '▶', _toggle, big: true),
+                      const SizedBox(width: 32),
+                      _round('다음 곡', '⏭', () => _step(1), big: false),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  const Text('다음 곡', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  ReorderList(
+                    itemCount: _queue.length,
+                    itemKey: (i) => _queue[i].$1,
+                    itemLabel: (i) => _queue[i].$1,
+                    spacing: 4,
+                    borderRadius: 8,
+                    handleColor: Colors.white60,
+                    spring: kSpring,
+                    onReorder: (from, to) => setState(() {
+                      final playing = c.$1;
+                      _queue.insert(to, _queue.removeAt(from));
+                      _at = _queue.indexWhere((x) => x.$1 == playing);
+                    }),
+                    itemBuilder: (context, i, handle) {
+                      final x = _queue[i];
+                      final now = x.$1 == c.$1;
+                      return Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: now ? Colors.white24 : Colors.white10, borderRadius: BorderRadius.circular(8)),
+                        child: Row(
+                          children: [
+                            Container(width: 40, height: 40, decoration: _fGrad(x.$3, x.$4, 4)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(x.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: now ? const Color(0xFF1ED760) : Colors.white)),
+                                  Text(x.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                            handle,
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _snapEnd(double v) => _snap(v.abs() > 500 ? v < 0 : _y.value < _rest / 2, v);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _cur;
+    return ColoredBox(
+      color: const Color(0xFF121212),
+      child: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final h = box.maxHeight;
+            final rest = math.max(0.0, h - 8 - 60);
+            _rest = rest;
+            final y = _y.value.clamp(0.0, rest);
+            final shrink = rest == 0 ? 1.0 : y / rest; // 1 = 막대, 0 = 전체
+            final side = shrink * 8;
+            final miniOpacity = ((shrink - 0.75) / 0.25).clamp(0.0, 1.0);
+            final fullOpacity = (1 - shrink / 0.45).clamp(0.0, 1.0);
+            return Stack(
+              children: [
+                Positioned.fill(child: _home()),
+                Positioned(
+                  left: side,
+                  right: side,
+                  top: y,
+                  height: h - y - shrink * 8,
+                  child: Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(shrink * 10), boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 24, offset: Offset(0, -4))]),
+                    child: Stack(
+                      children: [
+                        // 앨범 그림 색을 따라 바뀌는 배경
+                        Positioned.fill(child: AnimatedContainer(duration: const Duration(milliseconds: 600), color: c.$3)),
+                        Positioned.fill(
+                          child: Opacity(
+                            opacity: 0.55 + 0.45 * (1 - shrink),
+                            child: const DecoratedBox(
+                              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x26121212), Color(0xFF121212)], stops: [0, 0.72])),
+                            ),
+                          ),
+                        ),
+                        // 접힌 막대: 누르거나 위로 끌면 커진다
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          height: 60,
+                          child: IgnorePointer(
+                            ignoring: _open,
+                            child: Opacity(
+                              opacity: miniOpacity,
+                              child: Semantics(
+                                label: '\${c.$1}, \${_playing ? '재생 중' : '멈춤'}',
+                                hint: '누르면 크게',
+                                onTap: () => _snap(true),
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => _snap(true),
+                                  onVerticalDragStart: (_) => _y.stop(),
+                                  onVerticalDragUpdate: (d) => _y.value = (_y.value + d.delta.dy).clamp(0.0, _rest),
+                                  onVerticalDragEnd: (d) => _snapEnd(d.velocity.pixelsPerSecond.dy),
+                                  child: Stack(
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                                        child: Row(
+                                          children: [
+                                            Container(width: 40, height: 40, decoration: _fGrad(c.$3, c.$4, 4)),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+                                                  Text(c.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                                ],
+                                              ),
+                                            ),
+                                            IconButton(
+                                              tooltip: _playing ? '멈춤' : '재생',
+                                              onPressed: _toggle,
+                                              icon: Icon(_playing ? Icons.pause : Icons.play_arrow, color: Colors.white),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: 8,
+                                        right: 8,
+                                        bottom: 0,
+                                        height: 2,
+                                        child: ColoredBox(
+                                          color: Colors.white24,
+                                          child: FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: _sec / c.$5, child: const ColoredBox(color: Colors.white)),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: ClipRect(
+                            child: OverflowBox(alignment: Alignment.topCenter, minHeight: h, maxHeight: h, child: _full(fullOpacity)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+${GRAD}`,
+      "SingleTickerProviderStateMixin",
+    ),
+  );
+
 const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   game,
   clock,
@@ -9260,6 +11662,13 @@ const FRAMES: Partial<Record<FrameKind, (name: string) => FrameCode>> = {
   photo,
   fandom,
   seats,
+  places,
+  homes,
+  trip,
+  ride,
+  transit,
+  trail,
+  music,
 };
 
 export const DART_FRAME_KINDS = Object.keys(FRAMES) as FrameKind[];
