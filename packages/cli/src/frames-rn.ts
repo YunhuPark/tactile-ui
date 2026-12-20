@@ -549,6 +549,8 @@ const F_CARDS = [
   { id: "2", name: "달", mark: "☾", text: "마음이 조금 흔들릴 수 있어요. 큰 결정은 내일로 미루고 푹 쉬어요." },
   { id: "3", name: "바퀴", mark: "✺", text: "흐름이 바뀌는 때예요. 새로운 제안이 오면 가볍게 들어 보세요." },
   { id: "4", name: "연인", mark: "♥", text: "가까운 사람과 마음이 통하는 날이에요. 고맙다는 말을 먼저 건네 보세요." },
+  { id: "5", name: "탑", mark: "▲", text: "익숙한 방식을 바꿔 볼 때예요. 작은 변화가 큰 숨통이 돼요." },
+  { id: "6", name: "세계", mark: "◎", text: "하나가 마무리되고 다음이 열려요. 스스로를 칭찬해 주세요." },
 ];
 
 function FCardBack() {
@@ -563,7 +565,7 @@ function FCardBack() {
 
 /** 분야 화면 — 첫 탭. 부채꼴에서 한 장 고르고 뒤집으면 풀이가 한 글자씩 */
 function Frame({ topInset }: { topInset: number }) {
-  const [sel, setSel] = useState(2);
+  const [sel, setSel] = useState(3);
   const [drawn, setDrawn] = useState<number | null>(null);
   const [flipped, setFlipped] = useState(false);
   const card = drawn === null ? null : F_CARDS[drawn];

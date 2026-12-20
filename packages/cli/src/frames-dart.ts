@@ -836,8 +836,10 @@ const tarot = () =>
     ('달', Icons.nightlight_round, '마음이 조금 흔들릴 수 있어요. 큰 결정은 내일로 미루고 푹 쉬어요.'),
     ('바퀴', Icons.donut_large_rounded, '흐름이 바뀌는 때예요. 새로운 제안이 오면 가볍게 들어 보세요.'),
     ('연인', Icons.favorite_rounded, '가까운 사람과 마음이 통하는 날이에요. 고맙다는 말을 먼저 건네 보세요.'),
+    ('탑', Icons.location_city_rounded, '익숙한 방식을 바꿔 볼 때예요. 작은 변화가 큰 숨통이 돼요.'),
+    ('세계', Icons.public_rounded, '하나가 마무리되고 다음이 열려요. 스스로를 칭찬해 주세요.'),
   ];
-  int _sel = 2;
+  int _sel = 3;
   int? _drawn;
   bool _flipped = false;
 
