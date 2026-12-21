@@ -86,7 +86,7 @@ export function MiniPlayer({ title, subtitle, seconds = 180, color = "#3182F6", 
       onPress={toggle}
       style={({ pressed }) => [s.play, { backgroundColor: color, borderRadius: size / 2, height: size, width: size, transform: [{ scale: pressed ? 0.9 : 1 }] }]}
     >
-      <Text style={[s.playIcon, { fontSize: size * 0.36 }]}>{playing ? "❚❚" : "▶"}</Text>
+      <Text style={[s.playIcon, { fontSize: size * 0.36 }]}>{playing ? "❚❚" : "▶︎"}</Text>
     </Pressable>
   );
 

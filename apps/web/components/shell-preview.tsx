@@ -7,6 +7,8 @@ import { haptic } from "@/lib/haptics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
 import { Deck, DepthPhoto, EditScope, ItemBody, LockScreen, MeRow, SearchBar, Story } from "@/components/shell-extras";
+import { DemoPlayer } from "@/components/demo-stage";
+import type { Demo } from "@/lib/demo";
 import { CoachMark } from "@/components/motions/coach-mark";
 import { CollapsingScreen } from "@/components/motions/collapsing-header";
 import { Confetti, type ConfettiHandle } from "@/components/motions/confetti";
@@ -690,7 +692,8 @@ function Feed({ spec, t, i, on, brand }: ScreenProps) {
   return (
     <XRay label="CollapsingSliverHeader" className="relative flex min-h-0 flex-1 flex-col">
       <CollapsingScreen title={t.title} subtitle={t.subtitle || undefined} background={BG} scrollerRef={scroller} onRefresh={on("rubber-band-refresh") ? list.refresh : undefined}>
-        <div className="px-4 pb-8">
+        {/* 깊이감 있는 카드는 화면이 움직여야 보인다. 줄이 몇 개 없어도 내려가게 자리를 남긴다 */}
+        <div className={`px-4 ${on("parallax-card") ? "pb-52" : "pb-8"}`}>
           <AboveList spec={spec} t={t} brand={brand} on={on} list={list} scroller={scroller} />
           <h2 className="mb-2 px-1 text-[17px] font-bold">{t.sectionLabel}</h2>
           <List list={list} on={on} loading={loading} brand={brand} />
@@ -892,7 +895,24 @@ function FirstRun({ spec, on, tabOf, only }: { spec: AppSpec; on: ScreenProps["o
 
 /** tab·onTab 을 주면 바깥에서 보고 있는 탭을 정한다(고른 기법이 있는 화면으로 데려갈 때). */
 /** firstRun: 처음 켤 때 화면(소개·잠금·안내) 중 보여 줄 것. 없으면 모두, null 이면 없이 */
-export function ShellPreview({ spec, tab: outer, onTab, firstRun, frame }: { spec: AppSpec; tab?: number; onTab?: (i: number) => void; firstRun?: ShellMotion | null; frame?: string | null }) {
+/** demo: 손가락이 대신 써 보일 시연 */
+export function ShellPreview({
+  spec,
+  tab: outer,
+  onTab,
+  firstRun,
+  frame,
+  demo,
+  onDemoEnd,
+}: {
+  spec: AppSpec;
+  tab?: number;
+  onTab?: (i: number) => void;
+  firstRun?: ShellMotion | null;
+  frame?: string | null;
+  demo?: Demo | null;
+  onDemoEnd?: () => void;
+}) {
   const fr = frameOf(frame);
   const Screen = fr?.screen;
   const Wrap = fr?.wrap;
@@ -986,6 +1006,7 @@ export function ShellPreview({ spec, tab: outer, onTab, firstRun, frame }: { spe
       <HomeIndicator />
       {/* 끈적한 선택 탭도 segmentRefs 로 칸마다 짚는다(생성 코드와 같음) */}
       <FirstRun spec={spec} on={on} only={firstRun} tabOf={(j) => (gooey ? segments.current[j] ?? null : nav.current?.children[j] ?? null)} />
+      <DemoPlayer demo={demo} onEnd={onDemoEnd} />
     </ScreenRoot>
   );
 }

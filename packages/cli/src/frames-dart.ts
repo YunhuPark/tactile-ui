@@ -2972,6 +2972,7 @@ const health = () =>
                       progress: _go ? r.$2 : 0,
                       size: r.$3,
                       strokeWidth: 20,
+                      child: const SizedBox.shrink(),
                       color: r.$1,
                       trackColor: r.$1.withValues(alpha: 0.2),
                       semanticLabel: '\${r.$4} \${(r.$2 * 100).round()}%',
@@ -3658,7 +3659,7 @@ const sleep = () =>
                 children: [
                   Text('잠들기 전 숨쉬기', style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 14)),
                   const SizedBox(height: 4),
-                  Text(_run ? '$_n번째 숨' : '편하게 앉아 볼까요', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                  Text(_run ? '\${_n + 1}번째 숨' : '편하게 앉아 볼까요', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 32),
                   BreathingCircle(
                     running: _run,
@@ -7501,10 +7502,11 @@ const survey = () =>
                           widthFactor: v.clamp(0.0, 1.0),
                           heightFactor: 1,
                           alignment: Alignment.centerLeft,
-                          child: ColoredBox(color: _picks.length > qi && _picks[qi] == j ? const Color(0xFF3182F6) : const Color(0xFFD1D6DB)),
+                          child: ColoredBox(color: _picks.length > qi && _picks[qi] == j ? const Color(0xFFA9CDFF) : const Color(0xFFD1D6DB)),
                         ),
                       ),
-                      Padding(
+                      Positioned.fill(
+                        child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Row(
                           children: [
@@ -7513,12 +7515,13 @@ const survey = () =>
                                 '\${_qs[qi].$2[j]}\${_picks.length > qi && _picks[qi] == j ? ' · 내 선택' : ''}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: _picks.length > qi && _picks[qi] == j ? Colors.white : const Color(0xFF191F28)),
+                                style: TextStyle(fontSize: 14, fontWeight: _picks.length > qi && _picks[qi] == j ? FontWeight.w800 : FontWeight.w600, color: const Color(0xFF191F28)),
                               ),
                             ),
                             Text('\${_qs[qi].$3[j]}%', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black54)),
                           ],
                         ),
+                      ),
                       ),
                     ],
                   ),
@@ -8097,7 +8100,7 @@ const video = () =>
                           ),
                           child: Stack(
                             children: [
-                              const Center(child: Text('▶', style: TextStyle(color: Colors.white70, fontSize: 28))),
+                              const Center(child: Icon(Icons.play_arrow_rounded, color: Colors.white70, size: 40)),
                               Positioned(
                                 left: 0,
                                 right: 0,
@@ -8642,7 +8645,7 @@ const news = () =>
               const SizedBox(height: 12),
               // 누르면 이모지가 떠오르며 사라진다
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -8657,13 +8660,17 @@ const news = () =>
                             excludeSemantics: true,
                             onTap: () => _react(j),
                             child: GestureDetector(
+                              behavior: HitTestBehavior.opaque, // 그림과 숫자 사이를 눌러도 눌린다
                               onTap: () => _react(j),
-                              child: Row(
-                                children: [
-                                  Text(_emoji[j], style: const TextStyle(fontSize: 22)),
-                                  const SizedBox(width: 6),
-                                  Text('\${_count[j]}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black54)),
-                                ],
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                                child: Row(
+                                  children: [
+                                    Text(_emoji[j], style: const TextStyle(fontSize: 22)),
+                                    const SizedBox(width: 6),
+                                    Text('\${_count[j]}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black54)),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -11403,7 +11410,7 @@ const music = () =>
     );
   }
 
-  Widget _round(String label, String icon, VoidCallback onTap, {required bool big}) => Semantics(
+  Widget _round(String label, IconData icon, VoidCallback onTap, {required bool big}) => Semantics(
         button: true,
         label: label,
         excludeSemantics: true,
@@ -11415,7 +11422,7 @@ const music = () =>
             height: big ? 64 : 48,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: big ? Colors.white : Colors.transparent, shape: BoxShape.circle),
-            child: Text(icon, style: TextStyle(fontSize: big ? 22 : 26, color: big ? Colors.black : Colors.white)),
+            child: Icon(icon, size: big ? 34 : 32, color: big ? Colors.black : Colors.white),
           ),
         ),
       );
@@ -11517,11 +11524,11 @@ const music = () =>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _round('이전 곡', '⏮', () => _step(-1), big: false),
+                      _round('이전 곡', Icons.skip_previous_rounded, () => _step(-1), big: false),
                       const SizedBox(width: 32),
-                      _round(_playing ? '멈춤' : '재생', _playing ? '❚❚' : '▶', _toggle, big: true),
+                      _round(_playing ? '멈춤' : '재생', _playing ? Icons.pause_rounded : Icons.play_arrow_rounded, _toggle, big: true),
                       const SizedBox(width: 32),
-                      _round('다음 곡', '⏭', () => _step(1), big: false),
+                      _round('다음 곡', Icons.skip_next_rounded, () => _step(1), big: false),
                     ],
                   ),
                   const SizedBox(height: 32),

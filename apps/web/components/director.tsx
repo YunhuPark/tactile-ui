@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   LOOK_IDS,
@@ -24,9 +25,12 @@ import { IMAGE_ACCEPT, SCREENSHOT_BRIEF, isImageFile, readScreenshot, type Scree
 import { PhysicsProvider, usePhysics } from "@/lib/physics";
 import { CodeView } from "@/components/code-view";
 import { ScaledPhone } from "@/components/scaled-phone";
-import { ShellPreview } from "@/components/shell-preview";
+import { FIRST_RUN, ShellPreview } from "@/components/shell-preview";
 import { TopBar } from "@/components/top-bar";
-import { DRAFT_KEY, IDEA_HANDOFF_KEY, MOTION_HANDOFF_KEY } from "@/lib/handoff";
+import { StageBar, StageCaption, useStage } from "@/components/demo-stage";
+import { feelShow, frameShow, lookShow, motionShow, type Show } from "@/lib/demos";
+import { FRAMES } from "@/lib/frames";
+import { DRAFT_KEY, clearHandoff, peekHandoff, type Handoff } from "@/lib/handoff";
 import { COPY_FAILED, copyText } from "@/lib/copy";
 import { GOALS, TRY_IT } from "@/lib/goals";
 import { PLAIN, plainName } from "@/lib/plain";
@@ -34,31 +38,32 @@ import { readTextFile, TEXT_ACCEPT } from "@/lib/director/textfile";
 
 /**
  * 다른 화면에 갔다 와도 Next 가 이 화면을 숨긴 채 살려 둔다. 그래서 다시 보일 때마다
- * 새로 들고 온 아이디어나 움직임이 있는지 확인하고, 있으면 처음부터 다시 연다.
+ * 새로 들고 온 아이디어·움직임·예시 앱이 있는지 확인하고, 있으면 처음부터 다시 연다.
  */
 export default function Director() {
-  const [visit, setVisit] = useState(0);
+  const [visit, setVisit] = useState(() => ({ n: 0, from: peekHandoff() }));
+  const shown = useRef(false);
   useLayoutEffect(() => {
-    if (sessionStorage.getItem(IDEA_HANDOFF_KEY) || sessionStorage.getItem(MOTION_HANDOFF_KEY)) queueMicrotask(() => setVisit((v) => v + 1));
+    const from = peekHandoff();
+    clearHandoff();
+    // 처음 그릴 때 이미 읽은 것이면 그대로 두고, 그 뒤에 새로 들고 온 것이면 다시 연다
+    if (from && (shown.current || JSON.stringify(from) !== JSON.stringify(visit.from))) queueMicrotask(() => setVisit((v) => ({ n: v.n + 1, from })));
+    shown.current = true;
+    // 화면이 다시 보일 때마다 한 번씩만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <Start key={visit} />;
+  return <Start key={visit.n} from={visit.from} />;
 }
 
-function Start() {
-  // 메인에서 적은 아이디어가 있으면 그걸로 시작한다(한 번 읽고 지운다).
-  const [seed] = useState(() => {
-    const v = sessionStorage.getItem(IDEA_HANDOFF_KEY);
-    sessionStorage.removeItem(IDEA_HANDOFF_KEY);
-    return v?.trim() || null;
-  });
-  // 예시 보기에서 [이 움직임을 내 앱에 넣어 보기]로 왔으면 그 움직임이 든 채로 시작한다.
-  const [motion] = useState(() => {
-    const v = sessionStorage.getItem(MOTION_HANDOFF_KEY);
-    sessionStorage.removeItem(MOTION_HANDOFF_KEY);
-    return v;
-  });
-  // 새 아이디어를 들고 오지 않았으면 이 탭에서 만들던 앱을 이어서 연다.
-  const [draft] = useState(() => (seed ? null : readDraft()));
+function Start({ from }: { from: Handoff | null }) {
+  // 메인에서 적은 아이디어가 있으면 그걸로 시작한다.
+  const seed = from?.idea?.trim() || null;
+  // 예시 보기에서 [내 앱에 넣기]로 왔으면 그 움직임이 든 채로 시작한다.
+  const motion = (from?.motion ?? null) as ShellMotion | null;
+  // 분야별 예시에서 [내 앱 만들기]로 왔으면 그 앱으로 시작한다.
+  const [carried] = useState(() => readApp(from?.spec ?? null));
+  // 새로 들고 온 것이 없으면 이 탭에서 만들던 앱을 이어서 연다.
+  const [draft] = useState(() => carried ?? (seed ? null : readApp(sessionStorage.getItem(DRAFT_KEY))));
   const [initial] = useState(() => {
     const spec = draft?.spec ?? diagnoseLocally(seed ?? SAMPLE_IDEA).spec;
     return motion ? normalizeSpec({ ...spec, motions: [...spec.motions.filter((m) => m !== motion), motion] }) : spec;
@@ -66,14 +71,14 @@ function Start() {
   const ph = PERSONA_PHYSICS[initial.persona];
   return (
     <PhysicsProvider initial={{ stiffness: ph.stiffness, damping: ph.damping, brand: initial.brandColor }}>
-      <Inner initial={initial} seed={seed} draftText={draft?.text} arrived={!!seed || !!motion} />
+      <Inner initial={initial} seed={seed} draftText={draft?.text} motion={motion} arrived={!!seed || !!motion || !!carried} />
     </PhysicsProvider>
   );
 }
 
-function readDraft(): { text: string; spec: AppSpec } | null {
+function readApp(raw: string | null): { text: string; spec: AppSpec } | null {
   try {
-    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    const d = JSON.parse(raw ?? "null");
     return d && typeof d.text === "string" && d.spec ? { text: d.text, spec: normalizeSpec(d.spec) } : null;
   } catch {
     return null; // 저장된 값이 깨졌으면 예시부터
@@ -119,7 +124,7 @@ function download(name: string, text: string, type = "application/json") {
 const tryText = (spec: AppSpec, m: ShellMotion, at: number) =>
   TRY_IT[m].replace("{cta}", spec.tabs[at].ctaLabel).replace("{delete}", spec.motions.includes("swipe-action-row") ? "왼쪽으로 쭉 밀어" : "꾹 눌러");
 
-function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: string | null; draftText?: string; arrived: boolean }) {
+function Inner({ initial, seed, draftText, motion, arrived }: { initial: AppSpec; seed: string | null; draftText?: string; motion: ShellMotion | null; arrived: boolean }) {
   const { p, set } = usePhysics();
   const [text, setText] = useState(seed ?? draftText ?? SAMPLE_IDEA);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -132,14 +137,15 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
   const [busy, setBusy] = useState<"run" | "models" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result>({ spec: initial, source: "local" });
-  const [run, setRun] = useState(0);
   const [showCode, setShowCode] = useState(false);
   const [own, setOwn] = useState<ShellMotion[]>([]); // 직접 넣은 기법. 새 앱을 만들어도 이어 간다.
   const [aiOpen, setAiOpen] = useState(false);
-  const first = arrived ? initial.motions.at(-1) : undefined;
-  const [phoneTab, setPhoneTab] = useState(() => (first ? (motionTabs(initial, first)[0] ?? 0) : 0));
-  const [tryIt, setTryIt] = useState<string | null>(() => (first && motionTabs(initial, first).length ? tryText(initial, first, motionTabs(initial, first)[0]) : null));
+  const [before, setBefore] = useState<{ text: string; result: Result; own: ShellMotion[] } | null>(null); // 초기화하기 전. 한 번 되돌릴 수 있다.
+  const router = useRouter();
+  const [first] = useState(() => (motion ? motionShow(initial, motion) : null));
   const stageRef = useRef<HTMLElement>(null);
+  const stage = useStage(stageRef, first && motion ? { key: motion, text: `👆 ${tryText(initial, motion, first.tab)}`, ...first } : null);
+  const { now } = stage;
   // 아이디어나 움직임을 들고 온 사람에게는 결과 폰부터 보여 준다(좁은 화면).
   useEffect(() => {
     if (!arrived || window.matchMedia("(min-width: 1024px)").matches) return;
@@ -169,13 +175,7 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     const ph = PERSONA_PHYSICS[next.spec.persona];
     set({ stiffness: ph.stiffness, damping: ph.damping, brand: next.spec.brandColor });
     setResult(next);
-    setRun((r) => r + 1);
-  }
-
-  /** 좁은 화면에서는 결과 폰이 입력 아래에 있으니, 만들고 나면 거기로 데려간다. */
-  function showPhone() {
-    if (window.matchMedia("(min-width: 1024px)").matches) return;
-    stageRef.current?.scrollIntoView({ block: "start" });
+    setBefore(null);
   }
 
   function switchProvider(next: Provider) {
@@ -227,29 +227,50 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     }
   }
 
-  /** 기법을 넣고 뺀다. 넣으면 폰을 그 기법이 있는 화면으로 옮기고 무엇을 해 볼지 알려 준다. */
+  /** 기법을 넣고 뺀다. 폰을 그 기법이 있는 화면으로 옮기고, 넣었으면 어떻게 쓰는지 바로 보여 준다. */
   function toggleMotion(m: ShellMotion) {
     const adding = !spec.motions.includes(m);
+    setBefore(null);
     setOwn((x) => (adding ? [...x, m] : x.filter((y) => y !== m)));
     let motions = adding ? [...spec.motions, m] : spec.motions.filter((x) => x !== m);
     // 지우는 방법을 모두 빼면 되돌릴 것도 없으니 되돌리기도 함께 뺀다.
     if (!adding && !motions.includes("swipe-action-row") && !motions.includes("context-menu")) motions = motions.filter((x) => x !== "undo-snackbar");
     const next = normalizeSpec({ ...spec, motions });
     setResult({ ...result, spec: next });
-    if (!adding) return setTryIt(null);
-    const tabs = motionTabs(next, m);
-    const at = tabs.includes(phoneTab) ? phoneTab : tabs[0];
-    setPhoneTab(at);
+    const at = motionShow(next, m, stage.tab);
+    if (!at) return;
+    if (!adding) return stage.play({ key: `-${m}`, text: `${plainName(m)}: 뺐어요`, tab: at.tab });
     const together = next.motions.length > motions.length ? " 지울 수 있어야 해서 밀어서 지우기도 함께 넣었어요." : "";
-    setTryIt(tryText(next, m, at) + together);
+    stage.play({ key: m, text: `👆 ${tryText(next, m, at.tab)}${together}`, ...at });
   }
 
   /** 새로 만든 앱. 그 앱에 어울리는 기법에, 직접 고른 기법을 더한다. */
   function create(next: Result) {
-    setPhoneTab(0);
-    setTryIt(null);
+    stage.reset();
     apply({ ...next, made: true, spec: normalizeSpec({ ...next.spec, motions: [...new Set([...next.spec.motions, ...own])] }) });
-    showPhone();
+    stage.toPhone();
+  }
+
+  /** 적은 글과 고른 것을 모두 비우고 처음 예시로 */
+  function resetAll() {
+    const was = { text, result, own };
+    setText(SAMPLE_IDEA);
+    setFileName(null);
+    setShot(null);
+    setError(null);
+    setOwn([]);
+    setTaken(false);
+    stage.reset();
+    apply({ spec: diagnoseLocally(SAMPLE_IDEA).spec, source: "local" });
+    setBefore(was);
+  }
+
+  function undoReset() {
+    if (!before) return;
+    setText(before.text);
+    setOwn(before.own);
+    stage.reset();
+    apply(before.result);
   }
 
   function tryExample(v: string) {
@@ -303,12 +324,19 @@ function Inner({ initial, seed, draftText, arrived }: { initial: AppSpec; seed: 
     }
   }
 
+  /** 모양·느낌을 바꾸면 그것이 드러나는 화면으로 옮겨 어디가 바뀌었는지 짚어 준다 */
   function overrideLook(look: Look) {
-    apply({ ...result, spec: normalizeSpec({ ...spec, look }) });
+    const next = normalizeSpec({ ...spec, look });
+    apply({ ...result, spec: next });
+    const at = lookShow(next, stage.tab);
+    if (at) stage.play({ key: `look:${look}`, text: `${LOOK_KO[look]} 모양: ${next.tabs[at.tab].label} 화면이 이렇게 바뀌었어요`, ...at });
   }
 
   function overridePersona(persona: Persona) {
-    apply({ ...result, spec: normalizeSpec({ ...spec, persona, personaReason: "직접 고른 느낌이에요.", brandColor: spec.brandColor }) });
+    const next = normalizeSpec({ ...spec, persona, personaReason: "직접 고른 느낌이에요.", brandColor: spec.brandColor });
+    apply({ ...result, spec: next });
+    const at = feelShow(next);
+    if (at) stage.play({ key: `feel:${persona}`, text: PERSONA_KO[persona].feel, ...at });
   }
 
   async function copy(k: string, t: string) {
@@ -339,6 +367,29 @@ ${specJson}
 \`\`\``;
 
   const used = activeMotions(spec);
+  const frame = spec.frame ? FRAMES[spec.frame] : undefined;
+  /** 이 앱에 쓰인 기법: 분야 고유 화면의 기법, 그다음 나머지 화면에 든 기법 */
+  const techniques: { key: string; title: string; where: string; tab: string; show: Show | null }[] = [
+    ...(frame?.uses ?? []).map((u) => {
+      const [k, title, where] = typeof u === "string" ? [u, plainName(u), PLAIN[u].line] : [u[0], u[0], u[1]];
+      return { key: `frame:${k}`, title, where, tab: spec.tabs[0].label, show: frameShow(spec.frame!, k) };
+    }),
+    ...used.map((m) => {
+      const at = motionShow(spec, m, stage.tab);
+      return { key: m, title: plainName(m), where: PLAIN[m].line, tab: at ? spec.tabs[at.tab].label : "", show: at };
+    }),
+  ];
+  // 넓은 화면에서는 왼쪽 칸 맨 위, 좁은 화면에서는 내려도 늘 보이게 위에 붙여 둔다
+  const topRow = (
+    <div className="-mx-1 flex lg:mb-3 items-center justify-between">
+      <button onClick={() => (canGoBack() ? router.back() : router.push("/"))} className="flex h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] font-semibold text-black/70 hover:bg-black/[.04]">
+        <span aria-hidden>←</span> 뒤로
+      </button>
+      <button onClick={before ? undoReset : resetAll} className="flex h-11 items-center gap-1.5 rounded-xl border border-black/15 px-3.5 text-[15px] font-semibold hover:bg-black/[.03]">
+        <span aria-hidden>{before ? "↶" : "↺"}</span> {before ? "초기화 되돌리기" : "초기화"}
+      </button>
+    </div>
+  );
   const codeToggle = (
     <button onClick={() => setShowCode((v) => !v)} className="h-10 text-[14px] font-medium text-black/70 underline underline-offset-2 hover:text-black/80">
       {showCode ? "← 돌아가기" : "코드 보기"}
@@ -348,6 +399,7 @@ ${specJson}
   return (
     <div className="flex h-screen flex-col bg-[#F7F8FA] text-[#191F28]" style={{ ["--brand" as string]: "#1B64DA" }}>
       <TopBar active="director" />
+      <div className="shrink-0 border-b border-black/[.06] bg-white px-4 py-1.5 lg:hidden">{topRow}</div>
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[300px_minmax(0,1fr)_360px] xl:grid-cols-[340px_minmax(0,1fr)_400px]">
         {/* ───── 입력 ───── */}
         <aside
@@ -368,12 +420,14 @@ ${specJson}
           className={`relative flex min-h-0 flex-col gap-4 border-b border-black/[.06] bg-white p-4 text-[14px] lg:overflow-y-auto lg:border-b-0 lg:border-r ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-[var(--brand)]" : ""}`}
         >
           <div>
+            <div className="hidden lg:block">{topRow}</div>
             <h1 className="mb-3 text-[18px] font-bold">어떤 앱인가요?</h1>
             {(isHtml || fileName) && <p className="mb-1.5 text-[13px] text-black/60">{isHtml ? "HTML 시안을 읽었어요" : `📄 ${fileName}`}</p>}
             <textarea
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
+                setBefore(null);
                 setFileName(null);
               }}
               onPaste={(e) => {
@@ -546,13 +600,21 @@ ${specJson}
 
         {/* ───── 스테이지 ───── */}
         {/* 앱의 색은 폰 안에만. 바깥 버튼과 글자는 앱 색이 무엇이든 읽혀야 한다. */}
-        <main ref={stageRef} className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto" style={{ ["--brand" as string]: p.brand }}>
+        <main ref={stageRef} data-stage="" className="relative flex h-[820px] min-w-0 flex-col items-center lg:h-auto" style={{ ["--brand" as string]: p.brand }}>
+          {now?.demo && <StageBar playing={now.on} onStop={stage.stop} onReplay={stage.replay} />}
           <ScaledPhone>
-            <ShellPreview key={run} spec={spec} tab={phoneTab} onTab={setPhoneTab} frame={spec.frame} />
+            <ShellPreview
+              key={stage.run}
+              spec={spec}
+              tab={stage.tab}
+              onTab={stage.setTab}
+              frame={spec.frame}
+              firstRun={now ? (FIRST_RUN.find((m) => m === now.motion) ?? null) : undefined}
+              demo={now?.on ? now.demo : null}
+              onDemoEnd={stage.stop}
+            />
           </ScaledPhone>
-          <p aria-live="polite" className={`mx-4 mb-5 rounded-2xl px-4 py-2.5 text-center text-[15px] font-semibold ${tryIt ? "bg-[#191F28] text-white" : "invisible"}`}>
-            {tryIt && `👆 ${tryIt}`}
-          </p>
+          <StageCaption now={now} />
         </main>
 
         {/* ───── 고르기 · 가져가기 ───── */}
@@ -560,7 +622,33 @@ ${specJson}
           <div className="min-h-0 flex-1 lg:overflow-y-auto">
             {!showCode && (
               <div className="space-y-6 p-5">
-                <h2 className="text-[18px] font-bold">움직임 넣기</h2>
+                {techniques.length > 0 && (
+                  <section>
+                    <h2 className="text-[18px] font-bold">이 앱에 쓴 기법</h2>
+                    <p className="mb-3 mt-1 text-[14px] text-black/60">누르면 폰에서 손가락이 직접 써 보여 줘요.</p>
+                    <ul className="space-y-1.5">
+                      {techniques.map((t) => (
+                        <li key={t.key}>
+                          <button
+                            onClick={() => t.show && stage.play({ key: t.key, text: `${t.title} — ${t.where}`, ...t.show })}
+                            aria-pressed={now?.key === t.key}
+                            className={`w-full rounded-xl border px-3 py-2.5 text-left ${now?.key === t.key ? "border-[#191F28] bg-black/[.03]" : "border-black/[.07] hover:bg-black/[.02]"}`}
+                          >
+                            <span className="flex items-center gap-2 text-[15px] font-bold">
+                              <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full text-[10px] ${now?.key === t.key ? "bg-[#191F28] text-white" : "bg-black/[.06] text-black/60"}`}>
+                                {now?.key === t.key && now.on ? "■" : "▶"}
+                              </span>
+                              <span className="min-w-0 flex-1">{t.title}</span>
+                              <span className="shrink-0 text-[13px] font-medium text-black/50">{t.tab}</span>
+                            </span>
+                            <span className="mt-1 block text-[14px] text-black/60">{t.where}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                <h2 className="text-[18px] font-bold">움직임 더 넣기</h2>
                 {GOALS.map((g) => {
                   const usable = g.motions.filter((m) => motionTabs(spec, m).length > 0);
                   if (!usable.length) return null;
@@ -580,7 +668,7 @@ ${specJson}
                     </section>
                   );
                 })}
-                <section>
+                {lookShow(spec) && <section>
                   <h3 className="mb-2 text-[14px] font-semibold text-black/60">모양</h3>
                   <div className="flex flex-wrap gap-2">
                     {LOOK_IDS.map((x) => (
@@ -589,7 +677,7 @@ ${specJson}
                       </button>
                     ))}
                   </div>
-                </section>
+                </section>}
                 <section>
                   <h3 className="mb-2 text-[14px] font-semibold text-black/60">느낌</h3>
                   <div className="flex flex-wrap gap-2">
@@ -702,12 +790,6 @@ ${specJson}
           </div>
 
           <div className="sticky bottom-0 shrink-0 space-y-2.5 border-t border-black/[.06] bg-white p-4">
-            {tryIt && (
-              <button onClick={showPhone} className="flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--brand)]/10 px-3.5 py-2.5 text-left text-[14px] font-semibold lg:hidden">
-                <span>폰에서 해 보기</span>
-                <span aria-hidden>↑</span>
-              </button>
-            )}
             <button onClick={() => copy("ai", aiPrompt)} className="h-13 w-full rounded-xl bg-[#191F28] text-[16px] font-bold text-white hover:bg-black">
               {copied === "ai" ? "복사했어요 ✓" : "내 앱으로 가져가기"}
             </button>
@@ -722,6 +804,12 @@ ${specJson}
       </div>
     </div>
   );
+}
+
+/** 이 사이트 안에 돌아갈 화면이 있는지 */
+function canGoBack() {
+  const nav = (window as unknown as { navigation?: { canGoBack: boolean } }).navigation;
+  return nav ? nav.canGoBack : history.length > 1;
 }
 
 const chip = (on: boolean) =>

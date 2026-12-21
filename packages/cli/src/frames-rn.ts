@@ -2586,7 +2586,7 @@ function Frame({ topInset }: { topInset: number }) {
         <FStar key={j} j={j} />
       ))}
       <Text style={fs.muted}>잠들기 전 숨쉬기</Text>
-      <Text style={fs.title}>{run ? \`\${n}번째 숨\` : "편하게 앉아 볼까요"}</Text>
+      <Text style={fs.title}>{run ? \`\${n + 1}번째 숨\` : "편하게 앉아 볼까요"}</Text>
       <View style={fs.circle}>
         <BreathingCircle running={run} size={220} color="#8EA2FF" inhaleMs={4000} exhaleMs={6000} onCycle={setN} />
       </View>
@@ -2664,7 +2664,8 @@ function Frame({ topInset }: { topInset: number }) {
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         style={fs.cards}
-        onMomentumScrollEnd={(e) => {
+        scrollEventThrottle={16}
+        onScroll={(e) => {
           const i = Math.round(e.nativeEvent.contentOffset.x / width);
           if (i !== at) {
             Haptics.selectionAsync();
@@ -5046,13 +5047,13 @@ function FBar({ label, pct, mine, delay }: { label: string; pct: number; mine: b
   }, [pct, delay, w]);
   return (
     <View style={fs.bar}>
-      <Animated.View style={[fs.barFill, { backgroundColor: mine ? "#3182F6" : "#D1D6DB", width: w.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }) }]} />
+      <Animated.View style={[fs.barFill, { backgroundColor: mine ? "#A9CDFF" : "#D1D6DB", width: w.interpolate({ inputRange: [0, 100], outputRange: ["0%", "100%"] }) }]} />
       <View style={fs.barRow}>
-        <Text numberOfLines={1} style={[fs.barText, mine && fs.white]}>
+        <Text numberOfLines={1} style={[fs.barText, mine && fs.barMine]}>
           {label}
           {mine ? " · 내 선택" : ""}
         </Text>
-        <Text style={[fs.barPct, mine && fs.white]}>{pct}%</Text>
+        <Text style={fs.barPct}>{pct}%</Text>
       </View>
     </View>
   );
@@ -5146,8 +5147,8 @@ const fs = StyleSheet.create({
   barFill: { bottom: 0, left: 0, position: "absolute", top: 0 },
   barRow: { alignItems: "center", flexDirection: "row", paddingHorizontal: 12 },
   barText: { color: "#191F28", flex: 1, fontSize: 14, fontWeight: "600" },
+  barMine: { fontWeight: "800" },
   barPct: { color: "rgba(0,0,0,0.5)", fontSize: 14, fontWeight: "600" },
-  white: { color: "#fff" },
 });
 `,
   );
@@ -5500,7 +5501,7 @@ function Frame({ topInset }: { topInset: number }) {
               ]}
             >
               <Pressable accessibilityRole="button" accessibilityLabel={mini ? "크게 보기" : "재생 화면"} disabled={!mini} onPress={() => to(false)} style={fs.center}>
-                <Text style={fs.play}>▶</Text>
+                <Text style={fs.play}>▶︎</Text>
               </Pressable>
               <View style={fs.bar}>
                 <View style={[fs.barFill, { width: \`\${((sec % 60) / 60) * 100}%\` }]} />
@@ -7783,7 +7784,7 @@ function Frame({ topInset }: { topInset: number }) {
                 </View>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={playing ? "멈춤" : "재생"} onPress={toggle} style={fs.miniPlay}>
-                <Text style={fs.white}>{playing ? "❚❚" : "▶"}</Text>
+                <Text style={fs.white}>{playing ? "❚❚" : "▶︎"}</Text>
               </Pressable>
               <View style={fs.miniBar}>
                 <View style={[fs.miniFill, { width: \`\${(sec / cur.seconds) * 100}%\` }]} />
@@ -7835,13 +7836,13 @@ function Frame({ topInset }: { topInset: number }) {
                 </View>
                 <View style={fs.controls}>
                   <Pressable accessibilityRole="button" accessibilityLabel="이전 곡" onPress={() => step(-1)} style={({ pressed }) => pressed && fs.pressedSmall}>
-                    <Text style={fs.ctl}>⏮</Text>
+                    <Text style={fs.ctl}>⏮︎</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel={playing ? "멈춤" : "재생"} onPress={toggle} style={({ pressed }) => [fs.bigPlay, pressed && fs.pressed]}>
-                    <Text style={fs.bigPlayText}>{playing ? "❚❚" : "▶"}</Text>
+                    <Text style={fs.bigPlayText}>{playing ? "❚❚" : "▶︎"}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" accessibilityLabel="다음 곡" onPress={() => step(1)} style={({ pressed }) => pressed && fs.pressedSmall}>
-                    <Text style={fs.ctl}>⏭</Text>
+                    <Text style={fs.ctl}>⏭︎</Text>
                   </Pressable>
                 </View>
                 <Text style={fs.nextTitle}>다음 곡</Text>

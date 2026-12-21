@@ -135,7 +135,7 @@ export function PhoneFrame({ children }: { children: ReactNode }) {
 export function XRay({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
   const { p } = usePhysics();
   return (
-    <div data-xray={p.xray ? label : undefined} className={className}>
+    <div data-part={label} data-xray={p.xray ? label : undefined} className={className}>
       {children}
     </div>
   );

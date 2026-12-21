@@ -448,7 +448,7 @@ export function SleepBreath() {
         <motion.span key={j} className="absolute size-[2px] rounded-full bg-white" style={{ left: `${(j * 37) % 100}%`, top: `${(j * 23) % 45}%` }} animate={{ opacity: [0.2, 0.9, 0.2] }} transition={{ repeat: Infinity, duration: 3 + (j % 4), delay: j * 0.3 }} />
       ))}
       <div className="text-[14px] text-white/60">잠들기 전 숨쉬기</div>
-      <div className="mt-1 text-[22px] font-bold">{run ? `${n}번째 숨` : "편하게 앉아 볼까요"}</div>
+      <div className="mt-1 text-[22px] font-bold">{run ? `${n + 1}번째 숨` : "편하게 앉아 볼까요"}</div>
       <XRay label="BreathingCircle" className="mt-8 block">
         <BreathingCircle running={run} size={230} color="#8EA2FF" onCycle={setN} />
       </XRay>

@@ -219,7 +219,7 @@ export function PlayerOverlay({ navHeight }: { navHeight: number }) {
                 onClick={m.toggle}
                 className="grid size-10 place-items-center text-[18px]"
               >
-                {m.playing ? "❚❚" : "▶"}
+                {m.playing ? "❚❚" : "▶︎"}
               </button>
               <span className="absolute inset-x-2 bottom-0 h-[2px] bg-white/20">
                 <span className="block h-full bg-white" style={{ width: `${(m.sec / cur.seconds) * 100}%` }} />
@@ -270,13 +270,13 @@ export function PlayerOverlay({ navHeight }: { navHeight: number }) {
                 </div>
                 <div className="mt-3 flex items-center justify-center gap-10">
                   <motion.button type="button" aria-label="이전 곡" whileTap={{ scale: 0.85 }} onClick={() => m.step(-1)} className="text-[26px]">
-                    ⏮
+                    ⏮︎
                   </motion.button>
                   <motion.button type="button" aria-label={m.playing ? "멈춤" : "재생"} whileTap={{ scale: 0.9 }} onClick={m.toggle} className="grid size-16 place-items-center rounded-full bg-white text-[22px] text-black">
-                    {m.playing ? "❚❚" : "▶"}
+                    {m.playing ? "❚❚" : "▶︎"}
                   </motion.button>
                   <motion.button type="button" aria-label="다음 곡" whileTap={{ scale: 0.85 }} onClick={() => m.step(1)} className="text-[26px]">
-                    ⏭
+                    ⏭︎
                   </motion.button>
                 </div>
                 <div className="mb-2 mt-8 text-[16px] font-bold">다음 곡</div>

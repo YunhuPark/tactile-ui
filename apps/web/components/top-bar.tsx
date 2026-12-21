@@ -5,7 +5,8 @@ import Link from "next/link";
 type Active = "home" | "director" | "explore" | "docs";
 
 /** 처음 온 사람도 읽히는 말로 쓴 상단 메뉴. 개발자용 설치 명령은 개발자 문서에 둔다. */
-export function TopBar({ active }: { active: Active }) {
+/** onMake: [내 앱 만들기]를 누를 때 보고 있던 것을 들고 가게 한다 */
+export function TopBar({ active, onMake }: { active: Active; onMake?: () => void }) {
   const cls = (a: Active) => `inline-flex h-10 items-center rounded-lg px-3 ${active === a ? "bg-black/[.05] text-[#191F28]" : "text-black/70 hover:bg-black/[.03]"}`;
   const item = (a: Active, label: string, href: string) => (
     <Link href={href} className={cls(a)} aria-current={active === a ? "page" : undefined}>
@@ -27,6 +28,7 @@ export function TopBar({ active }: { active: Active }) {
       {(active === "explore" || active === "docs") && (
         <Link
           href="/director"
+          onClick={onMake}
           className="ml-auto grid h-10 shrink-0 place-items-center rounded-xl bg-[#1F6FE5] px-3.5 text-[14px] font-bold text-white hover:bg-[#1B5FCB]"
         >
           내 앱 만들기 →

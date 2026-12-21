@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { IDEA_HANDOFF_KEY } from "@/lib/handoff";
+import { handOff } from "@/lib/handoff";
 import { PhysicsProvider } from "@/lib/physics";
 import { ScaledPhone } from "@/components/scaled-phone";
 import { SCREENS } from "@/components/screens";
@@ -26,7 +26,7 @@ export function Landing() {
   }, [router]);
 
   const start = (text: string) => {
-    if (text.trim()) sessionStorage.setItem(IDEA_HANDOFF_KEY, text.trim().slice(0, 4000));
+    if (text.trim()) handOff({ idea: text.trim().slice(0, 4000) });
     router.push("/director");
   };
 

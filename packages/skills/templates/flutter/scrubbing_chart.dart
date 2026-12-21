@@ -64,7 +64,17 @@ class ScrubbingChartState extends State<ScrubbingChart> with SingleTickerProvide
   @override
   void didUpdateWidget(ScrubbingChart oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.points != widget.points && !MediaQuery.disableAnimationsOf(context)) _draw.forward(from: 0);
+    // 부모가 다시 그려지며 같은 내용의 새 목록을 넘겨도 선을 처음부터 다시 그리지 않는다
+    if (!_same(oldWidget.points, widget.points) && !MediaQuery.disableAnimationsOf(context)) _draw.forward(from: 0);
+  }
+
+  static bool _same(List<ChartPoint> a, List<ChartPoint> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].label != b[i].label || a[i].value != b[i].value) return false;
+    }
+    return true;
   }
 
   void _select(int? i) {

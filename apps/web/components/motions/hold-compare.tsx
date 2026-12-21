@@ -26,7 +26,8 @@ export function HoldCompare({
 }) {
   const reduce = useReducedMotion();
   const [holding, setHolding] = useState(false);
-  const down = () => {
+  const down = (e?: { isPrimary: boolean }) => {
+    if (e && !e.isPrimary) return setHolding(false); // 두 번째 손가락이 닿으면 벌려서 확대하려는 것
     if (holding) return;
     haptic("lightImpact");
     setHolding(true);

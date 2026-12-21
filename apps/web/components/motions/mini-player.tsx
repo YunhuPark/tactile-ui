@@ -53,7 +53,7 @@ export function MiniPlayer({
       className={`grid shrink-0 place-items-center rounded-full text-white ${big ? "h-16 w-16 text-[24px]" : "h-10 w-10 text-[15px]"}`}
       style={{ background: color }}
     >
-      {playing ? "❚❚" : "▶"}
+      {playing ? "❚❚" : "▶︎"}
     </motion.button>
   );
 

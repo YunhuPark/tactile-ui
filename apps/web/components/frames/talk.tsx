@@ -98,7 +98,7 @@ function Bubble({ m, color, onReply, onReact }: { m: Msg; color: string; onReply
         onPointerCancel={end}
         onContextMenu={(e) => e.preventDefault()}
         role="group"
-        aria-label={`${m.me ? "내 말" : "받은 말"}: ${m.plain ?? ""}. 오른쪽으로 밀면 답장, 꾹 누르면 반응`}
+        aria-label={`${m.me ? "내 말" : "받은 말"}: ${m.plain || (typeof m.text === "string" ? m.text : "")}. 오른쪽으로 밀면 답장, 꾹 누르면 반응`}
       >
         {m.reply && <div className={`mb-0.5 truncate rounded-[12px] bg-black/5 px-3 py-1 text-[12px] text-black/50 ${m.me ? "ml-6" : "mr-6"}`}>↩ {m.reply}</div>}
         <div className={`rounded-[18px] px-3.5 py-2 text-[15px] leading-snug ${m.me ? "text-white" : "bg-[#F2F4F6] text-[#191F28]"}`} style={m.me ? { background: color } : undefined}>
@@ -716,13 +716,13 @@ export function SurveyFlow() {
                       const mine = picks[qi] === j;
                       return (
                         <div key={a} className="relative h-9 overflow-hidden rounded-[10px] bg-[#F2F4F6]">
-                          <motion.div className="absolute inset-y-0 left-0" style={{ background: mine ? "#3182F6" : "#D1D6DB" }} initial={{ width: 0 }} animate={{ width: `${q.r[j]}%` }} transition={{ type: "spring", stiffness: 120, damping: 20, delay: qi * 0.15 + j * 0.05 }} />
-                          <div className={`relative flex h-full items-center justify-between px-3 text-[14px] font-semibold ${mine ? "text-white" : ""}`}>
+                          <motion.div className="absolute inset-y-0 left-0" style={{ background: mine ? "#A9CDFF" : "#D1D6DB" }} initial={{ width: 0 }} animate={{ width: `${q.r[j]}%` }} transition={{ type: "spring", stiffness: 120, damping: 20, delay: qi * 0.15 + j * 0.05 }} />
+                          <div className={`relative flex h-full items-center justify-between px-3 text-[14px] ${mine ? "font-extrabold" : "font-semibold"}`}>
                             <span>
                               {a}
                               {mine ? " · 내 선택" : ""}
                             </span>
-                            <span className={mine ? "" : "text-black/50"}>{q.r[j]}%</span>
+                            <span className="font-semibold text-black/60">{q.r[j]}%</span>
                           </div>
                         </div>
                       );

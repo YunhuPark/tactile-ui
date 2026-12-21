@@ -154,7 +154,7 @@ export function VideoHome() {
               role="group"
               aria-label={`${v.title} 재생 중, ${mini ? "작은 창" : "크게"}`}
             >
-              <div className="absolute inset-0 grid place-items-center text-[28px] opacity-70">▶</div>
+              <div className="absolute inset-0 grid place-items-center text-[28px] opacity-70">▶︎</div>
               <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
                 <div className="h-full bg-[#FF0033]" style={{ width: `${(sec % 60) / 0.6}%` }} />
               </div>

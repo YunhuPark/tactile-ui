@@ -15,8 +15,10 @@ import { SCREENS } from "@/components/screens";
 import { SLOP } from "@/components/slop";
 import { CodeView } from "@/components/code-view";
 import { COPY_FAILED, copyText } from "@/lib/copy";
-import { PERSONA_PHYSICS, SHELL_MOTION_IDS, motionTabs, type ShellMotion } from "@/lib/generated/scaffold";
-import { DRAFT_KEY, IDEA_HANDOFF_KEY, MOTION_HANDOFF_KEY } from "@/lib/handoff";
+import { PERSONA_PHYSICS, SHELL_MOTION_IDS, type ShellMotion } from "@/lib/generated/scaffold";
+import { handOff } from "@/lib/handoff";
+import { frameShow, motionShow } from "@/lib/demos";
+import { StageBar, StageCaption, useStage } from "@/components/demo-stage";
 import { APP_TYPES, GROUPS, typeById, type AppType } from "@/lib/app-types";
 import { FIRST_RUN, ShellPreview } from "@/components/shell-preview";
 import { KIT_IDEA, PLAIN, plainName } from "@/lib/plain";
@@ -75,7 +77,7 @@ function Inner() {
 
   return (
     <div className="flex h-screen flex-col bg-[#F7F8FA] text-[#191F28]" style={{ ["--brand" as string]: "#1B64DA" }}>
-      <TopBar active="explore" />
+      <TopBar active="explore" onMake={() => (type ? carryType(typeById(type)!) : carryItem(id))} />
 
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_360px] xl:grid-cols-[248px_minmax(0,1fr)_400px]">
         <LeftNav id={id} setId={(x) => { setType(null); setId(x); }} type={type} setType={setType} />
@@ -168,31 +170,42 @@ function NavItem({ active, onClick, dot, children }: { active: boolean; onClick:
 
 /* ───────────── 인기 앱 유형: 디자인은 빼고 기법만 ───────────── */
 
+/** 보고 있던 분야를 만드는 화면으로 들고 간다 */
+const carryType = (t: AppType) => handOff({ spec: JSON.stringify({ text: `${t.name} 앱`, spec: t.spec }) });
+/** 보고 있던 예시·움직임을 들고 간다. 들고 갈 것이 없으면 만들던 앱을 이어서 연다 */
+const startOf = (id: ItemId) => ({ idea: KIT_IDEA[id], motion: SHELL_MOTION_IDS.find((m) => m === id) });
+const carryItem = (id: ItemId) => handOff(startOf(id));
+
 function TypeView({ type }: { type: AppType }) {
   const ph = PERSONA_PHYSICS[type.spec.persona];
-  const [tab, setTab] = useState(0);
-  const [at, setAt] = useState<string | null>(null);
-  const [replay, setReplay] = useState(0);
-  const show = (id: string) => {
-    setAt(id);
-    // 분야 고유 화면 틀은 첫 탭이 그 기법들을 모두 보여 준다
-    if (type.frame) return setTab(0);
-    const m = id as ShellMotion;
-    const tabs = motionTabs(type.spec, m);
-    setAt(m);
-    if (FIRST_RUN.includes(m)) setReplay((r) => r + 1); // 처음 켤 때 화면은 다시 켜서 보여 준다
-    if (tabs.length && !tabs.includes(tab)) setTab(tabs[0]);
+  const stageRef = useRef<HTMLElement>(null);
+  const stage = useStage(stageRef);
+  const { now } = stage;
+  const show = (u: AppType["uses"][number]) => {
+    const m = u.key as ShellMotion;
+    const text = `${u.title} — ${u.where}`;
+    // 분야 고유 화면은 첫 탭에 그 기법들이 모두 있다
+    const at = type.frame ? frameShow(type.frame, u.key) : motionShow(type.spec, m, stage.tab);
+    if (at) stage.play({ key: u.key, text, ...at });
   };
   return (
     <PhysicsProvider initial={{ stiffness: ph.stiffness, damping: ph.damping, brand: type.spec.brandColor }}>
       <div className="flex min-w-0 flex-col" style={{ ["--brand" as string]: type.spec.brandColor }}>
-        <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
+        <main ref={stageRef} data-stage="" className="relative flex h-[820px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
+          <StageBar playing={now?.on} onStop={stage.stop} onReplay={now?.demo ? stage.replay : undefined} onReset={stage.reset} />
           <ScaledPhone>
-            <ShellPreview key={replay} spec={type.spec} tab={tab} onTab={setTab} firstRun={at && FIRST_RUN.includes(at as ShellMotion) ? (at as ShellMotion) : null} frame={type.frame} />
+            <ShellPreview
+              key={stage.run}
+              spec={type.spec}
+              tab={stage.tab}
+              onTab={stage.setTab}
+              firstRun={FIRST_RUN.find((m) => m === now?.motion) ?? null}
+              frame={type.frame}
+              demo={now?.on ? now.demo : null}
+              onDemoEnd={stage.stop}
+            />
           </ScaledPhone>
-          <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[14px] font-medium shadow-sm">
-            <Toggle on={false} onClick={() => setReplay((r) => r + 1)}>↻ 다시 시작</Toggle>
-          </div>
+          <StageCaption now={now} />
         </main>
       </div>
       <aside className="flex min-h-0 flex-col border-t border-black/[.06] bg-white lg:h-auto lg:border-l lg:border-t-0">
@@ -207,26 +220,28 @@ function TypeView({ type }: { type: AppType }) {
               {type.uses.map((u) => (
                 <li key={u.key}>
                   <button
-                    onClick={() => show(u.key)}
-                    aria-pressed={at === u.key}
-                    className={`w-full rounded-xl border px-3 py-2.5 text-left ${at === u.key ? "border-[#191F28] bg-black/[.03]" : "border-black/[.07] hover:bg-black/[.02]"}`}
+                    onClick={() => show(u)}
+                    aria-pressed={now?.key === u.key}
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left ${now?.key === u.key ? "border-[#191F28] bg-black/[.03]" : "border-black/[.07] hover:bg-black/[.02]"}`}
                   >
-                    <div className="text-[15px] font-bold">{u.title}</div>
-                    <div className="mt-0.5 text-[13px] text-black/60">{u.where}</div>
+                    <div className="flex items-center gap-2 text-[15px] font-bold">
+                      <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-full text-[10px] ${now?.key === u.key ? "bg-[#191F28] text-white" : "bg-black/[.06] text-black/60"}`}>
+                        {now?.key === u.key && now.on ? "■" : "▶"}
+                      </span>
+                      {u.title}
+                    </div>
+                    <div className="mt-1 text-[14px] text-black/60">{u.where}</div>
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-[13px] text-black/50">누르면 그 기법이 있는 화면으로 가요. 색·모양은 일부러 뺐어요.</p>
+            <p className="mt-2 text-[13px] text-black/50">누르면 폰에서 손가락이 직접 써 보여 줘요. 색·모양은 일부러 뺐어요.</p>
           </div>
         </div>
         <div className="shrink-0 border-t border-black/[.06] p-4">
           <Link
             href="/director"
-            onClick={() => {
-              sessionStorage.removeItem(IDEA_HANDOFF_KEY);
-              sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ text: `${type.name} 앱`, spec: type.spec }));
-            }}
+            onClick={() => carryType(type)}
             className="grid h-13 w-full place-items-center rounded-xl bg-[#1F6FE5] text-[16px] font-bold text-white hover:bg-[#1B5FCB]"
           >
             이 기법으로 내 앱 만들기 →
@@ -250,6 +265,14 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
 
   return (
     <main className="relative flex h-[780px] min-w-0 flex-col items-center lg:h-auto lg:min-h-0 lg:flex-1">
+      <StageBar onReset={onReplay}>
+        <div className="relative">
+          <button onClick={() => setQr(!qr)} aria-expanded={qr} className={`flex h-11 items-center whitespace-nowrap rounded-full border px-4 text-[15px] font-bold shadow-sm ${qr ? "border-[#191F28] bg-[#191F28] text-white" : "border-black/15 bg-white hover:bg-black/[.03]"}`}>
+            📱 내 폰에서
+          </button>
+          <AnimatePresence>{qr && <QrPopover id={id} name={item.name} />}</AnimatePresence>
+        </div>
+      </StageBar>
       {slop && (
         <div className="mt-3 flex rounded-xl bg-black/[.05] p-1 text-[13px] font-semibold" role="radiogroup" aria-label="Before / After 비교">
           {([
@@ -276,13 +299,6 @@ function Stage({ id, replay, onReplay }: { id: ItemId; replay: number; onReplay:
       ) : (
         <p className="max-w-md px-6 pb-3 text-center text-[15px] text-black/70">👆 {item.try}</p>
       )}
-      <div className="mb-4 flex items-center gap-1 rounded-xl border border-black/[.06] bg-white p-1 text-[14px] font-medium shadow-sm">
-        <Toggle on={false} onClick={onReplay}>↻ 다시 시작</Toggle>
-        <div className="relative">
-          <Toggle on={qr} onClick={() => setQr(!qr)}>📱 내 폰에서</Toggle>
-          <AnimatePresence>{qr && <QrPopover id={id} name={item.name} />}</AnimatePresence>
-        </div>
-      </div>
     </main>
   );
 }
@@ -309,7 +325,7 @@ function QrPopover({ id, name }: { id: ItemId; name: string }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 8 }}
-      className="absolute bottom-12 left-1/2 z-20 w-64 -translate-x-1/2 rounded-2xl border border-black/[.06] bg-white p-4 text-center shadow-xl"
+      className="absolute left-1/2 top-13 z-20 w-64 -translate-x-1/2 rounded-2xl border border-black/[.06] bg-white p-4 text-center shadow-xl"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {src && <img src={src} alt="실기기 프리뷰 QR" className="mx-auto size-44" />}
@@ -341,7 +357,7 @@ function Inspector({ id, copied, copy }: { id: ItemId; copied: string | null; co
   const { p, set } = usePhysics();
   const item = byId(id)!;
   const rnFile = RN_FILES[item.id];
-  const start: { idea?: string; motion?: ShellMotion } = { idea: KIT_IDEA[item.id], motion: SHELL_MOTION_IDS.find((m) => m === item.id) };
+  const start = startOf(item.id);
   // RN 템플릿이 없는 항목으로 옮기면 Flutter 로 보여 준다(선택은 기억).
   const fw = fwPick === "react-native" && rnFile ? "react-native" : "flutter";
   const file = fw === "react-native" ? rnFile : item.file;
@@ -486,10 +502,7 @@ ${code}
         {(start.idea || start.motion) && (
           <Link
             href="/director"
-            onClick={() => {
-              if (start.idea) sessionStorage.setItem(IDEA_HANDOFF_KEY, start.idea);
-              if (start.motion) sessionStorage.setItem(MOTION_HANDOFF_KEY, start.motion);
-            }}
+            onClick={() => carryItem(item.id)}
             className="grid h-13 w-full place-items-center rounded-xl bg-[#1F6FE5] text-[16px] font-bold text-white hover:bg-[#1B5FCB]"
           >
             {start.idea ? "이런 앱 만들기 →" : "내 앱에 넣기 →"}

@@ -37,6 +37,7 @@ export function HeroTxList({
     let row: ReactNode = (
       <motion.button
         key={tx.id}
+        data-row=""
         // 감싼 줄은 바깥이 통째로 움직인다(안쪽만 움직이면 밀기 틀에 글자가 잘린다).
         layout={wrapRow || handle ? undefined : "position"}
         transition={spring}
