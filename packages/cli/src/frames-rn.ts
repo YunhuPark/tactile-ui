@@ -930,17 +930,24 @@ function Frame({ topInset }: { topInset: number }) {
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: (e) => {
         touch.current = { max: e.nativeEvent.touches.length || 1, moved: false, at: e.nativeEvent.timestamp, pinch: 0, from: now.current.scale };
+        if (touch.current.max >= 2) return; // 두 손가락이 한꺼번에 닿으면 그리지 않는다
         const p = at(e);
         setLines((l) => [...l, { color: F_INKS[now.current.ink], width: now.current.width, points: [p] }]);
+      },
+      // 두 번째 손가락이 닿는 순간 그리던 점을 지운다. 움직이지 않고 톡 치면 move 가 오지 않는다.
+      onPanResponderStart: (e) => {
+        const t = touch.current;
+        const n = e.nativeEvent.touches.length;
+        if (n >= 2 && t.max < 2) setLines((l) => l.slice(0, -1));
+        t.max = Math.max(t.max, n);
       },
       onPanResponderMove: (e, g) => {
         const t = touch.current;
         const n = e.nativeEvent.touches.length;
-        if (n >= 2 && t.max < 2) setLines((l) => l.slice(0, -1)); // 두 번째 손가락: 그리던 점을 지운다
-        t.max = Math.max(t.max, n);
         if (Math.hypot(g.dx, g.dy) > 6) t.moved = true;
         if (n >= 2) {
           const d = spread(e);
+          if (t.pinch && Math.abs(d - t.pinch) > 8) t.moved = true; // 벌리기는 톡 치기가 아니다
           if (!t.pinch) t.pinch = d;
           else setScale(Math.min(3, Math.max(1, (t.from * d) / t.pinch)));
         } else if (t.max < 2) {

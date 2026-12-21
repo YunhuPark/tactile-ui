@@ -1308,6 +1308,8 @@ const draw = () =>
   double _startScale = 1;
   int _fingers = 0;
   bool _moved = false;
+  bool _multi = false; // 이번 손짓에 두 손가락이 닿았다: 다 뗄 때까지 그리지 않는다
+  _FStroke? _live; // 지금 그리는 획
   Duration _downAt = Duration.zero;
 
   @override
@@ -1402,8 +1404,15 @@ const draw = () =>
                           _fingers++;
                           if (_fingers == 1) {
                             _moved = false;
+                            _multi = false;
+                            _live = null;
                             _downAt = e.timeStamp;
+                            return;
                           }
+                          // 두 번째 손가락: 그리던 점을 지운다
+                          _multi = true;
+                          if (_live != null) setState(() => _lines.remove(_live));
+                          _live = null;
                         },
                         onPointerUp: (e) {
                           // 두 손가락으로 짧게 톡: 되돌리기
@@ -1414,16 +1423,18 @@ const draw = () =>
                         child: GestureDetector(
                           onScaleStart: (d) {
                             _startScale = _scale;
-                            if (d.pointerCount == 1) {
-                              setState(() => _lines.add(_FStroke(_inks[_ink], _width, [d.localFocalPoint / _scale])));
+                            if (d.pointerCount == 1 && !_multi) {
+                              final s = _FStroke(_inks[_ink], _width, [d.localFocalPoint / _scale]);
+                              _live = s;
+                              setState(() => _lines.add(s));
                             }
                           },
                           onScaleUpdate: (d) {
-                            if (d.focalPointDelta.distance > 1) _moved = true;
+                            if (d.focalPointDelta.distance > 1 || (d.scale - 1).abs() > 0.05) _moved = true;
                             if (d.pointerCount >= 2) {
                               setState(() => _scale = (_startScale * d.scale).clamp(1.0, 3.0));
-                            } else if (_lines.isNotEmpty) {
-                              setState(() => _lines.last.points.add(d.localFocalPoint / _scale));
+                            } else if (_live != null) {
+                              setState(() => _live!.points.add(d.localFocalPoint / _scale));
                             }
                           },
                           child: Stack(
@@ -2252,17 +2263,24 @@ const todo = () =>
                               ),
                               const SizedBox(width: 12),
                               Expanded(
-                                child: Stack(
+                                child: Align(
                                   alignment: Alignment.centerLeft,
-                                  children: [
-                                    Text(x.title, style: TextStyle(fontSize: 16, color: x.done ? Colors.black38 : Colors.black87)),
-                                    // 취소선이 왼쪽에서 오른쪽으로 그어진다
-                                    TweenAnimationBuilder<double>(
-                                      tween: Tween(end: x.done ? 1 : 0),
-                                      duration: const Duration(milliseconds: 250),
-                                      builder: (context, w, _) => FractionallySizedBox(widthFactor: w, child: Container(height: 2, color: Colors.black26)),
-                                    ),
-                                  ],
+                                  child: Stack(
+                                    children: [
+                                      Text(x.title, style: TextStyle(fontSize: 16, color: x.done ? Colors.black38 : Colors.black87)),
+                                      // 취소선이 글자 폭만큼 왼쪽에서 오른쪽으로 그어진다
+                                      Positioned.fill(
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: TweenAnimationBuilder<double>(
+                                            tween: Tween(end: x.done ? 1 : 0),
+                                            duration: const Duration(milliseconds: 250),
+                                            builder: (context, w, _) => FractionallySizedBox(widthFactor: w, child: Container(height: 2, color: Colors.black26)),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               Container(
@@ -3399,6 +3417,7 @@ class _FSwipeSetState extends State<_FSwipeSet> {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(color: done ? const Color(0xFFD3F9D8) : const Color(0xFFF1F3F5), borderRadius: BorderRadius.circular(14)),
           child: Stack(
+            alignment: Alignment.centerLeft,
             children: [
               if (!done) AnimatedContainer(duration: Duration(milliseconds: _x == 0 ? 250 : 0), width: _x * 1.6, color: const Color(0xFF69DB7C).withValues(alpha: (_x / 160).clamp(0.0, 1.0))),
               AnimatedContainer(
