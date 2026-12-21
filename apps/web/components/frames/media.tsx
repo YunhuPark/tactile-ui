@@ -477,7 +477,7 @@ function Scene({ filter = "none" }: { filter?: string }) {
   return (
     <div className="absolute inset-0" style={{ filter }}>
       <div className="absolute inset-0" style={{ background: "linear-gradient(180deg,#F9A86B 0%,#F47C6B 35%,#7A5BA8 70%,#2E3A6B 100%)" }} />
-      <div className="absolute left-1/2 top-[38%] size-24 -translate-x-1/2 rounded-full bg-[#FFE29A]" />
+      <div className="absolute left-1/2 top-[38%] aspect-square w-[27%] -translate-x-1/2 rounded-full bg-[#FFE29A]" />
       <div className="absolute inset-x-0 bottom-0 h-[38%] bg-[#1F2A4A]" style={{ clipPath: "polygon(0 40%,18% 10%,35% 35%,55% 0,75% 30%,100% 8%,100% 100%,0 100%)" }} />
     </div>
   );
