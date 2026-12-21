@@ -3104,6 +3104,8 @@ function FSheet({ open, onClose, label, children }: { open: boolean; onClose: ()
       >
         <View style={{ alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.12)", marginBottom: 14 }} />
         {children}
+        {/* 통통 튀어 살짝 더 올라갈 때 아래가 비지 않게 */}
+        <View style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 200, backgroundColor: "#fff" }} />
       </Animated.View>
     </View>
   );

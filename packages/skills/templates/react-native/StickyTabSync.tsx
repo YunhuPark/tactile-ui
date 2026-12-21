@@ -87,14 +87,14 @@ export function StickyTabSync({
     scroll.current?.scrollTo({ y: starts.value[i], animated: !reduce });
   };
 
-  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: ix.value }], width: iw.value }));
+  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: ix.value + 10 }], width: Math.max(0, iw.value - 20) }));
 
   return (
     <Animated.ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={16} stickyHeaderIndices={[header ? 1 : 0]} style={{ backgroundColor }}>
       {header ? <View>{header}</View> : null}
 
       <View style={[styles.tabBar, { height: tabHeight, backgroundColor }]}>
-        <ScrollView ref={tabScroll} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist">
+        <ScrollView ref={tabScroll} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={styles.tabs}>
           {sections.map((s, i) => (
             <Pressable
               key={s.key}
@@ -138,8 +138,9 @@ export function StickyTabSync({
 
 const styles = StyleSheet.create({
   tabBar: { justifyContent: "center" },
-  tab: { paddingHorizontal: 16, justifyContent: "center" },
+  tabs: { paddingHorizontal: 8 },
+  tab: { paddingHorizontal: 14, justifyContent: "center" },
   tabText: { fontSize: 15, fontWeight: "700" },
-  indicator: { position: "absolute", left: 0, bottom: 0, height: 2, borderRadius: 1 },
+  indicator: { position: "absolute", left: 0, bottom: 0, height: 3, borderRadius: 1.5 },
   line: { position: "absolute", left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: "#E5E8EB" },
 });

@@ -119,7 +119,7 @@ function Avatar({ tx, hidden, size, style }: { tx: Tx; hidden?: boolean; size: n
         width: size,
         height: size,
         borderRadius: size,
-        background: "color-mix(in srgb, var(--brand) 12%, white)",
+        background: "color-mix(in srgb, var(--brand) 12%, transparent)",
         fontSize: size * 0.45,
         ...style,
       }}

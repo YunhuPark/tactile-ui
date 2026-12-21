@@ -7198,7 +7198,7 @@ const club = () =>
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
-                    height: 44,
+                    height: 36,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -7206,7 +7206,7 @@ const club = () =>
                         for (final t in _tags)
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
-                            child: _FChip(label: t, on: t == _tag, onTap: () => setState(() => _tag = t)),
+                            child: Center(child: _FChip(label: t, on: t == _tag, onTap: () => setState(() => _tag = t))),
                           ),
                       ],
                     ),

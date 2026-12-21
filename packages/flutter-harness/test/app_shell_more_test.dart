@@ -64,7 +64,7 @@ void main() {
     await tester.enterText(field, '없는 말');
     await frames(tester, 10);
     expect(find.text('찾는 것이 없어요'), findsOneWidget);
-    await tester.tap(find.byType(BackButton).hitTestable());
+    await tester.tap(find.byTooltip('뒤로').hitTestable());
     await frames(tester, 60);
     expect(find.byType(TextField).hitTestable(), findsNothing);
     expect(tester.takeException(), isNull);
