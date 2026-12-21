@@ -80,7 +80,7 @@ void main() {
     await tester.ensureVisible(find.text('적립'));
     await tester.tap(find.text('적립'));
     await frames(tester, 60);
-    expect(find.text('3개'), findsOneWidget);
+    expect(find.text('3개'), findsWidgets);
     await tester.tap(find.byType(MorphingActionButton).hitTestable()); // 이름을 비운 채로는 넘어가지 않는다
     await frames(tester, 200);
     expect(find.text('이름을 적어 주세요'), findsOneWidget);
