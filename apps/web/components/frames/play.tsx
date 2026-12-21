@@ -35,7 +35,7 @@ function Bouncy({ children, onClick, className = "", style }: { children: ReactN
 
 /* ───────────── 게임: 보상 상자를 흔들어 열면 조각이 터진다 ───────────── */
 
-const GAME_PEEK: Record<string, string> = { 상점: "🛒 오늘의 특가 3개 · 자정에 바뀌어요", 가방: "🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인", 친구: "🟢 지금 접속 중 2명 · 함께 모험 가능" };
+const GAME_PEEK: Record<string, string> = { 모험: "🗺️ 별숲으로 출발! 도착하면 알려 드려요", 상점: "🛒 오늘의 특가 3개 · 자정에 바뀌어요", 가방: "🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인", 친구: "🟢 지금 접속 중 2명 · 함께 모험 가능" };
 
 export function GameReward() {
   const confetti = useRef<ConfettiHandle>(null);
@@ -101,7 +101,7 @@ export function GameReward() {
       </XRay>
       <XRay label="BouncyButton" className="mt-auto block pb-5">
         <div className="space-y-3">
-          <Bouncy onClick={() => setState("shut")} className="h-16 w-full rounded-[20px] text-[19px] font-extrabold text-[#1E1B4B] shadow-[0_6px_0_#B45309]" style={{ background: "#FCD34D" }}>
+          <Bouncy onClick={() => { setState("shut"); setPeek((p) => (p === "모험" ? null : "모험")); }} className="h-16 w-full rounded-[20px] text-[19px] font-extrabold text-[#1E1B4B] shadow-[0_6px_0_#B45309]" style={{ background: "#FCD34D" }}>
             모험 떠나기
           </Bouncy>
           <div className="grid grid-cols-3 gap-3">

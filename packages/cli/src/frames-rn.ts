@@ -104,7 +104,7 @@ const game = () =>
     [react("useRef", "useState"), rn("Animated", "Pressable", "StyleSheet", "Text", "View")],
     `
 /** 분야 화면 — 첫 탭. 보상 상자를 흔들어 열면 코인이 튄다. */
-const F_PEEK: Record<string, string> = { 상점: "🛒 오늘의 특가 3개 · 자정에 바뀌어요", 가방: "🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인", 친구: "🟢 지금 접속 중 2명 · 함께 모험 가능" };
+const F_PEEK: Record<string, string> = { 모험: "🗺️ 별숲으로 출발! 도착하면 알려 드려요", 상점: "🛒 오늘의 특가 3개 · 자정에 바뀌어요", 가방: "🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인", 친구: "🟢 지금 접속 중 2명 · 함께 모험 가능" };
 
 function Frame({ topInset }: { topInset: number }) {
   const confetti = useRef<ConfettiBurstHandle>(null);
@@ -140,6 +140,7 @@ function Frame({ topInset }: { topInset: number }) {
   const again = () => {
     setOpen(false);
     lid.setValue(0);
+    setPeek((p) => (p === "모험" ? null : "모험")); // 실제 앱: 모험 화면으로 넘어간다
   };
   const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ["-12deg", "12deg"] });
   return (

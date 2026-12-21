@@ -95,7 +95,7 @@ const game = () =>
     stateful(
       `  final _confetti = GlobalKey<ConfettiBurstState>();
   late final AnimationController _shake = AnimationController(vsync: this, duration: const Duration(milliseconds: 340));
-  static const _peeks = {'상점': '🛒 오늘의 특가 3개 · 자정에 바뀌어요', '가방': '🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인', '친구': '🟢 지금 접속 중 2명 · 함께 모험 가능'};
+  static const _peeks = {'모험': '🗺️ 별숲으로 출발! 도착하면 알려 드려요', '상점': '🛒 오늘의 특가 3개 · 자정에 바뀌어요', '가방': '🧪 물약 2 · 🗝️ 열쇠 1 · 🪙 코인', '친구': '🟢 지금 접속 중 2명 · 함께 모험 가능'};
   int _coins = 1240;
   bool _busy = false;
   bool _open = false;
@@ -187,7 +187,10 @@ const game = () =>
                   color: const Color(0xFFFCD34D),
                   ink: const Color(0xFF1E1B4B),
                   shadow: const Color(0xFFB45309),
-                  onTap: () => setState(() => _open = false),
+                  onTap: () => setState(() {
+                    _open = false;
+                    _peek = _peek == '모험' ? null : '모험'; // 실제 앱: 모험 화면으로 넘어간다
+                  }),
                 ),
                 const SizedBox(height: 12),
                 Row(
