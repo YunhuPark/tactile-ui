@@ -1349,7 +1349,8 @@ function FBlock({ ev, onMove, onMenu, onDrag }: { ev: FEv; onMove: (start: numbe
       },
       onPanResponderMove: (_, g) => {
         const max = 12 * F_HOUR - (now.current.ev.len / 60) * F_HOUR;
-        const v = Math.max(0, Math.min(max, from.current + g.dy));
+        // 움직인 양을 더해 가는 g.dy 는 웹에서 어긋날 수 있다. 시각이 정해지는 곳이라 처음 자리와 바로 견준다
+        const v = Math.max(0, Math.min(max, from.current + g.moveY - g.y0));
         setY(v);
         const st = fSnap(v);
         if (st !== last.current) {

@@ -99,7 +99,7 @@ export function CollapsingHeaderScrollView({
         </Animated.ScrollView>
       )}
 
-      <View pointerEvents="box-none" style={[styles.bar, { paddingTop: topInset, height: topInset + collapsedHeight, backgroundColor }]}>
+      <View pointerEvents={right ? "box-none" : "none"} style={[styles.bar, { paddingTop: topInset, height: topInset + collapsedHeight, backgroundColor }]}>
         {/* 큰 타이틀이 헤더 역할을 하므로 작은 타이틀은 스크린리더에서 숨긴다(두 번 읽힘 방지). */}
         <Animated.Text
           accessibilityElementsHidden

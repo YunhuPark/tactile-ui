@@ -66,7 +66,10 @@ export function DoubleTapLike({
   }, [liked, reduce, button, stiffness, damping, mass]);
 
   const onTap = (e: GestureResponderEvent) => {
-    const { locationX: x, locationY: y } = e.nativeEvent;
+    // 웹(react-native-web)에서는 누른 자리가 offsetX·Y 로 온다
+    const at = e.nativeEvent as GestureResponderEvent["nativeEvent"] & { offsetX?: number; offsetY?: number };
+    const x = at.locationX ?? at.offsetX ?? 0;
+    const y = at.locationY ?? at.offsetY ?? 0;
     const t = Date.now();
     const twice = t - tap.current.t < DOUBLE_MS && Math.hypot(x - tap.current.x, y - tap.current.y) < 40;
     tap.current = { t: twice ? 0 : t, x, y };

@@ -2972,11 +2972,11 @@ const health = () =>
                       progress: _go ? r.$2 : 0,
                       size: r.$3,
                       strokeWidth: 20,
-                      child: const SizedBox.shrink(),
                       color: r.$1,
                       trackColor: r.$1.withValues(alpha: 0.2),
                       semanticLabel: '\${r.$4} \${(r.$2 * 100).round()}%',
                       spring: kSpring,
+                      child: const SizedBox.shrink(), // 겹친 링 가운데에 숫자를 쓰지 않는다
                     ),
                 ],
               ),

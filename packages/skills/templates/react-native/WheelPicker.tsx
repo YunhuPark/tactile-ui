@@ -86,6 +86,13 @@ function Wheel({ items, label, start, visible, height, onPick }: { items: string
     Haptics.selectionAsync();
     onPick(i);
   };
+  // contentOffset 을 모르는 곳(웹)에서도 처음 자리에서 시작하게 한 번 맞춘다
+  const placed = useRef(false);
+  const place = () => {
+    if (placed.current) return;
+    placed.current = true;
+    if (first > 0) scroll.current?.scrollTo({ y: first * height, animated: false });
+  };
   const go = (i: number) => {
     if (i >= 0 && i <= last) scroll.current?.scrollTo({ y: i * height, animated: !reduce });
   };
@@ -108,6 +115,7 @@ function Wheel({ items, label, start, visible, height, onPick }: { items: string
         decelerationRate="fast"
         scrollEventThrottle={16}
         contentOffset={{ x: 0, y: first * height }}
+        onLayout={place}
         onScroll={onScroll}
         contentContainerStyle={{ paddingVertical: ((visible - 1) / 2) * height }}
       >
