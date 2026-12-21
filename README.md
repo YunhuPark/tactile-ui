@@ -8,6 +8,8 @@ AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한
 스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. Flutter는 모션 49종·키트 8종 전부, React Native(Expo)도 모션 49종·키트 8종을 모두 지원합니다.
 
 - **라이브 데모:** https://tactile-ui-gules.vercel.app — 모션 쇼케이스 · [AI App Director](https://tactile-ui-gules.vercel.app/director) · [CLI 문서](https://tactile-ui-gules.vercel.app/docs)
+- **분야별 예시 앱:** [체험](https://tactile-ui-gules.vercel.app/explore) — 분야마다 그 분야 앱의 손짓(밀기 · 끌기 · 꾹 누르기 · 두 손가락)을 넣은 첫 화면. 폰에서 「홈 화면에 추가」하면 주소창 없이 앱처럼 열립니다.
+- **폰에서 만져 보기:** CLI가 만드는 Flutter · React Native 앱 뼈대를 웹으로 빌드한 모음 — [Flutter](https://yunhupark.github.io/tactile-ui/flutter/) · [React Native](https://yunhupark.github.io/tactile-ui/rn/)
 - **npm:** [`tactile-ui`](https://www.npmjs.com/package/tactile-ui) — `npx tactile-ui init`
 
 ## v1.0에 들어 있는 것
@@ -19,7 +21,8 @@ AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한
 | `packages/skills/templates/flutter/` | 모션 49종 + 스타터 키트 8종(Fintech & Wallet · Security & Onboarding · Social & Discovery · Delivery & Live Status · Local Commerce & Market · Health & Habit Tracker · Media & Editorial Reader · AI Assistant Workspace) (서드파티 패키지 0개, Flutter 3.50.2에서 `flutter analyze` 경고 0) |
 | `packages/skills/templates/react-native/` · `packages/skills/react-native/` | React Native(Expo) 템플릿 49종 전부와 RN용 규칙·`/tactile-audit`·`/tactile-polish`·`/tactile-flow`·`/tactile-scaffold`. 36종은 `expo-haptics`만, 스크롤·제스처·화면 전환이 UI 스레드에서 돌아야 하는 템플릿(Collapsing Header · Hero Card · Pinch Zoom 등)은 Expo 기본 포함인 Reanimated·Gesture Handler까지 사용 (Expo SDK 54 버전으로 `tsc --strict`·Jest 검증) |
 | `registry.json` / `registry.schema.json` | 모션 메타데이터와 기여 규격 (`motionId · category · physics · hapticPattern · codePath`) |
-| `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) |
+| `apps/web` | Next.js 3단 인터랙티브 쇼케이스 (스테이지 · X-Ray · 0.2x 슬로우 · QR 프리뷰 · 코드 바인딩) + 분야별 예시 앱(`/explore`) |
+| `packages/rn-gallery` · `packages/gallery-site` | 분야별 첫 화면을 Flutter 웹 · Expo 웹으로 묶은 「폰에서 만져 보기」 모음 (GitHub Pages) |
 
 ## 모션 49종
 
@@ -68,6 +71,15 @@ Flutter 또는 React Native 프로젝트 루트에서 실행합니다. `pubspec.
 | React Native 템플릿 | `cd packages/rn-harness` → `npm ci` → `node prepare.mjs` → `npm run typecheck` · `npm test` |
 
 `packages/flutter-harness`와 `packages/rn-harness`는 템플릿을 사용자와 똑같이 CLI로 설치한 뒤 각각 `flutter analyze`·위젯 테스트, `tsc --strict`·Jest를 돌립니다. PR과 `main` 푸시마다 GitHub Actions가 네 가지를 모두 실행합니다.
+
+### 폰에서 만져 보기 모음 (`.github/workflows/gallery.yml`)
+
+두 하네스가 만든 분야별 첫 화면을 웹으로 빌드해 한 사이트로 묶습니다. `main`에 푸시하면 GitHub Pages(`/tactile-ui/flutter/` · `/tactile-ui/rn/`)에 올라갑니다.
+
+| 대상 | 명령 |
+|---|---|
+| Flutter 웹 | `cd packages/flutter-harness` → `node prepare.mjs` → `flutter build web -t lib/gallery.dart --base-href /tactile-ui/flutter/` |
+| React Native 웹 | `cd packages/rn-harness` → `npm ci` → `node prepare.mjs`, 이어서 `cd ../rn-gallery` → `npm ci` → `node prepare.mjs` → `npx expo export --platform web` |
 
 ## 기여하기
 
