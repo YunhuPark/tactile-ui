@@ -89,7 +89,7 @@ ${specs.map((s, n) => `  testWidgets(${dart(`${s.frame} 화면`)}, (tester) asyn
 writeFileSync(
   join(here, "lib/gallery.dart"),
   `// prepare.mjs 가 만든다 — 분야별 첫 화면을 골라 띄우는 모음 앱. 웹으로 빌드해 폰에서 손짓을 시험한다.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 ${specs.map((_, n) => `import 'tactile/frame_${n}.dart' as f${n};`).join("\n")}
 
 const _names = <String>[${specs.map((s) => dart(s.frame)).join(", ")}];
