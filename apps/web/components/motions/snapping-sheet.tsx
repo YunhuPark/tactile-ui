@@ -15,6 +15,7 @@ export function SnappingSheet({
   modal = false,
   onDismiss,
   onDetent,
+  scroll = false,
   children,
   ref,
 }: {
@@ -24,6 +25,8 @@ export function SnappingSheet({
   modal?: boolean;
   onDismiss?: () => void;
   onDetent?: (index: number) => void;
+  /** 내용이 시트보다 길면 안에서 스크롤한다 */
+  scroll?: boolean;
   children: ReactNode;
   ref?: Ref<SnappingSheetHandle>;
 }) {
@@ -119,9 +122,45 @@ export function SnappingSheet({
           <div className="flex justify-center py-2.5">
             <div className="h-[5px] w-9 rounded-full bg-black/15" />
           </div>
-          {children}
+          {scroll ? <SheetScroll height={H * detents[initial] - 25}>{children}</SheetScroll> : children}
         </motion.div>
       )}
+    </div>
+  );
+}
+
+/** 시트 안 스크롤. 넘칠 때만 끌기를 가져가고, 넘치지 않으면 어디를 끌어도 시트가 움직인다. */
+function SheetScroll({ height, children }: { height: number; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const down = (e: PointerEvent) => {
+      if (el.scrollHeight <= el.clientHeight + 1) return;
+      // 슬라이더·바퀴·밀기 버튼·글 칸은 제 손짓을 직접 받는다
+      for (let t = e.target as Element | null; t && t !== el; t = t.parentElement) {
+        if (/none|pan-y/.test(getComputedStyle(t).touchAction) || t.matches("input, textarea")) return;
+      }
+      e.stopPropagation(); // 시트를 끌지 않는다
+      if (e.pointerType !== "mouse" || e.button !== 0) return; // 손가락은 브라우저가 스크롤한다
+      const y0 = e.clientY;
+      const s0 = el.scrollTop;
+      const move = (m: PointerEvent) => (el.scrollTop = s0 - (m.clientY - y0));
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    };
+    el.addEventListener("pointerdown", down);
+    return () => el.removeEventListener("pointerdown", down);
+  }, []);
+  return (
+    <div ref={box} className="no-scrollbar overflow-y-auto overscroll-contain pb-6" style={{ maxHeight: height, touchAction: "pan-y" }}>
+      {children}
     </div>
   );
 }

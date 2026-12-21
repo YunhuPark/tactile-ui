@@ -622,6 +622,7 @@ export function SeatPicker() {
     }, 250);
     return () => clearTimeout(id);
   }, [queue]);
+  const [paid, setPaid] = useState(false);
   const total = picked.reduce((s, k) => s + GRADE[gradeOf(ROWS.indexOf(k[0]))].price, 0);
   if (queue > 0)
     return (
@@ -673,6 +674,7 @@ export function SeatPicker() {
                           whileTap={{ scale: 1.6 }}
                           onClick={() => {
                             haptic(on ? "selectionClick" : "lightImpact");
+                            setPaid(false);
                             setPicked((l) => (on ? l.filter((x) => x !== k) : l.length >= 2 ? [l[1], k] : [...l, k]));
                           }}
                           className={`size-[17px] rounded-[4px] ${c === 6 ? "mr-2" : ""}`}
@@ -690,11 +692,11 @@ export function SeatPicker() {
       </div>
       <div className="flex items-center gap-3 border-t border-white/10 px-4 py-3">
         <div className="flex-1">
-          <div className="text-[13px] text-white/55">{picked.length ? picked.join(", ") : "자리를 골라 주세요"}</div>
+          <div className="text-[13px] text-white/55" aria-live="polite">{paid ? `${picked.join(", ")} 예매했어요` : picked.length ? picked.join(", ") : "자리를 골라 주세요"}</div>
           <div className="text-[18px] font-extrabold tabular-nums">{total.toLocaleString()}원</div>
         </div>
-        <motion.button type="button" whileTap={{ scale: 0.96 }} disabled={!picked.length} onClick={() => haptic("mediumImpact")} className="h-12 rounded-[14px] bg-[#F43F5E] px-6 text-[16px] font-bold disabled:opacity-30">
-          결제하기
+        <motion.button type="button" whileTap={{ scale: 0.96 }} disabled={!picked.length || paid} onClick={() => { haptic("heavyImpact"); setPaid(true); }} className={`h-12 rounded-[14px] px-6 text-[16px] font-bold ${paid ? "bg-white/15" : "bg-[#F43F5E] disabled:opacity-30"}`}>
+          {paid ? "예매 완료 ✓" : "결제하기"}
         </motion.button>
       </div>
     </div>

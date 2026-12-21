@@ -129,7 +129,7 @@ function Avatar({ tx, hidden, size, style }: { tx: Tx; hidden?: boolean; size: n
   );
 }
 
-function HeroDetail({ tx, onClose, renderBody }: { tx: Tx; onClose: () => void; renderBody?: (tx: Tx, hero: ReactNode) => ReactNode }) {
+export function HeroDetail({ tx, onClose, renderBody, facts }: { tx: Tx; onClose: () => void; renderBody?: (tx: Tx, hero: ReactNode) => ReactNode; /** 상세 아래에 적는 줄들 */ facts?: [string, string][] }) {
   const { node } = useScreen();
   const spring = useSpring();
   if (!node) return null;
@@ -200,7 +200,7 @@ function HeroDetail({ tx, onClose, renderBody }: { tx: Tx; onClose: () => void; 
         transition={{ delay: 0.18 }}
         className="relative mx-6 mt-6 space-y-4 text-[15px]"
       >
-        {(tx.amount !== undefined
+        {(facts ?? (tx.amount !== undefined
           ? [
               ["거래 일시", tx.date ?? "—"],
               ["거래 유형", "체크카드"],
@@ -209,7 +209,7 @@ function HeroDetail({ tx, onClose, renderBody }: { tx: Tx; onClose: () => void; 
           : [
               ["상태", "진행 중"],
               ["메모", "없음"],
-            ]
+            ])
         ).map(([k, v]) => (
           <div key={k} className="flex justify-between">
             <dt className="text-black/50">{k}</dt>

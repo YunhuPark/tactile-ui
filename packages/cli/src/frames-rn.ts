@@ -6189,6 +6189,7 @@ function Frame({ topInset }: { topInset: number }) {
     }, 250);
     return () => clearTimeout(id);
   }, [queue, gauge]);
+  const [paid, setPaid] = useState(false);
   const total = picked.reduce((s, k) => s + F_GRADE[fGradeOf(F_ROWS.indexOf(k[0]))].price, 0);
   if (queue > 0)
     return (
@@ -6250,6 +6251,7 @@ function Frame({ topInset }: { topInset: number }) {
                       onPress={() => {
                         if (on) Haptics.selectionAsync();
                         else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setPaid(false);
                         setPicked((l) => (on ? l.filter((x) => x !== k) : l.length >= 2 ? [l[1], k] : [...l, k]));
                       }}
                       style={({ pressed }) => [
@@ -6268,11 +6270,21 @@ function Frame({ topInset }: { topInset: number }) {
       </View>
       <View style={fs.foot}>
         <View style={fs.flex}>
-          <Text style={fs.picked}>{picked.length ? picked.join(", ") : "자리를 골라 주세요"}</Text>
+          <Text style={fs.picked}>{picked.length ? picked.join(", ") + (paid ? " 예매했어요" : "") : "자리를 골라 주세요"}</Text>
           <Text style={fs.total}>{fWon(total)}</Text>
         </View>
         <View style={[fs.pay, !picked.length && fs.off]}>
-          <FBtn label="결제하기" bg="#F43F5E" ink="#fff" height={48} onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)} />
+          <FBtn
+            label={paid ? "예매 완료 ✓" : "결제하기"}
+            bg={paid ? "#3A3A3A" : "#F43F5E"}
+            ink="#fff"
+            height={48}
+            onPress={() => {
+              if (!picked.length || paid) return;
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+              setPaid(true); // 실제 앱: 결제 화면으로 넘어간다
+            }}
+          />
         </View>
       </View>
     </View>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { BREATHE, COMPARE, PAGE, PIN, PLAYER, SCAN, FAN_CARD, FAN_COUNT, FIELD, FLIP, filterGroups, HEARTS, LIVE, liveDiff, liveFmt, liveNext, liveRows, ringGoal, ringLabel, STREAM, TRACK, WIZARD, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
 import { haptic } from "@/lib/haptics";
+import { useSpring } from "@/lib/physics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
 import { Press } from "@/components/screens";
 import { Deck, DepthPhoto, EditScope, ItemBody, LockScreen, MeRow, SearchBar, Story } from "@/components/shell-extras";
@@ -34,7 +35,7 @@ import { FilterChips, FilterFade } from "@/components/motions/filter-chips";
 import { FloatingPill, type PillContent } from "@/components/motions/floating-pill";
 import { GooeySegmented } from "@/components/motions/gooey-segmented";
 import { HapticSlider } from "@/components/motions/haptic-slider";
-import { HeroTxList, type Tx } from "@/components/motions/hero-cards";
+import { HeroDetail, HeroTxList, type Tx } from "@/components/motions/hero-cards";
 import { MagneticFab } from "@/components/motions/magnetic-fab";
 import { MorphingButton } from "@/components/motions/morphing-button";
 import { OnboardingIntro } from "@/components/motions/onboarding-intro";
@@ -645,7 +646,7 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
       </XRay>
       {open && (
         <XRay label="SnappingSheet" className="absolute inset-0 z-40">
-          <SnappingSheet ref={sheet} modal detents={sheetHeight(on)} onDismiss={() => setOpen(false)}>
+          <SnappingSheet ref={sheet} modal scroll detents={sheetHeight(on)} onDismiss={() => setOpen(false)}>
             <div className="px-5 pt-1">
               <div className="text-[22px] font-extrabold">{t.ctaLabel}</div>
               <div className="mt-1 text-[14px] text-black/50">{t.metricLabel}에 반영됩니다</div>
@@ -809,7 +810,10 @@ function Action({ t, on, celebrate, brand }: ScreenProps) {
   );
 }
 
-function Profile({ t, on }: ScreenProps) {
+function Profile({ t, i, on }: ScreenProps) {
+  const [sel, setSel] = useState<Tx | null>(null);
+  const spring = useSpring();
+  const rowId = (j: number) => 9000 + i * 100 + j; // 다른 목록의 줄과 겹치지 않게
   const switches = on("spring-toggle") ? switchItems(t, on("expandable-tile")) : [];
   const [lit, setLit] = useState<number[]>(() => switchItems(t, false).slice(0, 1));
   return (
@@ -832,15 +836,20 @@ function Profile({ t, on }: ScreenProps) {
             <motion.button
               key={it + j}
               whileTap={{ scale: 0.97 }}
-              onClick={() => haptic("lightImpact")}
-              className="flex h-14 w-full items-center justify-between rounded-2xl bg-white px-4 text-left text-[15px] font-semibold"
+              onClick={() => {
+                haptic("lightImpact");
+                setSel({ id: rowId(j), name: it, emoji: Array.from(it)[0] });
+              }}
+              className="relative flex h-14 w-full items-center justify-between px-4 text-left text-[15px] font-semibold"
             >
-              {it}
-              <span className="text-black/25">›</span>
+              {sel?.id !== rowId(j) && <motion.div layoutId={`tx-${rowId(j)}-surface`} transition={spring} className="absolute inset-0 bg-white" style={{ borderRadius: 16 }} />}
+              <span className="relative">{it}</span>
+              <span className="relative text-black/25">›</span>
             </motion.button>
           ))}
         </div>
       </CollapsingScreen>
+      <AnimatePresence>{sel && <HeroDetail key={sel.id} tx={sel} facts={[["상세 정보", "내용이 들어갈 자리예요"]]} onClose={() => setSel(null)} />}</AnimatePresence>
     </XRay>
   );
 }
@@ -921,8 +930,7 @@ export function ShellPreview({
   const navDark = !!fr?.dark && (i === 0 || !!fr.wrap);
   const t = spec.tabs[i];
   const setTab = onTab ?? setInner;
-  // 재생 화면 틀은 재생 막대를 탭 위에 따로 띄우므로 카드로 또 넣지 않는다
-  const on = (m: ShellMotion) => spec.motions.includes(m) && motionTabs(spec, m).includes(i) && !(fr && (i === 0 || (fr.wrap && m === "mini-player")));
+  const on = (m: ShellMotion) => spec.motions.includes(m) && motionTabs(spec, m).includes(i) && !(fr && i === 0);
 
   const confetti = useRef<ConfettiHandle>(null);
   const [pill, setPill] = useState<PillContent | null>(null);
@@ -988,16 +996,11 @@ export function ShellPreview({
       </nav>
     </>
   );
+  const body = Wrap ? <Wrap>{page}</Wrap> : page;
   return (
     <ScreenRoot>
       <AvatarLook.Provider value={avatarLook(spec)}>
-        {Wrap ? (
-          <Wrap>{page}</Wrap>
-        ) : spec.motions.includes("stacked-card-modal") ? (
-          <EditScope>{page}</EditScope>
-        ) : (
-          page
-        )}
+        {spec.motions.includes("stacked-card-modal") ? <EditScope>{body}</EditScope> : body}
       </AvatarLook.Provider>
       <FloatingPill content={pill} expanded={wide} onToggle={() => setWide((x) => !x)} />
       <div className="pointer-events-none absolute inset-0 z-50">

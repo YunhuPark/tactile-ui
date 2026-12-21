@@ -224,7 +224,7 @@ export const ITEMS: CatalogItem[] = [
     widget: "RollingCounter",
     haptics: [],
     rules: ["R1"],
-    try: "아래 버튼으로 금액을 바꿔 보세요. 0.2x 슬로우를 켜면 자릿수별 시차가 보입니다.",
+    try: "아래 버튼으로 금액을 바꿔 보세요. 오른쪽 [개발자용]에서 [천천히]를 켜면 자릿수마다 늦게 구르는 게 보여요.",
   },
   {
     id: "slide-to-act",
@@ -673,7 +673,7 @@ export const ITEMS: CatalogItem[] = [
     widget: "GooeySegmentedControl",
     haptics: [{ at: "탭 전환", type: "selectionClick" }],
     rules: ["R1", "R3", "R4", "A1"],
-    try: "맨 오른쪽 탭을 눌러 선택 표시가 늘어나는 걸 보고, 0.2x 슬로우로 목이 가늘어지는 순간을 보세요.",
+    try: "맨 오른쪽 탭을 눌러 선택 표시가 늘어나는 걸 보고, [개발자용]에서 [천천히]를 켜고 목이 가늘어지는 순간도 보세요.",
   },
   {
     id: "fan-card-stack",
@@ -685,7 +685,7 @@ export const ITEMS: CatalogItem[] = [
     widget: "FanCardStack",
     haptics: [{ at: "펼침·접힘", type: "lightImpact" }, { at: "선택", type: "selectionClick" }],
     rules: ["R1", "R3", "R4", "R6", "A1"],
-    try: "카드 더미를 눌러 부채꼴로 펼친 뒤 다른 카드를 골라 보세요. 0.2x 슬로우로 바깥 카드가 늦게 따라오는 시차를 보세요.",
+    try: "카드 더미를 눌러 부채꼴로 펼친 뒤 다른 카드를 골라 보세요. [개발자용]에서 [천천히]를 켜면 바깥 카드가 늦게 따라오는 게 보여요.",
   },
   {
     id: "progress-ring",

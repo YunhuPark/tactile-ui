@@ -1223,6 +1223,7 @@ const STORY = [
 ];
 
 function BentoDemo() {
+  const [made, setMade] = useState(false);
   return (
     <ScreenRoot>
       <div style={{ background: BG }}>
@@ -1255,8 +1256,14 @@ function BentoDemo() {
           }))}
           footer={
             <div className="px-5 pb-14 pt-4">
-              <Press primary onClick={() => haptic("heavyImpact")}>
-                통장 만들기
+              <Press
+                primary
+                onClick={() => {
+                  haptic("heavyImpact");
+                  setMade(!made);
+                }}
+              >
+                {made ? "통장을 만들었어요 ✓" : "통장 만들기"}
               </Press>
             </div>
           }
@@ -1283,7 +1290,7 @@ function ParallaxDemo() {
       <div style={{ background: BG }}>
         <StatusBar />
       </div>
-      <div ref={list} className="no-scrollbar flex-1 overflow-y-auto px-5 pb-14" style={{ background: BG }}>
+      <div ref={list} className="no-scrollbar relative flex-1 overflow-y-auto px-5 pb-14" style={{ background: BG }}>
         <h1 className="pb-3 pt-3 text-[28px] font-bold tracking-tight">이번 주말 어디 갈까</h1>
         <XRay label="ParallaxCard" className="flex flex-col gap-4">
           {PLACES.map((p) => (
@@ -2334,13 +2341,21 @@ const PIN_SPOTS = [
 
 function PinDemo() {
   const [at, setAt] = useState(1);
+  const [called, setCalled] = useState(-1);
   return (
     <DemoPage title="어디서 탈까요" hint="지도를 끌었다 놓아 보세요. 핀이 들렸다가 가까운 장소에 맞춰 내려앉아요.">
       <XRay label="DragPin">
         <DragPin spots={PIN_SPOTS} value={at} onChange={setAt} height={320} />
       </XRay>
-      <Tap onClick={() => {}} className="mt-4 h-12 w-full rounded-[14px] text-[15px] font-bold text-white" style={{ background: "var(--brand)" }}>
-        {PIN_SPOTS[at].label}에서 타기
+      <Tap
+        onClick={() => {
+          haptic("mediumImpact");
+          setCalled(called === at ? -1 : at);
+        }}
+        className="mt-4 h-12 w-full rounded-[14px] text-[15px] font-bold text-white"
+        style={{ background: called === at ? "#191F28" : "var(--brand)" }}
+      >
+        {called === at ? "차를 불렀어요 ✓ 누르면 취소" : `${PIN_SPOTS[at].label}에서 타기`}
       </Tap>
     </DemoPage>
   );

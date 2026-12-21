@@ -100,6 +100,15 @@ export function PinchZoom({
     y.set(rubber(focal.y - cy * sc, b.minY, b.maxY, 0.4));
   };
 
+  /** 손짓을 끝까지 받는다. 누르자마자 잡으면 안에 있는 버튼(좌석 등)이 눌리지 않으니, 끌기 시작한 뒤에만 부른다. */
+  const hold = (pointerId: number) => {
+    try {
+      if (!box.current!.hasPointerCapture(pointerId)) box.current!.setPointerCapture(pointerId);
+    } catch {
+      // 캡처할 수 없는 포인터(일부 합성 이벤트)도 제스처는 계속 받는다.
+    }
+  };
+
   // 트랙패드 핀치는 ctrl+wheel 로 들어온다 (기본 동작 막으려면 passive:false).
   useEffect(() => {
     const el = box.current!;
@@ -135,12 +144,8 @@ export function PinchZoom({
       tabIndex={0}
       className="relative h-full w-full touch-none select-none overflow-hidden outline-none"
       onPointerDown={(e) => {
-        try {
-          box.current!.setPointerCapture(e.pointerId);
-        } catch {
-          // 캡처할 수 없는 포인터(일부 합성 이벤트)도 제스처는 계속 받는다.
-        }
         pointers.current.set(e.pointerId, local(e));
+        if (pointers.current.size > 1) hold(e.pointerId);
         begin();
       }}
       onPointerMove={(e) => {
@@ -148,6 +153,7 @@ export function PinchZoom({
         pointers.current.set(e.pointerId, local(e));
         const ps = [...pointers.current.values()];
         const st = start.current;
+        if (ps.length === 1 && Math.hypot(ps[0].x - st.focal.x, ps[0].y - st.focal.y) > 6) hold(e.pointerId);
         if (ps.length > 1) {
           const focal = { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 };
           applyScale(st.s * (Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) / st.dist), focal);

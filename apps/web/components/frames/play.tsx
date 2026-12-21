@@ -314,9 +314,10 @@ export function PianoPractice() {
               key={k}
               type="button"
               aria-label={k}
-              whileTap={{ y: 4, background: "#E5E7EB" }}
+              whileTap={{ y: 4, backgroundColor: "#E5E7EB" }}
               onPointerDown={() => press(k)}
-              className="flex flex-1 items-end justify-center rounded-b-[10px] bg-white pb-3 text-[14px] font-bold text-black/60"
+              className="flex flex-1 items-end justify-center rounded-b-[10px] pb-3 text-[14px] font-bold text-black/60"
+              style={{ backgroundColor: "#FFFFFF" }}
             >
               {k}
             </motion.button>

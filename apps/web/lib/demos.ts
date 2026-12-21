@@ -856,11 +856,11 @@ const SHELL: Record<ShellMotion, (c: Ctx) => Demo> = {
   "swipe-action-row": plain(async (d) => {
     await rows(d);
     await d.drag(ROW, -90, 0, { at: [0.8, 0.5] }, 1000);
-    await d.drag(ROW, -300, 0, { at: [0.95, 0.5], ms: 700 }, 1300);
+    await d.drag(ROW, -300, 0, { at: [0.8, 0.5], ms: 700 }, 1300); // 오른쪽 끝에는 순서 바꾸기 손잡이가 있을 수 있다
   }),
   "undo-snackbar": (c) => async (d) => {
     await rows(d);
-    if (c.spec.motions.includes("swipe-action-row")) await d.drag(ROW, -330, 0, { at: [0.96, 0.5], ms: 700 }, 1100);
+    if (c.spec.motions.includes("swipe-action-row")) await d.drag(ROW, -330, 0, { at: [0.8, 0.5], ms: 700 }, 1100);
     else {
       await d.hold(ROW, 900, [0.4, 0.5], 700);
       await d.tap("삭제", undefined, 1100);
@@ -967,7 +967,7 @@ const SHELL: Record<ShellMotion, (c: Ctx) => Demo> = {
   }),
   "scrollytelling-bento": plain(async (d) => {
     await d.tap("css:[data-part=ScrollytellingBento] button", undefined, 1400);
-    await d.scroll("css:[role=dialog]", 900, 2600, 700);
+    await d.scroll('css:[role=dialog][aria-label="앱 둘러보기"]', 900, 2600, 700);
   }),
   "pinch-zoom": plain(async (d) => {
     await openRow(d);

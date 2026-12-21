@@ -9048,6 +9048,7 @@ const seats = () =>
   int _queue = 1240;
   final Set<String> _on = {};
   final List<String> _picked = [];
+  bool _paid = false;
   Timer? _t;
 
   static String _gradeOf(int r) => r < 3 ? 'VIP' : (r < 6 ? 'R' : 'S');
@@ -9076,6 +9077,7 @@ const seats = () =>
   void _pick(String k, bool on) {
     on ? HapticFeedback.selectionClick() : HapticFeedback.lightImpact();
     setState(() {
+      _paid = false;
       if (on) {
         _picked.remove(k);
       } else {
@@ -9228,7 +9230,7 @@ const seats = () =>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_picked.isEmpty ? '자리를 골라 주세요' : _picked.join(', '), style: const TextStyle(color: Colors.white54, fontSize: 13)),
+                        Text(_picked.isEmpty ? '자리를 골라 주세요' : _picked.join(', ') + (_paid ? ' 예매했어요' : ''), style: const TextStyle(color: Colors.white54, fontSize: 13)),
                         Text(_fWon(total), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
                       ],
                     ),
@@ -9237,7 +9239,18 @@ const seats = () =>
                     opacity: _picked.isEmpty ? 0.3 : 1,
                     child: SizedBox(
                       width: 120,
-                      child: _FBouncy(label: '결제하기', height: 48, color: const Color(0xFFF43F5E), ink: Colors.white, shadow: const Color(0xFF9F1239), onTap: () => HapticFeedback.mediumImpact()),
+                      child: _FBouncy(
+                        label: _paid ? '예매 완료 ✓' : '결제하기',
+                        height: 48,
+                        color: _paid ? const Color(0xFF3A3A3A) : const Color(0xFFF43F5E),
+                        ink: Colors.white,
+                        shadow: _paid ? const Color(0xFF222222) : const Color(0xFF9F1239),
+                        onTap: () {
+                          if (_picked.isEmpty || _paid) return;
+                          HapticFeedback.heavyImpact();
+                          setState(() => _paid = true); // 실제 앱: 결제 화면으로 넘어간다
+                        },
+                      ),
                     ),
                   ),
                 ],

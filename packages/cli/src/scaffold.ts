@@ -114,6 +114,8 @@ const FIRST_KIND_ONLY: readonly ShellMotion[] = [
 export function motionTabs(spec: Pick<AppSpec, "tabs"> & { frame?: string }, id: ShellMotion): number[] {
   // 분야 화면이 있으면 첫 탭은 그 화면이 차지하므로 고른 기법을 두지 않는다.
   const first = frameInfo(spec.frame) ? 1 : 0;
+  // 음악 화면은 재생 막대를 모든 탭 위에 이미 띄운다. 카드로 또 넣지 않는다.
+  if (id === "mini-player" && frameInfo(spec.frame)?.kind === "music") return [];
   // 부채꼴 카드는 두 장 이상 있어야 펼칠 수 있다.
   const at = (kinds: readonly ScreenKind[]) =>
     spec.tabs.flatMap((t, i) => (i >= first && kinds.includes(t.kind) && (id !== "fan-card-stack" || t.items.length >= 2) ? [i] : []));
@@ -2385,7 +2387,7 @@ ${trackCard}${homeCards}${list(t, i, 72)}
       </CollapsingHeaderScrollView>
       <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={() => setOpen(false)}>
 ${keyboard(`        <SnappingSheet detents={${sheetDetents(shake, on("haptic-slider", i), wheel, fan) ?? "[0.45, 0.9]"}} initialDetent={0} animateIn spring={SPRING} onDismiss={() => setOpen(false)}>
-          ${fan || (wheel && shake) ? `<ScrollView contentContainerStyle={styles.sheet} keyboardShouldPersistTaps="handled">` : "<View style={styles.sheet}>"}
+          ${fan || (wheel && shake) ? `<ScrollView contentContainerStyle={[styles.sheet, { paddingBottom: 140 }]} keyboardShouldPersistTaps="handled">` : "<View style={styles.sheet}>"}
             <Text style={styles.sheetTitle}>{${jsStr(t.ctaLabel)}}</Text>
             <Text style={styles.muted}>{${jsStr(`${t.metricLabel}에 반영됩니다`)}}</Text>
 ${shake ? indent(rnField, 12) : ""}${fan ? indent(rnFan, 12) : ""}${wheel ? indent(rnWheel, 12) : ""}${on("haptic-slider", i) ? indent(rnAmount, 12) : ""}            <View style={{ height: 28 }} />

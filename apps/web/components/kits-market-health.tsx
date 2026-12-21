@@ -80,7 +80,7 @@ export function MarketKit() {
       <div className="bg-white">
         <StatusBar />
       </div>
-      <div ref={list} className="no-scrollbar flex-1 overflow-y-auto bg-white pb-14">
+      <div ref={list} className="no-scrollbar relative flex-1 overflow-y-auto bg-white pb-14">
         <h1 className="px-5 pb-2 pt-3 text-[26px] font-extrabold tracking-tight">역삼동</h1>
         <div className="px-5">
           <XRay label="ParallaxCard">

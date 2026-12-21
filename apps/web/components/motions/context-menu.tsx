@@ -16,6 +16,7 @@ export function ContextMenu({ children, actions, label, ghost }: { children: Rea
   const el = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const held = useRef(false);
+  const from = useRef({ x: 0, y: 0 });
   const [pressing, setPressing] = useState(false);
   const [open, setOpen] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const { node: screen } = useScreen();
@@ -52,8 +53,9 @@ export function ContextMenu({ children, actions, label, ghost }: { children: Rea
         ref={el}
         animate={{ scale: pressing ? 0.95 : 1 }}
         transition={{ duration: (pressing ? 0.45 : 0.16) * timeScale, ease: "easeOut" }}
-        onPointerDown={() => {
+        onPointerDown={(e) => {
           held.current = false;
+          from.current = { x: e.clientX, y: e.clientY };
           setPressing(true);
           timer.current = setTimeout(show, LONG_PRESS * timeScale);
         }}
@@ -65,9 +67,9 @@ export function ContextMenu({ children, actions, label, ghost }: { children: Rea
           clearTimeout(timer.current);
           setPressing(false);
         }}
-        // 스크롤·밀기가 시작되면 길게 누름이 아니다
+        // 스크롤·밀기가 시작되면 길게 누름이 아니다. 천천히 밀어도 알아채게 처음 누른 자리에서 잰다
         onPointerMove={(e) => {
-          if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3) {
+          if (Math.hypot(e.clientX - from.current.x, e.clientY - from.current.y) > 8) {
             clearTimeout(timer.current);
             setPressing(false);
           }

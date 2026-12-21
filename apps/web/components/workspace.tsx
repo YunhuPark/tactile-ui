@@ -44,6 +44,9 @@ function useCopy() {
   };
 }
 
+/** 고른 것을 주소에 남긴다. 새로고침하거나 주소를 보내도 같은 화면이 열리게. */
+const remember = (key: "id" | "type", value: string) => window.history.replaceState(null, "", `?${key}=${encodeURIComponent(value)}`);
+
 function Inner() {
   const [id, setId] = useState<ItemId>("fintech-wallet");
   /** 인기 앱 유형을 보고 있으면 그 id */
@@ -80,7 +83,7 @@ function Inner() {
       <TopBar active="explore" onMake={() => (type ? carryType(typeById(type)!) : carryItem(id))} />
 
       <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:overflow-hidden lg:grid-cols-[220px_minmax(0,1fr)_360px] xl:grid-cols-[248px_minmax(0,1fr)_400px]">
-        <LeftNav id={id} setId={(x) => { setType(null); setId(x); }} type={type} setType={setType} />
+        <LeftNav id={id} setId={(x) => { setType(null); setId(x); remember("id", x); }} type={type} setType={(x) => { setType(x); remember("type", x); }} />
         {type ? (
           <TypeView key={type} type={typeById(type)!} />
         ) : (

@@ -347,6 +347,12 @@ function Inner({ initial, seed, draftText, motion, arrived }: { initial: AppSpec
     setTimeout(() => setCopied((c) => (c === k ? null : c)), ok ? 1400 : 5000);
   }
 
+  function save(name: string, content: string, type?: string) {
+    download(name, content, type);
+    setCopied(name);
+    setTimeout(() => setCopied((c) => (c === name ? null : c)), 1400);
+  }
+
   // 프로젝트가 없는 빈 폴더에서도, 슬래시 커맨드를 설치하지 않았어도 그대로 통하는 부탁문.
   const aiPrompt = `${rn ? "React Native(Expo)" : "Flutter"} 로 "${spec.appName}" 앱의 첫 화면을 만들어줘. 화면 코드는 직접 쓰지 말고 아래 명령으로 생성해.
 
@@ -694,11 +700,11 @@ ${specJson}
             {showCode && (
               <div className="space-y-2 p-3">
                 <div className="flex gap-2">
-                  <button onClick={() => download("app-spec.json", specJson)} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
-                    app-spec.json 받기
+                  <button onClick={() => save("app-spec.json", specJson)} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
+                    {copied === "app-spec.json" ? "받았어요 ✓" : "app-spec.json 받기"}
                   </button>
-                  <button onClick={() => download(shellFile, code, "text/plain")} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
-                    {shellFile} 받기
+                  <button onClick={() => save(shellFile, code, "text/plain")} className="flex-1 rounded-xl border border-black/10 py-2 text-[13px] font-semibold hover:bg-black/[.02]">
+                    {copied === shellFile ? "받았어요 ✓" : `${shellFile} 받기`}
                   </button>
                 </div>
                 <button
