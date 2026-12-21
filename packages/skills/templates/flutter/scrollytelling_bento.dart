@@ -174,7 +174,7 @@ class _Frame extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             SizedBox(
-              height: 84,
+              height: 90,
               child: AnimatedSwitcher(
                 duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
                 transitionBuilder: (child, a) => FadeTransition(

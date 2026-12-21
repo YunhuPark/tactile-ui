@@ -324,7 +324,7 @@ export const DETAIL = {
 const sheetDetents = (field: boolean, slider: boolean, wheel: boolean, fan = false) => {
   if (fan) return "[0.92, 0.96]"; // 부채꼴 카드는 높이를 많이 쓴다. 시트 안은 스크롤된다.
   if (wheel) return field ? (slider ? "[0.9, 0.95]" : "[0.86, 0.94]") : slider ? "[0.76, 0.94]" : "[0.62, 0.92]";
-  return field ? (slider ? "[0.84, 0.94]" : "[0.7, 0.92]") : "[0.5, 0.9]";
+  return field ? (slider ? "[0.84, 0.94]" : "[0.7, 0.92]") : "[0.52, 0.9]";
 };
 /** 펼친 칸에 들어갈 예시 글 */
 export const tileBody = (item: string) => `'${item}'에 대한 설명이 들어갈 자리예요. 실제 내용으로 바꿔 주세요.`;

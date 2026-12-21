@@ -3176,6 +3176,12 @@ function FChip({ label, on, onPress }: { label: string; on: boolean; onPress: ()
 }
 `;
 
+/** 바탕이 흰 칩(뷰티): 옅은 그림자로 띄운다 */
+const CHIP_WHITE = CHIP.replace("paddingHorizontal: 14, paddingVertical: 7", 'boxShadow: "0 1px 6px rgba(0,0,0,0.12)", paddingHorizontal: 12, paddingVertical: 6')
+  .replace('"#F2F4F6"', '"#fff"')
+  .replace("fontSize: 14,", "fontSize: 13,")
+  .replace('"rgba(0,0,0,0.6)"', '"#333D4B"');
+
 const CHOICE = `
 function FChoice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
@@ -4058,7 +4064,7 @@ const beauty = () =>
   frame(
     ["hold-compare"],
     [react("useState"), rn("Pressable", "ScrollView", "StyleSheet", "Text", "View", "type ViewStyle")],
-    `${AT}${CHIP}
+    `${AT}${CHIP_WHITE}
 const F_SHADES: Record<string, { name: string; c: string }[]> = {
   립: [
     { name: "말린 장미", c: "#B4546A" },
@@ -4115,7 +4121,7 @@ function Frame({ topInset }: { topInset: number }) {
   const cur = pick[part];
   return (
     <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 4 }]}>
-      <HoldCompare label="메이크업" before={<FFace />} after={<FFace lip={col("립")} blush={col("블러셔")} eye={col("섀도")} />} beforeLabel="맨얼굴" afterLabel="바른 모습" height={380} />
+      <HoldCompare label="메이크업" before={<FFace />} after={<FFace lip={col("립")} blush={col("블러셔")} eye={col("섀도")} />} beforeLabel="맨얼굴" afterLabel="바른 모습" height={400} />
       <Text style={fs.hint}>꾹 누르고 있으면 바르기 전</Text>
       <View style={fs.parts}>
         {F_PARTS.map((k) => (
@@ -4154,7 +4160,7 @@ const fs = StyleSheet.create({
   brow: { backgroundColor: "#3B2A20", borderRadius: 99 },
   lip: { borderRadius: "50%" },
   hint: { color: "rgba(0,0,0,0.4)", fontSize: 12, textAlign: "center" },
-  parts: { flexDirection: "row", gap: 8 },
+  parts: { flexDirection: "row", gap: 6 },
   swatches: { gap: 14, paddingHorizontal: 6, paddingVertical: 8 },
   swatch: { alignItems: "center", gap: 6 },
   swatchDot: { borderRadius: 24, height: 48, width: 48 },

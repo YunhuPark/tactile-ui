@@ -4559,6 +4559,12 @@ const CHIP = CHOICE.replaceAll("_FChoice", "_FChip")
   .replace(/\n +border: Border\.all\([^\n]*/, "")
   .replace("fontSize: 15, fontWeight: FontWeight.w700, color: on ? Colors.white : const Color(0xFF191F28)", "fontSize: 14, fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.black54");
 
+/** 바탕이 흰 칩(뷰티): 옅은 그림자로 띄운다 */
+const CHIP_WHITE = CHIP.replace("const Color(0xFFF2F4F6),", "Colors.white,")
+  .replace("horizontal: 14, vertical: 6", "horizontal: 12, vertical: 6")
+  .replace("borderRadius: BorderRadius.circular(99),", "borderRadius: BorderRadius.circular(99),\n              boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 6, offset: Offset(0, 1))],")
+  .replace("fontSize: 14, fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.black54", "fontSize: 13, fontWeight: FontWeight.w600, color: on ? Colors.white : const Color(0xFF333D4B)");
+
 /** 사진 위의 + 점: 누르면 그 물건이 열린다 */
 const DOT = `
 class _FDot extends StatelessWidget {
@@ -5880,7 +5886,7 @@ const beauty = () =>
               after: _FFace(lip: _c('립'), blush: _c('블러셔'), eye: _c('섀도')),
               beforeLabel: '맨얼굴',
               afterLabel: '바른 모습',
-              height: 380,
+              height: 400,
             ),
             const SizedBox(height: 6),
             const Text('꾹 누르고 있으면 바르기 전', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black38)),
@@ -5889,7 +5895,7 @@ const beauty = () =>
               children: [
                 for (var k = 0; k < _parts.length; k++)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: 6),
                     child: _FChip(label: _parts[k], on: k == _part, onTap: () => setState(() => _part = k)),
                   ),
               ],
@@ -6000,7 +6006,7 @@ class _FFace extends StatelessWidget {
     );
   }
 }
-${CHIP}`),
+${CHIP_WHITE}`),
   );
 
 /* ───────────── 인테리어: 사진 속 + 를 누르면 물건 정보, 누르고 있으면 꾸미기 전 ───────────── */
@@ -8913,7 +8919,7 @@ const photo = () =>
               ),
             ),
             SizedBox(
-              height: 112,
+              height: 118,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
