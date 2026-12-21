@@ -1,0 +1,80 @@
+name: Gallery (폰에서 손짓 시험)
+
+# CLI 가 만드는 Flutter · RN 분야별 첫 화면을 웹으로 빌드한다. main 이면 GitHub Pages 에 올린다.
+on:
+  push:
+    branches: [main, "wip/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: gallery-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Flutter · RN 웹 빌드
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            packages/cli/package-lock.json
+            packages/rn-harness/package-lock.json
+            packages/rn-gallery/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: CLI 설치
+        run: npm ci
+        working-directory: packages/cli
+      - name: Flutter 분야별 화면 만들기
+        run: node prepare.mjs
+        working-directory: packages/flutter-harness
+      - name: Flutter 웹 빌드
+        run: |
+          flutter pub get
+          flutter build web -t lib/gallery.dart --release --base-href /tactile-ui/flutter/
+        working-directory: packages/flutter-harness
+      - name: RN 분야별 화면 만들기
+        run: |
+          npm ci
+          node prepare.mjs
+        working-directory: packages/rn-harness
+      - name: RN 웹 빌드 (Expo)
+        run: |
+          npm ci
+          node prepare.mjs
+          npx expo export --platform web
+        working-directory: packages/rn-gallery
+      - name: 한 사이트로 묶기
+        run: |
+          mkdir -p site
+          cp packages/gallery-site/index.html site/
+          cp -r packages/flutter-harness/build/web site/flutter
+          cp -r packages/rn-gallery/dist site/rn
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: GitHub Pages 에 올리기
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

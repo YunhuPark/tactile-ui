@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Tactile RN 분야별 화면",
+    "slug": "tactile-rn-gallery",
+    "platforms": ["web"],
+    "web": { "bundler": "metro", "output": "single" },
+    "experiments": { "baseUrl": "/tactile-ui/rn" }
+  }
+}

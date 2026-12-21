@@ -84,3 +84,76 @@ ${specs.map((s, n) => `  testWidgets(${dart(`${s.frame} 화면`)}, (tester) asyn
 }
 `,
 );
+
+// 폰 브라우저에서 손짓을 직접 시험하는 모음 앱(lib/gallery.dart). flutter build web -t lib/gallery.dart 로 웹에 올린다.
+writeFileSync(
+  join(here, "lib/gallery.dart"),
+  `// prepare.mjs 가 만든다 — 분야별 첫 화면을 골라 띄우는 모음 앱. 웹으로 빌드해 폰에서 손짓을 시험한다.
+import 'package:flutter/material.dart';
+${specs.map((_, n) => `import 'tactile/frame_${n}.dart' as f${n};`).join("\n")}
+
+const _names = <String>[${specs.map((s) => dart(s.frame)).join(", ")}];
+
+Widget _app(int i) {
+  switch (i) {
+${specs.map((_, n) => `    case ${n}:\n      return const f${n}.TactileAppShell();`).join("\n")}
+  }
+  return const SizedBox();
+}
+
+void main() => runApp(const Gallery());
+
+class Gallery extends StatefulWidget {
+  const Gallery({super.key});
+
+  @override
+  State<Gallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends State<Gallery> {
+  int? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = _open;
+    if (open != null) {
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            Positioned.fill(child: KeyedSubtree(key: ValueKey(open), child: _app(open))),
+            Positioned(
+              right: 10,
+              bottom: 96,
+              child: GestureDetector(
+                onTap: () => setState(() => _open = null),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(20)),
+                  child: const Text('목록', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.none)),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        appBar: AppBar(title: Text('Flutter · 분야 \${_names.length}개')),
+        body: ListView.builder(
+          itemCount: _names.length,
+          itemBuilder: (context, i) => ListTile(
+            title: Text(_names[i]),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => setState(() => _open = i),
+          ),
+        ),
+      ),
+    );
+  }
+}
+`,
+);
+

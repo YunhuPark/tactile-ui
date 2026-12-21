@@ -8,12 +8,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   title: "Tactile — 글로 적으면 손맛 있는 앱 화면이 나옵니다",
   description: "코딩을 몰라도 아이디어 몇 줄이나 화면 캡처 한 장으로, 실제 앱처럼 눌러 볼 수 있는 첫 화면과 AI 코딩 도구에 넘길 코드를 만듭니다. 무료 오픈소스.",
+  // 아이폰 「홈 화면에 추가」: 주소창 없이 앱처럼 열린다 (안드로이드는 app/manifest.ts)
+  appleWebApp: { capable: true, title: "Tactile", statusBarStyle: "default" },
+  icons: { apple: "/icon-192.png" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

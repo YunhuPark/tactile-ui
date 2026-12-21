@@ -6,3 +6,4 @@ build/
 pubspec.lock
 .flutter-plugins*
 test/frames_test.dart
+lib/gallery.dart

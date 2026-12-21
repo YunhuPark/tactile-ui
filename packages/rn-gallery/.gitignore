@@ -1,0 +1,5 @@
+# prepare.mjs 가 rn-harness 에서 가져온다
+tactile/
+node_modules/
+dist/
+.expo/
