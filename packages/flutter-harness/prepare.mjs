@@ -116,40 +116,54 @@ class _GalleryState extends State<Gallery> {
   @override
   Widget build(BuildContext context) {
     final open = _open;
-    if (open != null) {
-      return Directionality(
-        textDirection: TextDirection.ltr,
-        child: Stack(
-          children: [
-            Positioned.fill(child: KeyedSubtree(key: ValueKey(open), child: _app(open))),
-            Positioned(
-              right: 10,
-              bottom: 96,
-              child: GestureDetector(
-                onTap: () => setState(() => _open = null),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(20)),
-                  child: const Text('목록', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.none)),
+    // 목록은 숨겨 둔 채 살려 두어, 돌아오면 보던 자리 그대로다.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          Offstage(
+            offstage: open != null,
+            child: TickerMode(
+              enabled: open == null,
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                home: Scaffold(
+                  appBar: AppBar(title: Text('Flutter · 분야 \${_names.length}개')),
+                  body: ListView.builder(
+                    itemCount: _names.length,
+                    itemBuilder: (context, i) => ListTile(
+                      title: Text(_names[i]),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => setState(() => _open = i),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
-      );
-    }
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        appBar: AppBar(title: Text('Flutter · 분야 \${_names.length}개')),
-        body: ListView.builder(
-          itemCount: _names.length,
-          itemBuilder: (context, i) => ListTile(
-            title: Text(_names[i]),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => setState(() => _open = i),
           ),
-        ),
+          if (open != null)
+            Positioned.fill(
+              child: ColoredBox(
+                color: Colors.white,
+                child: Column(
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _open = null),
+                      child: Container(
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.centerLeft,
+                        color: const Color(0xFFF2F4F6),
+                        child: Text('‹ 목록 · \${_names[open]}', style: const TextStyle(color: Color(0xFF4E5968), fontSize: 13, fontWeight: FontWeight.w700, decoration: TextDecoration.none)),
+                      ),
+                    ),
+                    Expanded(child: KeyedSubtree(key: ValueKey(open), child: _app(open))),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
