@@ -13,7 +13,7 @@ void main() {
     expect(find.text('대시보드'), findsWidgets);
 
     for (final (tab, title) in const [('피드', '피드'), ('실행', '실행'), ('나', '프로필')]) {
-      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+      await tester.tap(shellTab(tab));
       await tester.pump();
       await frames(tester, 40);
       expect(find.text(title), findsWidgets, reason: '$tab 탭');

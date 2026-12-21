@@ -21,6 +21,7 @@ class MorphingActionButton extends StatefulWidget {
     this.successLabel = '완료',
     this.failureLabel = '다시 시도해 주세요',
     this.color,
+    this.labelColor = Colors.white,
     this.height = 56,
     this.resetAfter,
     this.spring = const SpringDescription(mass: 1, stiffness: 320, damping: 30),
@@ -33,6 +34,9 @@ class MorphingActionButton extends StatefulWidget {
   final String successLabel;
   final String failureLabel;
   final Color? color;
+
+  /// 글자와 도는 표시의 색. 밝은 버튼이면 어두운 색으로.
+  final Color labelColor;
   final double height;
 
   /// 성공 후 이 시간이 지나면 처음 버튼으로 돌아간다. null 이면 완료 상태 유지.
@@ -171,7 +175,8 @@ class MorphingActionButtonState extends State<MorphingActionButton> with TickerP
   }
 
   Widget _content(double t, double h) {
-    const style = TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700);
+    final ink = _state == MorphState.failure ? Colors.white : widget.labelColor;
+    final style = TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w700);
     switch (_state) {
       case MorphState.idle:
       case MorphState.failure:
@@ -190,20 +195,23 @@ class MorphingActionButtonState extends State<MorphingActionButton> with TickerP
           opacity: ((t - 0.5) * 2).clamp(0.0, 1.0),
           child: Transform.rotate(
             angle: _spin.value * math.pi * 2,
-            child: CustomPaint(size: Size.square(h * 0.42), painter: _ArcPainter()),
+            child: CustomPaint(size: Size.square(h * 0.42), painter: _ArcPainter(ink)),
           ),
         );
       case MorphState.success:
-        return CustomPaint(size: Size.square(h * 0.44), painter: _CheckPainter(_check.value));
+        return CustomPaint(size: Size.square(h * 0.44), painter: _CheckPainter(_check.value, ink));
     }
   }
 }
 
 class _ArcPainter extends CustomPainter {
+  _ArcPainter(this.color);
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.white
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round;
@@ -211,12 +219,13 @@ class _ArcPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) => false;
+  bool shouldRepaint(_ArcPainter old) => old.color != color;
 }
 
 class _CheckPainter extends CustomPainter {
-  _CheckPainter(this.progress);
+  _CheckPainter(this.progress, this.color);
   final double progress;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -228,7 +237,7 @@ class _CheckPainter extends CustomPainter {
     canvas.drawPath(
       metric.extractPath(0, metric.length * progress),
       Paint()
-        ..color = Colors.white
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeCap = StrokeCap.round

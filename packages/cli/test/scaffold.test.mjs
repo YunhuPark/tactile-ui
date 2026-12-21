@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeMotions, dartStr, filterGroups, generateAppShell, generateRNAppShell, jsStr, motionTabs, normalizeSpec, SHELL_MOTION_IDS, switchItems, toggleItems } from "../dist/scaffold.js";
+import { dartPath, ICON_PATHS } from "../dist/icons.js";
+import { activeMotions, dartStr, filterGroups, generateAppShell, generateRNAppShell, ICON_NAMES, jsStr, motionTabs, normalizeSpec, SHELL_MOTION_IDS, switchItems, toggleItems } from "../dist/scaffold.js";
 
 test("dartStr 는 $ ' \\ 개행을 이스케이프한다 (코드 주입 방지)", () => {
   assert.equal(dartStr("a$b"), "'a\\$b'");
@@ -238,7 +239,7 @@ test("끈적한 선택 탭은 탭바를 바꾸고, 안내 말풍선은 칸마다
   assert.match(dart, /import 'gooey_segmented\.dart';/);
   assert.match(dart, /GooeySegmentedControl\(\n\s+labels: const \['홈', '피드', '나'\],\n\s+selected: _tab,/);
   assert.match(dart, /segmentKeys: _nav,/);
-  assert.doesNotMatch(dart, /NavigationBar\(/);
+  assert.doesNotMatch(dart, /_BottomBar\(/);
   for (let i = 0; i < 3; i++) assert.equal(dart.split(`target: _nav[${i}]`).length, 2); // 칸마다 한 번씩 짚는다
   const rn = generateRNAppShell(s);
   assert.match(rn, /import \{ GooeySegmentedControl \} from "\.\/GooeySegmented";/);
@@ -247,7 +248,7 @@ test("끈적한 선택 탭은 탭바를 바꾸고, 안내 말풍선은 칸마다
   for (let i = 0; i < 3; i++) assert.equal(rn.split(`target: nav[${i}]`).length, 2);
   // 고르지 않으면 기존 아이콘 탭바 그대로다.
   const plain = normalizeSpec({ tabs });
-  assert.match(generateAppShell(plain), /NavigationBar\(/);
+  assert.match(generateAppShell(plain), /_BottomBar\(/);
   assert.doesNotMatch(generateRNAppShell(plain), /GooeySegmentedControl/);
 });
 
@@ -261,7 +262,7 @@ test("부채꼴 카드는 실행 화면 선택 칩을 대신하고, 실행 탭�
   const dart = generateAppShell(s);
   assert.match(dart, /import 'fan_card_stack\.dart';/);
   assert.match(dart, /FanCardStack<_Item>\(/);
-  assert.doesNotMatch(dart, /ChoiceChip\(/);
+  assert.doesNotMatch(dart, /_Choice\(/);
   const rn = generateRNAppShell(s);
   assert.match(rn, /import \{ FanCardStack \} from "\.\/FanCardStack";/);
   assert.match(rn, /<FanCardStack/);
@@ -276,7 +277,7 @@ test("부채꼴 카드는 실행 화면 선택 칩을 대신하고, 실행 탭�
   assert.deepEqual(motionTabs(one, "fan-card-stack"), []);
   assert.doesNotMatch(generateAppShell(one), /FanCardStack/);
   // 고르지 않으면 기존 선택 칩 그대로다.
-  assert.match(generateAppShell(normalizeSpec({ tabs })), /ChoiceChip\(/);
+  assert.match(generateAppShell(normalizeSpec({ tabs })), /_Choice\(/);
 });
 
 test("모양(look): 큰 사진은 사진 카드와 줄 앞 사진, 진한 색은 색 블록과 큰 숫자", () => {
@@ -289,7 +290,7 @@ test("모양(look): 큰 사진은 사진 카드와 줄 앞 사진, 진한 색은
   assert.match(dart, /EdgeInsets\.fromLTRB\(20, 96, 20, 20\)/);
   assert.match(dart, /Container\(\n\s+padding: const EdgeInsets\.all\(8\),/); // 차트는 흰 칸 안
   const rn = generateRNAppShell(photo);
-  assert.match(rn, /const THUMBS = \[/);
+  assert.match(rn, /const THUMBS: \[string, string\]\[\] = \[/);
   assert.match(rn, /styles\.heroCard/);
   const bold = normalizeSpec({ tabs, look: "bold" });
   assert.match(generateAppShell(bold), /fontSize: 40/);
@@ -406,4 +407,21 @@ test("모든 분야에 Flutter · RN 첫 화면이 다 있다", async () => {
   const kinds = [...new Set(Object.values(FRAME_KINDS).map((v) => v.kind))];
   assert.deepEqual(kinds.filter((k) => !DART_FRAME_KINDS.includes(k)), []);
   assert.deepEqual(kinds.filter((k) => !RN_FRAME_KINDS.includes(k)), []);
+});
+
+test("탭바와 검색은 사이트와 같은 선 아이콘을 쓰고, 어두운 분야 화면에서는 탭바도 어둡다", () => {
+  const tabs = [{ label: "홈", icon: "home", kind: "dashboard" }, { label: "검색", icon: "search", kind: "feed" }, { label: "나", icon: "person", kind: "profile" }];
+  const s = normalizeSpec({ tabs });
+  const dart = generateAppShell(s);
+  assert.match(dart, /'home': Path\(\)\n\s+\.\.moveTo\(3, 11\)/);
+  assert.doesNotMatch(dart, /'wallet': Path/); // 쓰는 아이콘만 넣는다
+  assert.doesNotMatch(dart, /dark:/);
+  const rn = generateRNAppShell(s);
+  assert.match(rn, /home: "data:image\/png;base64,/);
+  assert.doesNotMatch(rn, /wallet: "data:|🏠|tabBarDark/u);
+  const night = normalizeSpec({ tabs, frame: "공연" });
+  assert.match(generateAppShell(night), /dark: _tab == 0,/);
+  assert.match(generateRNAppShell(night), /dark && styles\.tabBarDark/);
+  assert.match(generateAppShell(normalizeSpec({ tabs, frame: "음악" })), /dark: true,/); // 재생 막대가 어디서나 보인다
+  for (const name of ICON_NAMES) assert.match(dartPath(ICON_PATHS[name]), /^Path\(\)\n  \.\.moveTo\(/);
 });

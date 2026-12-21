@@ -44,7 +44,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     stubWindowRect(second, 16, 480, 343, 72);
     fireEvent(second, "longPress");
     await flush(400);
-    expect(screen.queryByText("상세 정보")).toBeNull();
+    expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull();
     fireEvent.press(screen.getByRole("menuitem", { name: "맨 위로" }));
     await flush(400);
     expect(screen.getAllByRole("button", { name: /번째 항목/ }).map((b) => b.props.accessibilityLabel)).toEqual(["두 번째 항목", "첫 번째 항목"]);
@@ -58,7 +58,7 @@ describe("TactileAppShell + 골라 넣은 기법", () => {
     stubWindowRect(row("두 번째 항목"), 16, 400, 343, 72);
     fireEvent(row("두 번째 항목"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
     await flush(600);
-    expect(screen.getByText("상세 정보")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "뒤로" })).toBeTruthy();
   });
 
   it("홈 버튼은 모양이 바뀌는 버튼 → 숫자가 오르고 시트가 닫힌 뒤 알약이 뜬다", async () => {

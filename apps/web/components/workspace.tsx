@@ -394,7 +394,8 @@ ${code}
 2. ${item.widget} 를 ${item.kind === "kit" ? "앱 진입점(main.dart의 runApp)" : "지금 화면의 해당 부분"}에 연결해. 서드파티 패키지는 추가하지 마.
 3. 스프링은 stiffness ${p.stiffness} / damping ${p.damping}, 브랜드 컬러는 ${p.brand} 를 써.
 4. 프로젝트 Flutter가 3.47 미만이면 첫 import 를 package:flutter/material.dart 로 바꿔.
-5. 끝나면 flutter analyze 로 경고 0을 확인해.
+5. test/widget_test.dart 가 기본 카운터 테스트이고 MyApp 을 더 쓰지 않게 됐으면 지워.
+6. 끝나면 flutter analyze 로 경고 0을 확인해.
 
 \`\`\`dart
 ${code}

@@ -39,7 +39,7 @@ export function CollapsingHeaderScrollView({
   subtitle,
   right,
   children,
-  expandedHeight = 140,
+  expandedHeight = 120,
   collapsedHeight = 52,
   topInset = 0,
   backgroundColor = "#fff",
@@ -80,10 +80,12 @@ export function CollapsingHeaderScrollView({
   const content = (
     <>
       <Animated.View style={[styles.large, { height: range }, large]}>
-        <Text accessibilityRole="header" numberOfLines={1} style={[styles.largeTitle, { color }]}>
-          {title}
-        </Text>
-        {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+        <View style={styles.titles}>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <Text accessibilityRole="header" numberOfLines={1} style={[styles.largeTitle, { color }]}>
+            {title}
+          </Text>
+        </View>
       </Animated.View>
       {children}
     </>
@@ -118,11 +120,12 @@ export function CollapsingHeaderScrollView({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  large: { justifyContent: "flex-end", paddingHorizontal: 20, paddingBottom: 12 },
-  largeTitle: { fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
-  subtitle: { marginTop: 4, fontSize: 14, color: "#8B95A1" },
+  large: {},
+  titles: { position: "absolute", bottom: 12, left: 20, right: 20 },
+  largeTitle: { fontSize: 30, fontWeight: "700", letterSpacing: -0.6, lineHeight: 37.5 },
+  subtitle: { marginBottom: 4, fontSize: 14, lineHeight: 17, color: "rgba(0,0,0,0.45)" },
   bar: { position: "absolute", left: 0, right: 0, top: 0, alignItems: "center", justifyContent: "center" },
   barTitle: { fontSize: 17, fontWeight: "700", marginTop: "auto", marginBottom: "auto", paddingHorizontal: 64 },
   right: { position: "absolute", right: 12, bottom: 0, justifyContent: "center" },
-  line: { position: "absolute", left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: "#E5E8EB" },
+  line: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1, backgroundColor: "rgba(0,0,0,0.1)" },
 });

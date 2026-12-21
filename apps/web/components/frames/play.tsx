@@ -358,7 +358,7 @@ export function TarotPick() {
       <AnimatePresence mode="wait">
         {drawn === null ? (
           <motion.div key="fan" exit={{ opacity: 0, y: 40 }} className="flex flex-1 flex-col">
-            <XRay label="FanCardStack" className="mt-6 block">
+            <XRay label="FanCardStack" className="mx-auto my-auto block">
               <FanCardStack items={TAROT} selected={sel} onSelect={setSel} renderCard={() => back} cardWidth={150} cardHeight={230} />
             </XRay>
             <motion.button

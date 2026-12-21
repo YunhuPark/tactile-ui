@@ -86,6 +86,15 @@ class _FBouncyState extends State<_FBouncy> {
 }
 `;
 
+/** 눌리면 쏙 들어갔다가 통통 튀는 납작한 버튼 */
+const BTN = BOUNCY.replaceAll("_FBouncy", "_FBtn")
+  .replace(", required this.shadow", "")
+  .replace("  final Color shadow;\n", "")
+  .replace("              boxShadow: [BoxShadow(color: widget.shadow, offset: Offset(0, _down ? 1 : 5))],\n", "")
+  .replace("circular(18)", "circular(16)")
+  .replace("_down ? 0.92 : 1", "_down ? 0.96 : 1")
+  .replace("FontWeight.w800", "FontWeight.w700");
+
 /* ───────────── 게임: 보상 상자를 흔들어 열면 코인이 튄다 ───────────── */
 
 const game = () =>
@@ -146,22 +155,29 @@ const game = () =>
                       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(99)),
                       child: Row(
                         children: [
-                          const Icon(Icons.monetization_on_rounded, color: Color(0xFFFCD34D), size: 20),
+                          const Text('🪙', style: TextStyle(fontSize: 15)),
                           const SizedBox(width: 6),
                           RollingCounter(value: _coins, style: white.copyWith(fontSize: 16), semanticsLabel: '코인 $_coins개'),
                         ],
                       ),
                     ),
                     const Spacer(),
-                    const Text('레벨 12', style: white),
+                    const Text('레벨 12', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                    const SizedBox(width: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: const SizedBox(width: 80, child: LinearProgressIndicator(value: 0.66, minHeight: 8, color: Color(0xFFFCD34D), backgroundColor: Colors.black26)),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 28),
-                Text(_open ? '+120 코인!' : '오늘의 보상 상자', style: white.copyWith(fontSize: 24)),
+                const SizedBox(height: 24),
+                Text(_open ? '+120 코인!' : '오늘의 보상 상자', style: white.copyWith(fontSize: 22)),
                 const SizedBox(height: 4),
                 Text(_open ? '내일 또 열 수 있어요' : '눌러서 열어 보세요', style: TextStyle(color: Colors.white.withValues(alpha: 0.6))),
+                const SizedBox(height: 16),
                 Expanded(
-                  child: Center(
+                  child: Align(
+                    alignment: Alignment.topCenter,
                     child: Semantics(
                       button: true,
                       label: '보상 상자 열기',
@@ -293,7 +309,7 @@ class _FBox extends StatelessWidget {
                   top: 90 - (90 + (j % 2) * 30) * t,
                   child: Opacity(opacity: t.clamp(0.0, 1.0), child: child),
                 ),
-                child: Icon(j == 2 ? Icons.diamond_rounded : Icons.monetization_on_rounded, size: 30, color: j == 2 ? const Color(0xFF67E8F9) : const Color(0xFFFCD34D)),
+                child: Text(const ['🪙', '💎', '⭐', '🪙', '🪙'][j], style: const TextStyle(fontSize: 28)),
               ),
         ],
       ),
@@ -368,7 +384,13 @@ const clock = () =>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('\${_two(_now.hour)}:\${_two(_now.minute)}', style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()])),
+                      Text.rich(
+                        TextSpan(
+                          text: '\${_two(_now.hour)}:\${_two(_now.minute)}',
+                          children: [TextSpan(text: ':\${_two(_now.second)}', style: const TextStyle(fontSize: 20, color: Colors.black38))],
+                        ),
+                        style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()]),
+                      ),
                       const SizedBox(height: 4),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 300),
@@ -421,7 +443,6 @@ const clock = () =>
                   key: ValueKey(_state),
                   label: _state == 'before' ? '밀어서 출근하기' : '밀어서 퇴근하기',
                   completedLabel: _state == 'before' ? '출근 완료' : '퇴근 완료',
-                  color: _state == 'before' ? const Color(0xFF12B886) : const Color(0xFF4263EB),
                   spring: kSpring,
                   onCompleted: () async {
                     await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -497,7 +518,7 @@ const match = () =>
         width: 72,
         child: Column(
           children: [
-            CircleAvatar(radius: 22, backgroundColor: j == 0 ? const Color(0xFF3B82F6) : const Color(0xFFEF4444)),
+            CircleAvatar(radius: 24, backgroundColor: j == 0 ? const Color(0xFF3B82F6) : const Color(0xFFEF4444)),
             const SizedBox(height: 8),
             Text(_teams[j], style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
           ],
@@ -507,7 +528,7 @@ const match = () =>
   @override
   Widget build(BuildContext context) {
     final done = _min >= 90;
-    const big = TextStyle(color: Colors.white, fontSize: 48, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()]);
+    const big = TextStyle(color: Colors.white, fontSize: 52, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()]);
     return ConfettiBurst(
       key: _confetti,
       child: DecoratedBox(
@@ -532,10 +553,11 @@ const match = () =>
                           _team(0),
                           Expanded(
                             child: FittedBox(
+                              fit: BoxFit.scaleDown,
                               child: Row(
                                 children: [
                                   ValueFlash(value: _score[0], semanticLabel: '\${_teams[0]} 점수', up: const Color(0xFF22C55E), style: big),
-                                  const Text(' : ', style: TextStyle(color: Colors.white30, fontSize: 48, fontWeight: FontWeight.w900)),
+                                  const Text(' : ', style: TextStyle(color: Colors.white30, fontSize: 52, fontWeight: FontWeight.w800)),
                                   ValueFlash(value: _score[1], semanticLabel: '\${_teams[1]} 점수', up: const Color(0xFF22C55E), style: big),
                                 ],
                               ),
@@ -1219,7 +1241,7 @@ const donate = () =>
                       const SizedBox(
                         height: 130,
                         width: double.infinity,
-                        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8CE99A), Color(0xFF2B8A3E)], begin: Alignment.topLeft, end: Alignment.bottomRight))),
+                        child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8CE99A), Color(0xFF2B8A3E)], begin: Alignment(-0.25, -1.66), end: Alignment(0.25, 1.66)))),
                       ),
                       Padding(
                         padding: const EdgeInsets.all(16),
@@ -1271,7 +1293,7 @@ const donate = () =>
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(full ? Icons.park_rounded : Icons.spa_rounded, size: 44, color: const Color(0xFF2B8A3E)),
+                            Text(full ? '🌳' : '🌱', style: const TextStyle(fontSize: 44, height: 1.3)),
                             Text(full ? '한 그루 심었어요!' : '눌러서 100원', style: const TextStyle(fontWeight: FontWeight.w700)),
                           ],
                         ),
@@ -1298,11 +1320,12 @@ const draw = () =>
   frame(
     ["undo-snackbar"],
     [],
-    stateful(`  static const _inks = [Color(0xFF191F28), Color(0xFFE03131), Color(0xFF1C7ED6), Color(0xFF2F9E44), Color(0xFFF59F00)];
+    stateful(`  static final _round = IconButton.styleFrom(backgroundColor: Colors.white, elevation: 2, shadowColor: Colors.black38);
+  static const _inks = [Color(0xFF191F28), Color(0xFFE03131), Color(0xFF1C7ED6), Color(0xFF2F9E44), Color(0xFFF59F00)];
   final _undo = UndoSnackbarController();
   final List<_FStroke> _lines = [
-    _FStroke(const Color(0xFF1C7ED6), 6, const [Offset(60, 120), Offset(120, 80), Offset(200, 150), Offset(280, 110)]),
-    _FStroke(const Color(0xFFF59F00), 10, const [Offset(90, 260), Offset(170, 210), Offset(250, 270)]),
+    _FStroke(const Color(0xFF1C7ED6), 6, const [Offset(60, 120), Offset(71, 111), Offset(83, 105), Offset(96, 103), Offset(108, 103), Offset(121, 105), Offset(135, 109), Offset(149, 114), Offset(162, 119), Offset(177, 124), Offset(191, 128), Offset(206, 131), Offset(220, 133), Offset(235, 132), Offset(250, 128), Offset(265, 121), Offset(280, 110)]),
+    _FStroke(const Color(0xFFF59F00), 10, const [Offset(90, 260), Offset(103, 251), Offset(117, 244), Offset(130, 238), Offset(143, 234), Offset(157, 233), Offset(170, 232), Offset(183, 234), Offset(197, 238), Offset(210, 243), Offset(223, 250), Offset(237, 259), Offset(250, 270)]),
   ];
   final List<_FStroke> _gone = [];
   int _ink = 0;
@@ -1466,8 +1489,8 @@ const draw = () =>
                 child: Row(
                   children: [
                     Expanded(child: Text('두 손가락으로 톡 → 되돌리기 · 벌리면 확대', style: TextStyle(fontSize: 12, color: Colors.black.withValues(alpha: 0.4)))),
-                    IconButton(tooltip: '되돌리기', onPressed: _back, icon: const Icon(Icons.undo_rounded)),
-                    IconButton(tooltip: '다시 하기', onPressed: _redo, icon: const Icon(Icons.redo_rounded)),
+                    IconButton(tooltip: '되돌리기', onPressed: _back, style: _round, icon: const Text('↶', style: TextStyle(fontSize: 18))),
+                    IconButton(tooltip: '다시 하기', onPressed: _redo, style: _round, icon: const Text('↷', style: TextStyle(fontSize: 18))),
                   ],
                 ),
               ),
@@ -1590,7 +1613,7 @@ const weather = () =>
                     const SizedBox(height: 8),
                     ScrubbingChart(
                       semanticLabel: '시간별 기온',
-                      height: 150,
+                      height: 110,
                       color: Colors.white,
                       format: (v) => '\${v.round()}°',
                       points: [for (var j = 0; j < _temps.length; j++) ChartPoint('\${j * 2}시', _temps[j])],
@@ -1598,6 +1621,12 @@ const weather = () =>
                       onScrub: (i) {
                         if (i != null && i != _at) setState(() => _at = i);
                       },
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        for (var x = 0; x <= 24; x += 4) Text('\$x시', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                      ],
                     ),
                   ],
                 ),
@@ -1886,7 +1915,7 @@ const booking = (name: string) => {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _color, disabledBackgroundColor: const Color(0xFFD1D6DB), minimumSize: const Size.fromHeight(56)),
+            style: FilledButton.styleFrom(backgroundColor: _color, disabledBackgroundColor: const Color(0xFFD1D6DB), minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _time == null ? null : _confirm,
             child: Text(_time == null ? '날짜와 시간을 골라 주세요' : '12월 $_date일 $_time 예약하기', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
           ),
@@ -1950,14 +1979,30 @@ const calendar = () =>
                       children: [
                         const Text('12월', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                         const Spacer(),
-                        SegmentedButton<bool>(
-                          showSelectedIcon: false,
-                          segments: const [ButtonSegment(value: true, label: Text('달')), ButtonSegment(value: false, label: Text('주'))],
-                          selected: {_month},
-                          onSelectionChanged: (v) {
-                            HapticFeedback.selectionClick();
-                            setState(() => _month = v.first);
-                          },
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(color: const Color(0xFFF1F3F5), borderRadius: BorderRadius.circular(99)),
+                          child: Row(
+                            children: [
+                              for (final m in const [true, false])
+                                Semantics(
+                                  button: true,
+                                  selected: _month == m,
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _month = m);
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 200),
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                                      decoration: BoxDecoration(color: _month == m ? const Color(0xFF191F28) : const Color(0x00F1F3F5), borderRadius: BorderRadius.circular(99)),
+                                      child: Text(m ? '달' : '주', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _month == m ? Colors.white : Colors.black54)),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -2224,6 +2269,7 @@ const todo = () =>
                       textInputAction: TextInputAction.done,
                       decoration: InputDecoration(
                         hintText: '할 일 추가',
+                        hintStyle: const TextStyle(color: Colors.black38),
                         filled: true,
                         fillColor: const Color(0xFFF1F3F5),
                         isDense: true,
@@ -2438,6 +2484,7 @@ const diary = () =>
               maxLines: 4,
               decoration: InputDecoration(
                 hintText: '오늘 있었던 일을 한 줄만 적어 봐요',
+                hintStyle: const TextStyle(color: Colors.black45),
                 filled: true,
                 fillColor: Colors.white.withValues(alpha: 0.8),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
@@ -2445,7 +2492,13 @@ const diary = () =>
             ),
             const SizedBox(height: 12),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF191F28), minimumSize: const Size.fromHeight(48)),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF191F28),
+                disabledBackgroundColor: const Color(0x4D191F28),
+                disabledForegroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
               onPressed: _mood == null
                   ? null
                   : () {
@@ -2532,7 +2585,7 @@ const SCAN_SCENE: Record<string, string> = {
                     height: l.$3 * 1.1,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.only(topLeft: Radius.circular(l.$3), topRight: Radius.circular(l.$3), bottomRight: Radius.circular(l.$3)),
-                      gradient: const LinearGradient(colors: [Color(0xFF4ADE80), Color(0xFF166534)]),
+                      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4ADE80), Color(0xFF166534)]),
                     ),
                   ),
                 ),
@@ -2640,7 +2693,7 @@ const SCAN_RESULT: Record<string, string> = {
             children: [
               Row(
                 children: [
-                  Container(width: 56, height: 56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(colors: [Color(0xFF4ADE80), Color(0xFF166534)]))),
+                  Container(width: 56, height: 56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF4ADE80), Color(0xFF166534)]))),
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Column(
@@ -2793,7 +2846,7 @@ ${k === "식물" ? "  bool _open = false;\n" : ""}
                   child: Row(
                     children: [
                       Expanded(child: Text('${c.title}', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600))),
-                      Icon(Icons.flash_auto_rounded, color: Colors.white54, size: 18),
+                      Text('⚡ 자동', style: TextStyle(color: Colors.white60, fontSize: 14)),
                     ],
                   ),
                 ),
@@ -2849,8 +2902,9 @@ ${k === "식물" ? "  bool _open = false;\n" : ""}
                       Container(
                         width: 44,
                         height: 44,
+                        alignment: Alignment.center,
                         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), shape: BoxShape.circle),
-                        child: const Icon(Icons.cameraswitch_rounded, color: Colors.white, size: 20),
+                        child: const Text('↻', style: TextStyle(color: Colors.white, fontSize: 18)),
                       ),
                     ],
                   ),
@@ -3010,8 +3064,7 @@ const health = () =>
                   const SizedBox(height: 8),
                   ScrubbingChart(
                     semanticLabel: '이번 주 걸음',
-                    height: 140,
-                    color: const Color(0xFFFA114F),
+                    height: 190,
                     format: (v) => '\${v.round()}보',
                     points: [for (var j = 0; j < 7; j++) ChartPoint(_days[j], _week[j])],
                     onScrub: (i) => setState(() => _day = i),
@@ -3259,7 +3312,7 @@ const pills = () =>
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                             child: Row(
                               children: [
-                                const Icon(Icons.medication_rounded, color: Color(0xFF4C6EF5)),
+                                const Text('💊', style: TextStyle(fontSize: 22)),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(it, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: on ? Colors.black38 : Colors.black87, decoration: on ? TextDecoration.lineThrough : null)),
@@ -3755,7 +3808,7 @@ const cooking = () =>
     ('김치 넣기', '김치를 넣고 함께 볶다가 물 두 컵을 부어요.', 300),
     ('끓이기', '두부를 넣고 뚜껑을 덮어 끓여요.', 600),
   ];
-  final _pages = PageController(viewportFraction: 0.9);
+  final _pages = PageController();
   Timer? _tick;
   int _at = 0;
   int? _left;
@@ -3830,10 +3883,10 @@ const cooking = () =>
                     _left = null;
                   });
                 },
-                itemBuilder: (context, j) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                itemBuilder: (context, j) => SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
-                    padding: const EdgeInsets.all(22),
+                    padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 24, offset: Offset(0, 6))]),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3842,10 +3895,10 @@ const cooking = () =>
                         Text(_steps[j].\$1, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 12),
                         Text(_steps[j].\$2, style: TextStyle(fontSize: 17, height: 1.5, color: Colors.black.withValues(alpha: 0.65))),
-                        const Spacer(),
+                        const SizedBox(height: 24),
                         Container(
-                          height: 80,
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(colors: [Color(0xFFFFD8A8), Color(0xFFF76707)])),
+                          height: 96,
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: const LinearGradient(begin: Alignment(-0.39, -2), end: Alignment(0.39, 2), colors: [Color(0xFFFFD8A8), Color(0xFFF76707)])),
                         ),
                       ],
                     ),
@@ -3960,7 +4013,7 @@ const baby = () =>
             children: [
               Row(
                 children: [
-                  Container(width: 48, height: 48, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFFD8A8), Color(0xFFFFA94D)]))),
+                  Container(width: 48, height: 48, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment(-0.4, -1), end: Alignment(0.4, 1), colors: [Color(0xFFFFD8A8), Color(0xFFFFA94D)]))),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -4085,7 +4138,7 @@ const care = () =>
                 children: [
                   Row(
                     children: [
-                      Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFA5D8FF), Color(0xFF1C7ED6)]))),
+                      Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFA5D8FF), Color(0xFF1C7ED6)]))),
                       const SizedBox(width: 12),
                       const Expanded(
                         child: Column(
@@ -4119,7 +4172,7 @@ const care = () =>
                       liked: _thanks.contains(j),
                       semanticLabel: '고마워요',
                       onChanged: (v) => setState(() => v ? _thanks.add(j) : _thanks.remove(j)),
-                      child: Container(height: 120, decoration: BoxDecoration(gradient: LinearGradient(colors: _notes[j].\$3, begin: Alignment.topLeft, end: Alignment.bottomRight))),
+                      child: Container(height: 120, decoration: BoxDecoration(gradient: LinearGradient(colors: _notes[j].\$3, begin: const Alignment(-0.23, -1.8), end: const Alignment(0.23, 1.8)))),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(12),
@@ -4181,7 +4234,7 @@ const pet = () =>
           children: [
             // 접히는 머리: 내리면 사진과 이름이 작아진다
             Container(
-              height: lerp(200, 80),
+              height: lerp(228, 80),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD8A8), Color(0xFFFFF9F0)])),
               alignment: Alignment.bottomLeft,
@@ -4194,7 +4247,7 @@ const pet = () =>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 4),
-                      gradient: const LinearGradient(colors: [Color(0xFFE8A87C), Color(0xFFA0522D)]),
+                      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE8A87C), Color(0xFFA0522D)]),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -4261,7 +4314,7 @@ const pet = () =>
                     spring: kSpring,
                     onReorder: (from, to) => setState(() => _list.insert(to, _list.removeAt(from))),
                     itemBuilder: (context, i, handle) => Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                       child: Row(
                         children: [
@@ -4295,10 +4348,13 @@ String _fWon(int n) => '\${n.toString().replaceAllMapped(RegExp(r'\\B(?=(\\d{3})
 /** 두 색 대각선 물감 */
 const GRAD = `
 BoxDecoration _fGrad(Color a, Color b, double r) => BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b]),
+      gradient: LinearGradient(begin: const Alignment(-0.4, -1), end: const Alignment(0.4, 1), colors: [a, b]),
       borderRadius: BorderRadius.circular(r),
     );
 `;
+
+/** 네모난 앨범·영상 그림: 왼쪽 위에서 오른쪽 아래로 */
+const GRAD_DIAG = GRAD.replace("const Alignment(-0.4, -1)", "Alignment.topLeft").replace("const Alignment(0.4, 1)", "Alignment.bottomRight");
 
 /** 화면 안에서 아래에서 올라오는 시트. 바깥을 누르면 닫힌다 */
 const SHEET = `
@@ -4495,6 +4551,14 @@ class _FChoice extends StatelessWidget {
 }
 `;
 
+/** 거르는 칩(알약 모양) */
+const CHIP = CHOICE.replaceAll("_FChoice", "_FChip")
+  .replace("            height: 44,\n            padding: const EdgeInsets.symmetric(horizontal: 16),\n            alignment: Alignment.center,\n", "            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),\n")
+  .replace("on ? const Color(0xFF191F28) : Colors.white,", "on ? const Color(0xFF191F28) : const Color(0xFFF2F4F6),")
+  .replace("circular(12)", "circular(99)")
+  .replace(/\n +border: Border\.all\([^\n]*/, "")
+  .replace("fontSize: 15, fontWeight: FontWeight.w700, color: on ? Colors.white : const Color(0xFF191F28)", "fontSize: 14, fontWeight: FontWeight.w600, color: on ? Colors.white : Colors.black54");
+
 /** 사진 위의 + 점: 누르면 그 물건이 열린다 */
 const DOT = `
 class _FDot extends StatelessWidget {
@@ -4568,7 +4632,7 @@ const shop = () =>
                 children: [
                   SnapCarousel(
                     itemCount: _shots.length,
-                    height: 340,
+                    height: 360,
                     viewportFraction: 1,
                     spacing: 0,
                     borderRadius: 0,
@@ -4634,12 +4698,11 @@ const shop = () =>
               left: 16,
               right: 16,
               bottom: 12,
-              child: _FBouncy(
+              child: _FBtn(
                 label: _paid ? '주문 완료 ✓' : '구매하기',
                 height: 56,
                 color: const Color(0xFF191F28),
                 ink: Colors.white,
-                shadow: Colors.black26,
                 onTap: () => setState(() => _open = true),
               ),
             ),
@@ -4693,7 +4756,7 @@ const shop = () =>
     );
   }
 }
-${GRAD}${BOUNCY}${SHEET}${CHOICE}`),
+${GRAD}${BTN}${SHEET}${CHOICE}`),
   );
 
 /* ───────────── 장보기: 담을 때마다 떠 있는 막대가 바뀌고, 마감 시간이 줄어든다 ───────────── */
@@ -5082,12 +5145,11 @@ const order = () =>
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _FBouncy(
+              child: _FBtn(
                 label: '\${_fWon(price)} 담기',
                 height: 48,
                 color: const Color(0xFF2AC1BC),
                 ink: Colors.white,
-                shadow: const Color(0xFF1A8F8B),
                 onTap: () => setState(() {
                   _count += _n;
                   _total += price;
@@ -5144,12 +5206,11 @@ const order = () =>
             spring: kSpring,
           ),
           const Spacer(),
-          _FBouncy(
+          _FBtn(
             label: '메뉴로 돌아가기',
             height: 48,
             color: const Color(0xFFF2F4F6),
             ink: Colors.black54,
-            shadow: Colors.black12,
             onTap: () {
               for (final t in _timers) {
                 t.cancel();
@@ -5180,6 +5241,7 @@ const order = () =>
                   Positioned.fill(
                     child: StickyTabSync(
                       color: const Color(0xFF191F28),
+                      background: Colors.white,
                       header: const SliverToBoxAdapter(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
@@ -5221,7 +5283,7 @@ const order = () =>
     );
   }
 }
-${WON}${GRAD}${BOUNCY}${SHEET}${CART}`),
+${WON}${GRAD}${BTN}${SHEET}${CART}`),
   );
 
 /* ───────────── 선물: 메시지 카드를 골라 뒤집어 쓰고, 보내면 축하 ───────────── */
@@ -5314,7 +5376,7 @@ const gift = () =>
                               height: 60,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(colors: [_cards[j].$2, _cards[j].$3]),
+                                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_cards[j].$2, _cards[j].$3]),
                                 borderRadius: BorderRadius.circular(14),
                                 border: j == _card ? Border.all(color: const Color(0xFF191F28), width: 3) : null,
                               ),
@@ -5371,12 +5433,11 @@ const gift = () =>
                 ),
               ),
               const SizedBox(height: 20),
-              _FBouncy(
+              _FBtn(
                 label: _sent ? '선물을 보냈어요 🎁' : '25,000원 선물하기',
                 height: 56,
                 color: _sent ? const Color(0xFF20C997) : const Color(0xFF191F28),
                 ink: Colors.white,
-                shadow: Colors.black26,
                 onTap: () {
                   if (_sent) return;
                   setState(() => _sent = true);
@@ -5390,7 +5451,7 @@ const gift = () =>
     );
   }
 }
-${GRAD}${BOUNCY}`),
+${GRAD}${BTN}`),
   );
 
 /* ───────────── 맛집 웨이팅: 인원 고르고 줄 서기 → 앞 팀 수가 실시간으로 줄어든다 ───────────── */
@@ -5443,12 +5504,11 @@ const waitlist = () =>
             onChanged: (v) => setState(() => _people = v[0] + 1),
           ),
           const SizedBox(height: 16),
-          _FBouncy(
+          _FBtn(
             label: '$_people명 줄 서기',
             height: 56,
             color: const Color(0xFFF97316),
             ink: Colors.white,
-            shadow: const Color(0xFFC2410C),
             onTap: () {
               setState(() {
                 _no = 43;
@@ -5536,8 +5596,8 @@ const waitlist = () =>
         padding: EdgeInsets.zero,
         children: [
           Container(
-            height: 200,
-            decoration: _fGrad(const Color(0xFFF97316), const Color(0xFF7C2D12), 0),
+            height: 180 + MediaQuery.paddingOf(context).top,
+            decoration: _fGrad(const Color(0xFFF97316), const Color(0xFF4A1C0A), 0),
             alignment: Alignment.bottomLeft,
             padding: const EdgeInsets.all(16),
             child: const Column(
@@ -5558,7 +5618,7 @@ const waitlist = () =>
     );
   }
 }
-${GRAD}${BOUNCY}`),
+${GRAD}${BTN}`),
   );
 
 /* ───────────── 패션: 코디 사진의 + → 상품, 내 옷과 크기 비교 ───────────── */
@@ -5591,7 +5651,7 @@ const fashion = () =>
             builder: (context, c) {
               final w = c.maxWidth;
               final h = c.maxHeight;
-              Widget at(double x, double y, double bw, double bh, BoxDecoration d) =>
+              Widget at(double x, double y, double bw, double bh, Decoration d) =>
                   Positioned(left: w * x, top: h * y, width: w * bw, height: h * bh, child: DecoratedBox(decoration: d));
               return Stack(
                 children: [
@@ -5749,12 +5809,11 @@ const fashion = () =>
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _FBouncy(
+                  _FBtn(
                     label: _bag.contains(_sel) ? '담았어요 ✓ · 장바구니 \${_bag.length}개' : '장바구니에 담기',
                     height: 52,
                     color: _bag.contains(_sel) ? const Color(0xFF2F9E44) : const Color(0xFF191F28),
                     ink: Colors.white,
-                    shadow: Colors.black26,
                     onTap: () => setState(() {
                       if (!_bag.contains(_sel)) _bag.add(_sel);
                     }),
@@ -5768,7 +5827,7 @@ const fashion = () =>
     );
   }
 }
-${WON}${GRAD}${BOUNCY}${SHEET}${DOT}`),
+${WON}${GRAD}${BTN}${SHEET}${DOT}`),
   );
 
 /* ───────────── 뷰티: 색 동그라미로 바로 발라 보기, 누르고 있으면 맨얼굴 ───────────── */
@@ -5831,7 +5890,7 @@ const beauty = () =>
                 for (var k = 0; k < _parts.length; k++)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: _FChoice(label: _parts[k], on: k == _part, onTap: () => setState(() => _part = k)),
+                    child: _FChip(label: _parts[k], on: k == _part, onTap: () => setState(() => _part = k)),
                   ),
               ],
             ),
@@ -5941,7 +6000,7 @@ class _FFace extends StatelessWidget {
     );
   }
 }
-${CHOICE}`),
+${CHIP}`),
   );
 
 /* ───────────── 인테리어: 사진 속 + 를 누르면 물건 정보, 누르고 있으면 꾸미기 전 ───────────── */
@@ -6088,12 +6147,11 @@ const hotspot = () =>
                     ],
                   ),
                   const SizedBox(height: 16),
-                  _FBouncy(
+                  _FBtn(
                     label: _bag.contains(_sel) ? '담았어요 ✓ · 장바구니 \${_bag.length}개' : '장바구니에 담기',
                     height: 52,
                     color: _bag.contains(_sel) ? const Color(0xFF2F9E44) : const Color(0xFF35C5F0),
                     ink: Colors.white,
-                    shadow: const Color(0xFF1E9CC4),
                     onTap: () => setState(() {
                       if (!_bag.contains(_sel)) _bag.add(_sel);
                     }),
@@ -6119,7 +6177,7 @@ class _FRoom extends StatelessWidget {
       builder: (context, c) {
         final w = c.maxWidth;
         final h = c.maxHeight;
-        Widget at(double x, double y, double bw, double bh, BoxDecoration d) =>
+        Widget at(double x, double y, double bw, double bh, Decoration d) =>
             Positioned(left: w * x, top: h * y, width: w * bw, height: h * bh, child: DecoratedBox(decoration: d));
         return Stack(
           children: [
@@ -6143,14 +6201,14 @@ class _FRoom extends StatelessWidget {
               0.30,
               0.26,
               BoxDecoration(
-                gradient: styled ? const LinearGradient(colors: [Color(0xFFBAE6FD), Color(0xFFFDE68A)]) : null,
+                gradient: styled ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFBAE6FD), Color(0xFFFDE68A)]) : null,
                 color: styled ? null : const Color(0xFFD1D5DB),
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: Colors.white70, width: 4),
               ),
             ),
             if (styled) ...[
-              at(0.40, 0.82, 0.44, 0.10, const BoxDecoration(color: Color(0xFFE9D5B7), borderRadius: BorderRadius.all(Radius.elliptical(200, 40)))),
+              at(0.40, 0.82, 0.44, 0.10, const ShapeDecoration(color: Color(0xFFE9D5B7), shape: OvalBorder())),
               at(0.10, 0.60, 0.48, 0.22, const BoxDecoration(color: Color(0xFF8B9A7A), borderRadius: BorderRadius.all(Radius.circular(18)))),
               at(0.12, 0.56, 0.44, 0.14, const BoxDecoration(color: Color(0xFF9DAD8B), borderRadius: BorderRadius.all(Radius.circular(16)))),
               at(0.758, 0.22, 0.012, 0.40, const BoxDecoration(color: Color(0xFF3F3F46))),
@@ -6164,7 +6222,7 @@ class _FRoom extends StatelessWidget {
     );
   }
 }
-${WON}${GRAD}${BOUNCY}${SHEET}${DOT}`),
+${WON}${GRAD}${BTN}${SHEET}${DOT}`),
   );
 
 /* ───────────── 대화 분야 공통 ───────────── */
@@ -6508,7 +6566,7 @@ class _FComposerState extends State<_FComposer> {
                     controller: _text,
                     onSubmitted: (_) => _go(),
                     textInputAction: TextInputAction.send,
-                    decoration: InputDecoration.collapsed(hintText: widget.hint),
+                    decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: const TextStyle(color: Colors.black38)),
                     style: const TextStyle(fontSize: 15),
                   ),
                 ),
@@ -6833,7 +6891,7 @@ const ai = () =>
                             height: 56,
                             decoration: const BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: LinearGradient(colors: [Color(0xFFA78BFA), Color(0xFF7C3AED)]),
+                              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFA78BFA), Color(0xFF7C3AED)]),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -6919,7 +6977,7 @@ const market = () =>
               decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x0D000000)))),
               child: Row(
                 children: [
-                  Container(width: 48, height: 48, decoration: BoxDecoration(color: const Color(0xFF64748B), borderRadius: BorderRadius.circular(8))),
+                  Container(width: 48, height: 48, decoration: BoxDecoration(gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF94A3B8), Color(0xFF334155)]), borderRadius: BorderRadius.circular(8))),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -7046,7 +7104,8 @@ const club = () =>
           MorphingActionButton(
             label: '가입하기',
             successLabel: '가입했어요',
-            color: const Color(0xFF191F28),
+            color: Colors.white,
+            labelColor: const Color(0xFF191F28),
             height: 48,
             spring: kSpring,
             onPressed: () async {
@@ -7147,7 +7206,7 @@ const club = () =>
                         for (final t in _tags)
                           Padding(
                             padding: const EdgeInsets.only(right: 6),
-                            child: _FChoice(label: t, on: t == _tag, onTap: () => setState(() => _tag = t)),
+                            child: _FChip(label: t, on: t == _tag, onTap: () => setState(() => _tag = t)),
                           ),
                       ],
                     ),
@@ -7179,7 +7238,7 @@ const club = () =>
     );
   }
 }
-${GRAD}${CHOICE}`),
+${GRAD}${CHIP}`),
   );
 
 /* ───────────── 데이팅: 카드를 넘기고, 서로 좋아하면 축하 ───────────── */
@@ -7208,34 +7267,39 @@ const dating = () =>
 
   Widget _face((String, int, List<String>, Color, Color, String, bool) p) => Container(
         decoration: _fGrad(p.$4, p.$5, 24),
+        clipBehavior: Clip.antiAlias,
         alignment: Alignment.bottomLeft,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text.rich(
-              TextSpan(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 60, 20, 20),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xB3000000)])),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: '\${p.$1} ', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                    TextSpan(text: '\${p.$2}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.white70)),
+                  ],
+                ),
+                style: const TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
                 children: [
-                  TextSpan(text: '\${p.$1} ', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-                  TextSpan(text: '\${p.$2}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.white70)),
+                  for (final t in p.$3)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(99)),
+                      child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                    ),
                 ],
               ),
-              style: const TextStyle(color: Colors.white),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              children: [
-                for (final t in p.$3)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(99)),
-                    child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
-                  ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       );
 
@@ -7266,7 +7330,7 @@ const dating = () =>
           child: Container(
             width: 96,
             height: 96,
-            decoration: BoxDecoration(gradient: LinearGradient(colors: [a, b]), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b]), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
           ),
         );
     return ColoredBox(
@@ -7288,7 +7352,7 @@ const dating = () =>
             const SizedBox(height: 8),
             Text('\${p.$1}님도 회원님을 좋아해요', style: const TextStyle(color: Colors.white70, fontSize: 15)),
             const SizedBox(height: 32),
-            _FBouncy(label: '메시지 보내기', height: 52, color: Colors.white, ink: const Color(0xFFE11D48), shadow: const Color(0x55000000), onTap: () => setState(() => _match = null)),
+            _FBtn(label: '메시지 보내기', height: 52, color: Colors.white, ink: const Color(0xFFE11D48), onTap: () => setState(() => _match = null)),
             TextButton(onPressed: () => setState(() => _match = null), child: const Text('계속 둘러보기', style: TextStyle(color: Colors.white70))),
           ],
         ),
@@ -7308,67 +7372,80 @@ const dating = () =>
           child: Stack(
             children: [
               Positioned.fill(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  children: [
-                    const Text('오늘의 소개', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 420,
-                      child: top == null
-                          ? Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
+                child: CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      // 화면이 남으면 버튼이 아래에 붙고, 모자라면 스크롤된다
+                      sliver: SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text('오늘의 소개', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              height: 430,
+                              child: top == null
+                                  ? Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Text('오늘 소개를 다 봤어요', style: TextStyle(color: Colors.black54)),
+                                          TextButton(
+                                            onPressed: () => setState(() {
+                                              _seen = 0;
+                                              _deck = GlobalKey();
+                                            }),
+                                            child: const Text('다시 보기', style: TextStyle(color: Color(0xFFE11D48), fontWeight: FontWeight.w700)),
+                                          ),
+                                        ],
+                                      ),
+                                    )
+                                  : SwipeCardDeck<(String, int, List<String>, Color, Color, String, bool)>(
+                                      key: _deck,
+                                      items: _people,
+                                      spring: kSpring,
+                                      builder: (context, p) => _face(p),
+                                      onSwipe: (p, dir) {
+                                        setState(() => _seen++);
+                                        if (dir == SwipeDirection.right && p.$7) {
+                                          _t = Timer(const Duration(milliseconds: 250), () {
+                                            if (!mounted) return;
+                                            setState(() => _match = _people.indexOf(p));
+                                            _confetti.currentState?.burst(); // 터질 때 heavyImpact 가 함께 울린다
+                                          });
+                                        }
+                                      },
+                                    ),
+                            ),
+                            const Spacer(),
+                            if (top != null) ...[
+                              const SizedBox(height: 12),
+                              ExpandableTile(
+                                key: ValueKey(_seen),
+                                color: Colors.white,
+                                spring: kSpring,
+                                title: Text('\${top.$1} 소개 더 보기', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 14),
+                                  child: Text(top.$6, style: const TextStyle(fontSize: 14, height: 1.5, color: Colors.black54)),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Text('오늘 소개를 다 봤어요', style: TextStyle(color: Colors.black54)),
-                                  TextButton(
-                                    onPressed: () => setState(() {
-                                      _seen = 0;
-                                      _deck = GlobalKey();
-                                    }),
-                                    child: const Text('다시 보기', style: TextStyle(color: Color(0xFFE11D48), fontWeight: FontWeight.w700)),
-                                  ),
+                                  _round2('패스', '✕', Colors.white, const Color(0xFF191F28), () => _deck.currentState?.swipe(SwipeDirection.left)),
+                                  const SizedBox(width: 24),
+                                  _round2('좋아요', '♥', const Color(0xFFE11D48), Colors.white, () => _deck.currentState?.swipe(SwipeDirection.right)),
                                 ],
                               ),
-                            )
-                          : SwipeCardDeck<(String, int, List<String>, Color, Color, String, bool)>(
-                              key: _deck,
-                              items: _people,
-                              spring: kSpring,
-                              builder: (context, p) => _face(p),
-                              onSwipe: (p, dir) {
-                                setState(() => _seen++);
-                                if (dir == SwipeDirection.right && p.$7) {
-                                  _t = Timer(const Duration(milliseconds: 250), () {
-                                    if (!mounted) return;
-                                    setState(() => _match = _people.indexOf(p));
-                                    _confetti.currentState?.burst(); // 터질 때 heavyImpact 가 함께 울린다
-                                  });
-                                }
-                              },
-                            ),
-                    ),
-                    if (top != null) ...[
-                      const SizedBox(height: 12),
-                      ExpandableTile(
-                        key: ValueKey(_seen),
-                        spring: kSpring,
-                        title: Text('\${top.$1} 소개 더 보기', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 14),
-                          child: Text(top.$6, style: const TextStyle(fontSize: 14, height: 1.5, color: Colors.black54)),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _round2('패스', '✕', Colors.white, const Color(0xFF191F28), () => _deck.currentState?.swipe(SwipeDirection.left)),
-                          const SizedBox(width: 24),
-                          _round2('좋아요', '♥', const Color(0xFFE11D48), Colors.white, () => _deck.currentState?.swipe(SwipeDirection.right)),
-                        ],
-                      ),
-                    ],
+                    ),
                   ],
                 ),
               ),
@@ -7385,7 +7462,7 @@ const dating = () =>
     );
   }
 }
-${GRAD}${BOUNCY}`),
+${GRAD}${BTN}`),
   );
 
 /* ───────────── 설문·투표: 한 화면 한 질문 → 결과 막대 ───────────── */
@@ -7767,16 +7844,20 @@ const school = () =>
                         Text(_notes[j].$2, style: const TextStyle(fontSize: 14, height: 1.5, color: Colors.black54)),
                         if (!_ok.contains(j)) ...[
                           const SizedBox(height: 12),
-                          _FBouncy(
-                            label: '확인했어요',
-                            height: 40,
-                            color: const Color(0xFFFFF4E5),
-                            ink: const Color(0xFFE8590C),
-                            shadow: const Color(0xFFFFD8A8),
-                            onTap: () {
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              backgroundColor: const Color(0xFFFFF4E5),
+                              foregroundColor: const Color(0xFFE8590C),
+                              minimumSize: const Size(0, 40),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                            ),
+                            onPressed: () {
                               HapticFeedback.mediumImpact();
                               setState(() => _ok.add(j));
                             },
+                            child: const Text('확인했어요'),
                           ),
                         ],
                       ],
@@ -7830,7 +7911,7 @@ const school = () =>
     );
   }
 }
-${GRAD}${BOUNCY}`),
+${GRAD}`),
   );
 
 /* ───────────── 미디어 분야 ───────────── */
@@ -8154,7 +8235,7 @@ const video = () =>
     );
   }
 }
-${GRAD}`,
+${GRAD_DIAG}`,
       "SingleTickerProviderStateMixin",
     ),
   );
@@ -8574,7 +8655,11 @@ const news = () =>
               ),
               const SizedBox(height: 12),
               Expanded(
-                child: _loading
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    height: 380,
+                    child: _loading
                     ? Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
@@ -8620,7 +8705,7 @@ const news = () =>
                                   const SizedBox(height: 12),
                                   Text(x.$3, style: const TextStyle(fontSize: 15, height: 1.6, color: Colors.black54)),
                                   const Spacer(),
-                                  Container(height: 112, decoration: _fGrad(x.$4, const Color(0xFFF2F4F6), 16)),
+                                  Container(height: 112, decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: LinearGradient(begin: const Alignment(-0.24, -1.7), end: const Alignment(0.24, 1.7), colors: [x.$4, const Color(0xFFF2F4F6)]))),
                                 ],
                               ),
                             ),
@@ -8644,6 +8729,8 @@ const news = () =>
                               ],
                             ),
                           ),
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               // 누르면 이모지가 떠오르며 사라진다
@@ -8715,27 +8802,27 @@ ${GRAD}`),
 const SCENE = `
 class _FScene extends StatelessWidget {
   const _FScene({required this.c});
-  // 하늘 위, 하늘 아래, 해, 산
-  final (Color, Color, Color, Color) c;
+  // 하늘 네 색(위→아래), 해, 산
+  final (Color, Color, Color, Color, Color, Color) c;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.$1, c.$2])),
+      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: const [0, 0.35, 0.7, 1], colors: [c.$1, c.$2, c.$3, c.$4])),
       child: LayoutBuilder(
         builder: (context, box) => Stack(
           children: [
             Positioned(
               left: box.maxWidth / 2 - box.maxWidth * 0.14,
               top: box.maxHeight * 0.38,
-              child: Container(width: box.maxWidth * 0.28, height: box.maxWidth * 0.28, decoration: BoxDecoration(color: c.$3, shape: BoxShape.circle)),
+              child: Container(width: box.maxWidth * 0.28, height: box.maxWidth * 0.28, decoration: BoxDecoration(color: c.$5, shape: BoxShape.circle)),
             ),
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
               height: box.maxHeight * 0.38,
-              child: ClipPath(clipper: const _FHills(), child: ColoredBox(color: c.$4)),
+              child: ClipPath(clipper: const _FHills(), child: ColoredBox(color: c.$6)),
             ),
           ],
         ),
@@ -8770,12 +8857,12 @@ const photo = () =>
     ["pinch-zoom", "hold-compare"],
     [],
     stateful(`  static const _filters = [
-    ('원본', (Color(0xFFF9A86B), Color(0xFF7A5BA8), Color(0xFFFFE29A), Color(0xFF1F2A4A))),
-    ('따뜻하게', (Color(0xFFFFA45C), Color(0xFFA0527A), Color(0xFFFFD27A), Color(0xFF3A2A3A))),
-    ('선명하게', (Color(0xFFFF9248), Color(0xFF6A3FC0), Color(0xFFFFEA7A), Color(0xFF14204A))),
-    ('흑백', (Color(0xFFBDBDBD), Color(0xFF6E6E6E), Color(0xFFEDEDED), Color(0xFF2E2E2E))),
-    ('시원하게', (Color(0xFFE8B09A), Color(0xFF5B6FB8), Color(0xFFFFF0C0), Color(0xFF1A2E5A))),
-    ('필름', (Color(0xFFE8B48C), Color(0xFF8A7398), Color(0xFFF5E2B0), Color(0xFF3B4058))),
+    ('원본', (Color(0xFFF9A86B), Color(0xFFF47C6B), Color(0xFF7A5BA8), Color(0xFF2E3A6B), Color(0xFFFFE29A), Color(0xFF1F2A4A))),
+    ('따뜻하게', (Color(0xFFFFB173), Color(0xFFFF8879), Color(0xFF8368A2), Color(0xFF334162), Color(0xFFFFED98), Color(0xFF232F43))),
+    ('선명하게', (Color(0xFFFFAD39), Color(0xFFFF6E4D), Color(0xFF8449DB), Color(0xFF112783), Color(0xFFFFFD76), Color(0xFF001450))),
+    ('흑백', (Color(0xFFBABABA), Color(0xFF969696), Color(0xFF646464), Color(0xFF343434), Color(0xFFECECEC), Color(0xFF212121))),
+    ('시원하게', (Color(0xFFEEBA49), Color(0xFFFA8841), Color(0xFF9E56B1), Color(0xFF43357B), Color(0xFFF0F78B), Color(0xFF2D2757))),
+    ('필름', (Color(0xFFF4BF91), Color(0xFFE89987), Color(0xFF87719E), Color(0xFF444967), Color(0xFFFDF5BE), Color(0xFF33394B))),
   ];
   int _fx = 2;
 
@@ -8802,17 +8889,20 @@ const photo = () =>
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Column(
                   children: [
-                    Expanded(
-                      child: PinchZoom(
-                        semanticLabel: '사진',
-                        spring: kSpring,
-                        child: HoldCompare(
-                          semanticLabel: '사진 보정',
-                          before: _FScene(c: _filters[0].$2),
-                          after: _FScene(c: _filters[_fx].$2),
-                          beforeLabel: '원본',
-                          afterLabel: _filters[_fx].$1,
-                          height: 420,
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 420),
+                        child: PinchZoom(
+                          semanticLabel: '사진',
+                          spring: kSpring,
+                          child: HoldCompare(
+                            semanticLabel: '사진 보정',
+                            before: _FScene(c: _filters[0].$2),
+                            after: _FScene(c: _filters[_fx].$2),
+                            beforeLabel: '원본',
+                            afterLabel: _filters[_fx].$1,
+                            height: 420,
+                          ),
                         ),
                       ),
                     ),
@@ -8976,7 +9066,7 @@ const fandom = () =>
           children: [
             Row(
               children: [
-                Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFF472B6), Color(0xFF7C3AED)]))),
+                Container(width: 44, height: 44, decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF472B6), Color(0xFF7C3AED)]))),
                 const SizedBox(width: 12),
                 const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -9242,12 +9332,11 @@ const seats = () =>
                     opacity: _picked.isEmpty ? 0.3 : 1,
                     child: SizedBox(
                       width: 120,
-                      child: _FBouncy(
+                      child: _FBtn(
                         label: _paid ? '예매 완료 ✓' : '결제하기',
                         height: 48,
                         color: _paid ? const Color(0xFF3A3A3A) : const Color(0xFFF43F5E),
                         ink: Colors.white,
-                        shadow: _paid ? const Color(0xFF222222) : const Color(0xFF9F1239),
                         onTap: () {
                           if (_picked.isEmpty || _paid) return;
                           HapticFeedback.heavyImpact();
@@ -9299,7 +9388,7 @@ const seats = () =>
     );
   }
 }
-${WON}${BOUNCY}`),
+${WON}${BTN}`),
   );
 
 /* ───────────── 지도 분야 공통 ───────────── */
@@ -9878,12 +9967,11 @@ ${PLACE("450", "420", "h / 2 - 30")}
                                   child: Builder(
                                     builder: (context) {
                                       final on = j == 0 ? _from == s.\$1 : j == 1 ? _to == s.\$1 : _saved.contains(s.\$1);
-                                      return _FBouncy(
+                                      return _FBtn(
                                         label: on ? (j == 2 ? '저장됨 ✓' : '\$b ✓') : b,
                                         height: 44,
                                         color: on ? const Color(0xFF191F28) : const Color(0xFFF2F4F6),
                                         ink: on ? Colors.white : const Color(0xFF333D4B),
-                                        shadow: on ? Colors.black : const Color(0xFFD1D6DB),
                                         onTap: () => setState(() {
                                           final name = s.\$1;
                                           if (j == 0) {
@@ -9943,7 +10031,7 @@ ${PLACE("450", "420", "h / 2 - 30")}
     );
   }
 }
-${VIEW}${MAP}${MAPART}${PIN}${MAPUI}${SNAP}${BOUNCY}`,
+${VIEW}${MAP}${MAPART}${PIN}${MAPUI}${SNAP}${BTN}`,
       "TickerProviderStateMixin",
     ),
   );
@@ -10364,6 +10452,13 @@ ${PLACE("330", "620", "(h - 230) / 2 + 70")}
                           ),
                           child: Stack(
                             children: [
+                              const Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: 100,
+                                child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black54]))),
+                              ),
                               Positioned(
                                 left: 16,
                                 right: 16,
@@ -10564,12 +10659,11 @@ ${PLACE("505", "440", "(h - _panel) / 2 + 20")}
           const SizedBox(height: 12),
           LiveTracker(steps: const ['배차 완료', '오는 중', '도착'], current: _step, eta: _step == 2 ? null : '\${_rides[_ride].$2}분', color: const Color(0xFFF59F00), spring: kSpring),
           const SizedBox(height: 12),
-          _FBouncy(
+          _FBtn(
             label: '취소',
             height: 44,
             color: const Color(0xFFF2F4F6),
             ink: const Color(0xFF4E5968),
-            shadow: const Color(0xFFD1D6DB),
             onTap: () {
               _car.stop();
               setState(() {
@@ -10628,7 +10722,7 @@ ${PLACE("505", "440", "(h - _panel) / 2 + 20")}
             ),
           ),
         const SizedBox(height: 6),
-        _FBouncy(label: '\${_rides[_ride].$1} 부르기', height: 56, color: const Color(0xFFF59F00), ink: Colors.white, shadow: const Color(0xFFB87400), onTap: _call),
+        _FBtn(label: '\${_rides[_ride].$1} 부르기', height: 56, color: const Color(0xFFF59F00), ink: Colors.white, onTap: _call),
       ],
     );
   }
@@ -10751,7 +10845,7 @@ ${PLACE("505", "440", "(h - _panel) / 2 + 20")}
     );
   }
 }
-${VIEW}${MAP}${MAPART}${PIN}${BOUNCY}`,
+${VIEW}${MAP}${MAPART}${PIN}${BTN}`,
       "TickerProviderStateMixin",
     ),
   );
@@ -11237,12 +11331,11 @@ ${PLACE("470", "440", "(h - _panel) / 2 + 10")}
                       ),
                       const SizedBox(height: 16),
                       _rec
-                          ? _FBouncy(
+                          ? _FBtn(
                               label: '기록 멈추기',
                               height: 56,
                               color: const Color(0xFFF2F4F6),
                               ink: const Color(0xFF191F28),
-                              shadow: const Color(0xFFD1D6DB),
                               onTap: () {
                                 HapticFeedback.mediumImpact();
                                 _t?.cancel();
@@ -11261,7 +11354,7 @@ ${PLACE("470", "440", "(h - _panel) / 2 + 10")}
     );
   }
 }
-${VIEW}${MAP}${PIN}${TRAILART}${BOUNCY}`,
+${VIEW}${MAP}${PIN}${TRAILART}${BTN}`,
       "TickerProviderStateMixin",
     ),
   );
@@ -11719,7 +11812,7 @@ const music = () =>
     );
   }
 }
-${GRAD}`,
+${GRAD_DIAG}`,
       "SingleTickerProviderStateMixin",
     ),
   );

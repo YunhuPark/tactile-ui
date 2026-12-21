@@ -365,7 +365,8 @@ ${
 5. 진입 화면(App.tsx 또는 app/index.tsx)이 <TactileAppShell /> 을 그리게 한다.
 6. \`npx tsc --noEmit\` 으로 확인하고, 실행하는 방법을 쉬운 말로 알려줘.`
       : `4. lib/main.dart 를 \`void main() => runApp(const TactileAppShell());\` 로 연결한다.
-5. \`flutter analyze\` 로 확인하고, 실행하는 방법을 쉬운 말로 알려줘.`
+5. \`test/widget_test.dart\` 가 Flutter 가 만들어 준 기본 카운터 테스트면(\`MyApp\` 을 부른다) 지운다. 이제 없는 화면을 찾아 오류가 난다.
+6. \`flutter analyze\` 로 확인하고, 실행하는 방법을 쉬운 말로 알려줘.`
   }
 
 \`\`\`json

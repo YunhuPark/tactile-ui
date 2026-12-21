@@ -17,7 +17,7 @@ class CollapsingSliverHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
-    this.expandedHeight = 140,
+    this.expandedHeight = 120,
     this.backgroundColor,
   });
 
@@ -43,6 +43,9 @@ class CollapsingSliverHeader extends StatelessWidget {
   }
 }
 
+/// 접힌 상단 바 높이
+const _collapsedHeight = 52.0;
+
 class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   _HeaderDelegate({
     required this.title,
@@ -64,12 +67,11 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => topPadding + expandedHeight;
 
   @override
-  double get minExtent => topPadding + kToolbarHeight;
+  double get minExtent => topPadding + _collapsedHeight;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     final t = (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0);
-    final e = Curves.easeOutCubic.transform(t);
     final theme = Theme.of(context);
     final onBg = theme.colorScheme.onSurface;
 
@@ -83,10 +85,10 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             child: Stack(
               children: [
                 Align(
-                  alignment: Alignment.lerp(Alignment.bottomLeft, Alignment.center, e)!,
+                  alignment: Alignment.lerp(Alignment.bottomLeft, Alignment.center, t)!,
                   child: Padding(
                     padding: EdgeInsets.lerp(
-                        const EdgeInsets.fromLTRB(20, 0, 20, 14), EdgeInsets.zero, e)!,
+                        const EdgeInsets.fromLTRB(20, 0, 20, 12), EdgeInsets.zero, t)!,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,15 +97,14 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
                           ClipRect(
                             child: Align(
                               alignment: Alignment.topLeft,
-                              heightFactor: 1 - e,
+                              heightFactor: 1 - t,
                               child: Opacity(
-                                opacity: (1 - t * 2).clamp(0.0, 1.0),
+                                opacity: (1 - t / 0.45).clamp(0.0, 1.0),
                                 child: Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
+                                  padding: const EdgeInsets.only(bottom: 2),
                                   child: Text(
                                     subtitle!,
-                                    style: theme.textTheme.bodyMedium
-                                        ?.copyWith(color: onBg.withValues(alpha: 0.55)),
+                                    style: TextStyle(fontSize: 14, height: 1.5, color: onBg.withValues(alpha: 0.5)),
                                   ),
                                 ),
                               ),
@@ -112,9 +113,10 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
                         Text(
                           title,
                           style: TextStyle(
-                            fontSize: lerpDouble(30, 17, e),
+                            fontSize: lerpDouble(30, 17, t),
                             fontWeight: FontWeight.w700,
-                            letterSpacing: lerpDouble(-0.6, -0.2, e),
+                            letterSpacing: lerpDouble(-0.6, -0.34, t),
+                            height: 1.25,
                             color: onBg,
                           ),
                         ),
@@ -126,7 +128,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
                   Positioned(
                     right: 8,
                     top: 0,
-                    height: kToolbarHeight,
+                    height: _collapsedHeight,
                     child: Center(child: trailing),
                   ),
               ],
@@ -136,8 +138,8 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             left: 0,
             right: 0,
             bottom: 0,
-            height: 0.5,
-            child: ColoredBox(color: onBg.withValues(alpha: 0.12 * t)),
+            height: 1,
+            child: ColoredBox(color: onBg.withValues(alpha: 0.1 * t)),
           ),
         ],
       ),

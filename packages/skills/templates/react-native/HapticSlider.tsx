@@ -151,11 +151,11 @@ export function HapticSlider({
       {ticks <= 40 ? (
         <View pointerEvents="none" style={[styles.ticks, { left: THUMB / 2, right: THUMB / 2 }]}>
           {Array.from({ length: ticks + 1 }, (_, i) => (
-            <View key={i} style={[styles.tick, { backgroundColor: i / ticks <= frac(value) ? color : "#D1D6DB" }]} />
+            <View key={i} style={[styles.tick, { backgroundColor: "rgba(120,120,128,0.3)" }]} />
           ))}
         </View>
       ) : null}
-      <Animated.View pointerEvents="none" style={[styles.thumb, { borderColor: color, transform: [{ translateX: x }, { scale: dragging ? 1.12 : 1 }] }]} />
+      <Animated.View pointerEvents="none" style={[styles.thumb, { transform: [{ translateX: x }, { scale: dragging ? 1.12 : 1 }] }]} />
       {dragging ? (
         <Animated.View pointerEvents="none" style={[styles.bubble, { backgroundColor: color, transform: [{ translateX: x }] }]}>
           <Text numberOfLines={1} style={styles.bubbleText}>
@@ -245,26 +245,26 @@ export function HapticStepper({
 }
 
 const styles = StyleSheet.create({
-  slider: { height: 56, justifyContent: "center" },
-  track: { height: 6, borderRadius: 3, backgroundColor: "#E5E8EB", overflow: "hidden" },
+  slider: { height: 76 },
+  track: { height: 6, borderRadius: 3, marginTop: 34, backgroundColor: "rgba(120,120,128,0.2)", overflow: "hidden" },
   fill: { height: 6 },
-  ticks: { position: "absolute", top: 40, flexDirection: "row", justifyContent: "space-between" },
+  ticks: { position: "absolute", top: 50, flexDirection: "row", justifyContent: "space-between" },
   tick: { width: 2, height: 6, borderRadius: 1 },
   thumb: {
     position: "absolute",
     left: 0,
+    top: 23,
     width: THUMB,
     height: THUMB,
     borderRadius: THUMB / 2,
     backgroundColor: "#fff",
-    borderWidth: 3,
     shadowColor: "#000",
     shadowOpacity: 0.15,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  bubble: { position: "absolute", top: -22, left: -18, minWidth: THUMB + 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, alignItems: "center" },
+  bubble: { position: "absolute", top: -4, left: -18, minWidth: THUMB + 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, alignItems: "center" },
   bubbleText: { color: "#fff", fontSize: 13, fontWeight: "700", fontVariant: ["tabular-nums"] },
   stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
   stepBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#F2F4F6", alignItems: "center", justifyContent: "center" },

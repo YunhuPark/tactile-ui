@@ -5,8 +5,6 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "@/lib/haptics";
 import { useSpring } from "@/lib/physics";
 
-const PEEK = 0.88;
-
 /** 다음 장이 살짝 보이고 한 장씩 걸리는 가로 카드 */
 export function SnapCarousel<T>({
   items,
@@ -16,6 +14,7 @@ export function SnapCarousel<T>({
   gap = 10,
   radius = 24,
   label = "사진",
+  peek = 0.88,
 }: {
   items: T[];
   keyOf: (item: T) => string;
@@ -24,6 +23,8 @@ export function SnapCarousel<T>({
   gap?: number;
   radius?: number;
   label?: string;
+  /** 한 장이 차지하는 너비 비율. 1 보다 작으면 다음 장이 살짝 보인다 */
+  peek?: number;
 }) {
   const spring = useSpring();
   const box = useRef<HTMLDivElement>(null);
@@ -31,7 +32,7 @@ export function SnapCarousel<T>({
   const [index, setIndex] = useState(0);
   const now = useRef(0);
   const x = useMotionValue(0);
-  const item = width * PEEK;
+  const item = width * peek;
   const last = items.length - 1;
 
   useLayoutEffect(() => {
@@ -39,11 +40,11 @@ export function SnapCarousel<T>({
     if (!el) return;
     const ro = new ResizeObserver(() => {
       setWidth(el.clientWidth);
-      x.set(-now.current * el.clientWidth * PEEK);
+      x.set(-now.current * el.clientWidth * peek);
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [x]);
+  }, [x, peek]);
 
   /** 가운데에 온 장이 바뀌는 순간마다 한 번 */
   function mark(i: number) {

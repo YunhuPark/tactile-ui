@@ -3,13 +3,16 @@ import { SlideToAct } from "../tactile/SlideToAct";
 import { drag, layout } from "./gesture";
 import { H, heavy, medium, flush } from "./util";
 
+/** 손잡이: 끌기 핸들러를 가진 칸 */
+const knob = () => screen.UNSAFE_root.findAll((n) => typeof n.props.onResponderMove === "function")[0];
+
 describe("SlideToAct", () => {
   it("끝까지 밀면 임계점 medium → 완료 heavy, onComplete 한 번", async () => {
     const done = jest.fn(() => Promise.resolve());
     render(<SlideToAct label="밀어서 송금하기" onComplete={done} />);
     const track = screen.getByRole("button", { name: "밀어서 송금하기" });
     layout(track, 335, 60);
-    drag(screen.getByText("›").parent!.parent!, 400, 0);
+    drag(knob(), 400, 0);
     await flush();
     expect(done).toHaveBeenCalledTimes(1);
     expect(medium()).toBe(1);
@@ -21,7 +24,7 @@ describe("SlideToAct", () => {
     const done = jest.fn();
     render(<SlideToAct label="밀어서 송금하기" onComplete={done} />);
     layout(screen.getByRole("button", { name: "밀어서 송금하기" }), 335, 60);
-    drag(screen.getByText("›").parent!.parent!, 150, 0);
+    drag(knob(), 150, 0);
     await flush();
     expect(done).not.toHaveBeenCalled();
     expect(H.impactAsync).not.toHaveBeenCalled();
@@ -31,7 +34,7 @@ describe("SlideToAct", () => {
     const done = jest.fn(() => Promise.reject(new Error("x")));
     render(<SlideToAct label="밀어서 송금하기" onComplete={done} />);
     layout(screen.getByRole("button", { name: "밀어서 송금하기" }), 335, 60);
-    drag(screen.getByText("›").parent!.parent!, 400, 0);
+    drag(knob(), 400, 0);
     await flush();
     expect(heavy()).toBe(0);
     expect(screen.getByRole("button", { name: "밀어서 송금하기" }).props.accessibilityState.disabled).toBe(false);

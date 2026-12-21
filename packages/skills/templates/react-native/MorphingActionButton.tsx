@@ -15,6 +15,8 @@ export type MorphingActionButtonProps = {
   doneLabel?: string;
   failLabel?: string;
   color?: string;
+  /** 글자와 도는 표시의 색. 밝은 버튼이면 어두운 색으로 */
+  labelColor?: string;
   height?: number;
   /** 완료 표시 후 원래 버튼으로 돌아가기까지(ms). 0 이면 완료 상태로 남는다. */
   resetAfter?: number;
@@ -46,6 +48,7 @@ export function MorphingActionButton({
   doneLabel = "완료",
   failLabel = "다시 시도해 주세요",
   color = "#3182F6",
+  labelColor = "#fff",
   height = 56,
   resetAfter = 1600,
   disabled = false,
@@ -119,6 +122,7 @@ export function MorphingActionButton({
     : undefined;
   const bg = phase === "fail" ? "#F04452" : color;
   const text = phase === "fail" ? failLabel : label;
+  const ink = phase === "fail" ? "#fff" : labelColor;
 
   return (
     <View style={styles.wrap} onLayout={(e: LayoutChangeEvent) => setFull(e.nativeEvent.layout.width)}>
@@ -145,13 +149,13 @@ export function MorphingActionButton({
           ]}
         >
           {phase === "busy" ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={ink} />
           ) : phase === "done" ? (
-            <Text style={[styles.label, styles.check]}>✓</Text>
+            <Text style={[styles.label, styles.check, { color: ink }]}>✓</Text>
           ) : (
             <Animated.Text
               numberOfLines={1}
-              style={[styles.label, { opacity: morph.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: "clamp" }) }]}
+              style={[styles.label, { color: ink, opacity: morph.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: "clamp" }) }]}
             >
               {text}
             </Animated.Text>

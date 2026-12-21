@@ -39,10 +39,10 @@ describe("TactileAppShell (scaffold 생성물)", () => {
     stubWindowRect(card, 16, 400, 343, 72);
     fireEvent.press(card);
     await flush(600);
-    expect(screen.getByText("상세 정보")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "뒤로" })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "뒤로" }));
     await flush(600);
-    expect(screen.queryByText("상세 정보")).toBeNull();
+    expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull();
   });
 
   it("실행 탭: 옵션 칩은 selectionClick + 선택 상태, 밀어서 시작하면 heavy", async () => {

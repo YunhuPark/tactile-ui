@@ -32,7 +32,7 @@ void main() {
   testWidgets('탭바가 끈적한 선택 탭이고, 눌러서 탭이 바뀐다', (tester) async {
     await open(tester, '피드');
     expect(find.byType(GooeySegmentedControl), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(shellTabs, findsNothing);
     expect(tester.widget<GooeySegmentedControl>(find.byType(GooeySegmentedControl)).selected, 1);
     expect(find.text('글 하나'), findsOneWidget);
   });
@@ -53,7 +53,7 @@ void main() {
     await open(tester, '피드');
     await tester.longPress(find.text('글 둘'));
     await frames(tester, 40);
-    expect(find.text('상세 정보'), findsNothing);
+    expect(find.text('진행 중'), findsNothing);
     await tester.tap(find.text('맨 위로'));
     await frames(tester, 40);
     expect(tester.getTopLeft(find.text('글 둘')).dy, lessThan(tester.getTopLeft(find.text('글 하나')).dy));
@@ -64,7 +64,7 @@ void main() {
     await open(tester, '피드');
     await tester.tap(find.text('글 하나'));
     await frames(tester, 60);
-    expect(find.text('상세 정보'), findsOneWidget);
+    expect(find.text('진행 중'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -195,7 +195,6 @@ void main() {
       await frames(tester, 30);
     }
     expect(find.byWidgetPredicate((w) => w is FanCardStack), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNothing);
     await tester.ensureVisible(find.byWidgetPredicate((w) => w is FanCardStack).hitTestable());
     await frames(tester, 30);
     await tester.tap(find.byWidgetPredicate((w) => w is FanCardStack).hitTestable());

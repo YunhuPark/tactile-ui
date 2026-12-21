@@ -65,7 +65,7 @@ Future<void> poke(WidgetTester tester, List<String> tabs) async {
   await tester.pump(const Duration(seconds: 3));
   await frames(tester, 30);
   // 다른 탭에 갔다가 돌아와도 그대로 있다. 탭바가 세그먼트(끈적한 선택 탭)이면 탭 이름을 누른다.
-  final nav = find.byType(NavigationDestination);
+  final nav = shellTabs;
   Finder tab(int i) => nav.evaluate().length > i ? nav.at(i) : find.text(tabs[i]).last;
   await tester.tap(tab(1));
   await frames(tester, 30);

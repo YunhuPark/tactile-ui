@@ -97,7 +97,7 @@ export function ScanCamera({ id }: { id: string }) {
     setOpen(false);
   };
   const scene: ReactNode = kind === "식물" ? <PlantScene /> : kind === "자동차" ? <CarScene /> : <MenuScene found={phase === "found"} />;
-  const frameH = Math.max(300, H - 220);
+  const frameH = Math.max(300, H - 150);
   return (
     <div ref={ref} className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-black text-white">
       <div className="flex justify-between px-4 py-2 text-[14px]">

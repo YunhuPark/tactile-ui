@@ -17,3 +17,9 @@ Future<void> pumpPhone(WidgetTester tester, Widget child) async {
 }
 
 Widget screen(Widget body) => MaterialApp(home: Scaffold(body: body));
+
+/// 앱 뼈대 아래 막대의 탭 칸들
+final Finder shellTabs = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('tab-'));
+
+/// 이름으로 찾은 탭
+Finder shellTab(String name) => find.descendant(of: shellTabs, matching: find.text(name));

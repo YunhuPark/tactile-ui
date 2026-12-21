@@ -88,7 +88,7 @@ function FBouncy({ label, onPress, color, ink, shadow, height = 56 }: { label: s
         onPress();
       }}
     >
-      <Animated.View style={[fs.bouncy, { height, backgroundColor: color, shadowColor: shadow, transform: [{ scale }] }]}>
+      <Animated.View style={[fs.bouncy, { height, backgroundColor: color, boxShadow: \`0 6px 0 \${shadow}\`, transform: [{ scale }] }]}>
         <Text style={[fs.bouncyText, { color: ink }]}>{label}</Text>
       </Animated.View>
     </Pressable>
@@ -145,17 +145,22 @@ function Frame({ topInset }: { topInset: number }) {
   const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ["-12deg", "12deg"] });
   return (
     <ConfettiBurst ref={confetti}>
-      <View style={[fs.fill, { backgroundColor: "#24206B", paddingTop: topInset + 8 }]}>
+      <View style={[fs.fill, gradient("#312E81", "#1E1B4B", 180), { paddingTop: topInset + 8 }]}>
         <View style={fs.gameTop}>
           <View style={fs.coinPill}>
-            <Text style={fs.coinIcon}>●</Text>
+            <Text style={fs.coinIcon}>🪙</Text>
             <RollingCounter value={coins} style={fs.coinText} />
           </View>
-          <Text style={fs.white}>레벨 12</Text>
+          <View style={fs.level}>
+            <Text style={fs.levelText}>레벨 12</Text>
+            <View style={fs.levelTrack}>
+              <View style={fs.levelFill} />
+            </View>
+          </View>
         </View>
         <Text style={fs.gameTitle}>{open ? "+120 코인!" : "오늘의 보상 상자"}</Text>
         <Text style={fs.gameSub}>{open ? "내일 또 열 수 있어요" : "눌러서 열어 보세요"}</Text>
-        <View style={fs.center}>
+        <View style={fs.boxArea}>
           <Pressable accessibilityRole="button" accessibilityLabel="보상 상자 열기" onPress={openBox}>
             <Animated.View style={[fs.box, { transform: [{ rotate }] }]}>
               <View style={fs.boxBody}>
@@ -188,7 +193,7 @@ function Frame({ topInset }: { topInset: number }) {
                       },
                     ]}
                   >
-                    {j === 2 ? "◆" : "●"}
+                    {["🪙", "💎", "⭐", "🪙", "🪙"][j]}
                   </Animated.Text>
                 ))}
             </Animated.View>
@@ -215,12 +220,17 @@ const fs = StyleSheet.create({
   row: { flexDirection: "row", gap: 10 },
   center: { alignItems: "center", flex: 1, justifyContent: "center" },
   white: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  level: { alignItems: "center", flexDirection: "row", gap: 8 },
+  levelText: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  levelTrack: { backgroundColor: "rgba(0,0,0,0.3)", borderRadius: 4, height: 8, overflow: "hidden", width: 80 },
+  levelFill: { backgroundColor: "#FCD34D", height: 8, width: "66%" },
   gameTop: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 16 },
   coinPill: { alignItems: "center", backgroundColor: "rgba(0,0,0,0.3)", borderRadius: 99, flexDirection: "row", gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
-  coinIcon: { color: "#FCD34D", fontSize: 14 },
+  coinIcon: { fontSize: 15 },
   coinText: { color: "#fff", fontSize: 16, fontWeight: "800" },
-  gameTitle: { color: "#fff", fontSize: 24, fontWeight: "800", marginTop: 28, textAlign: "center" },
+  gameTitle: { color: "#fff", fontSize: 22, fontWeight: "800", marginTop: 24, textAlign: "center" },
   gameSub: { color: "rgba(255,255,255,0.6)", marginTop: 4, textAlign: "center" },
+  boxArea: { alignItems: "center", flex: 1, paddingTop: 16 },
   box: { height: 210, width: 220 },
   boxBody: { alignItems: "center", backgroundColor: "#D97706", borderColor: "#92400E", borderRadius: 18, borderWidth: 4, bottom: 0, height: 120, left: 16, position: "absolute", right: 16 },
   boxLid: { alignItems: "center", backgroundColor: "#F59E0B", borderColor: "#92400E", borderRadius: 16, borderWidth: 4, height: 56, left: 4, position: "absolute", right: 4, top: 40 },
@@ -261,7 +271,10 @@ function Frame({ topInset }: { topInset: number }) {
       <Text style={fs.muted}>12월 18일 목요일 · 본사</Text>
       <View style={fs.ringBox}>
         <ProgressRing progress={Math.min(1, worked / (8 * 3600))} label="오늘 근무 시간" size={230} strokeWidth={14} color={color} spring={SPRING}>
-          <Text style={fs.clock}>{\`\${two(Math.floor(sec / 3600) % 24)}:\${two(Math.floor(sec / 60) % 60)}\`}</Text>
+          <Text style={fs.clock}>
+            {\`\${two(Math.floor(sec / 3600) % 24)}:\${two(Math.floor(sec / 60) % 60)}\`}
+            <Text style={fs.sec}>:{two(sec % 60)}</Text>
+          </Text>
           <View style={[fs.status, { backgroundColor: color }]}>
             <Text style={fs.statusText}>{status}</Text>
           </View>
@@ -285,7 +298,7 @@ function Frame({ topInset }: { topInset: number }) {
           key={state}
           label={state === "before" ? "밀어서 출근하기" : "밀어서 퇴근하기"}
           doneLabel={state === "before" ? "출근 완료" : "퇴근 완료"}
-          color={state === "before" ? "#12B886" : "#4263EB"}
+          color={BRAND}
           spring={SPRING}
           onComplete={async () => {
             await new Promise((r) => setTimeout(r, 500));
@@ -303,6 +316,7 @@ const fs = StyleSheet.create({
   page: { backgroundColor: "#fff", paddingBottom: 20, paddingHorizontal: 20 },
   muted: { color: "rgba(0,0,0,0.45)", fontWeight: "600" },
   ringBox: { alignItems: "center", marginTop: 24 },
+  sec: { color: "rgba(0,0,0,0.35)", fontSize: 20 },
   clock: { color: "#191F28", fontSize: 44, fontVariant: ["tabular-nums"], fontWeight: "800" },
   status: { borderRadius: 99, marginTop: 4, paddingHorizontal: 12, paddingVertical: 5 },
   statusText: { color: "#fff", fontWeight: "700" },
@@ -369,7 +383,7 @@ function Frame({ topInset }: { topInset: number }) {
   }, [min]);
   return (
     <ConfettiBurst ref={confetti}>
-      <View style={[fs.fill, { backgroundColor: "#06140D", paddingTop: topInset + 8 }]}>
+      <View style={[fs.fill, gradient("#0B1F14", "#000000", 180), { paddingTop: topInset + 8 }]}>
         <Text style={fs.sub}>{done ? "동네 리그 · 경기 끝" : \`동네 리그 · 후반 \${min}'\`}</Text>
         <View style={fs.board}>
           <FTeam j={0} />
@@ -428,9 +442,9 @@ const fs = StyleSheet.create({
   sub: { color: "rgba(255,255,255,0.55)", textAlign: "center" },
   board: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.06)", borderRadius: 22, flexDirection: "row", justifyContent: "space-evenly", marginHorizontal: 16, marginTop: 12, paddingVertical: 24 },
   team: { alignItems: "center", gap: 8, width: 76 },
-  badge: { borderRadius: 22, height: 44, width: 44 },
+  badge: { borderRadius: 24, height: 48, width: 48 },
   teamName: { color: "#fff", fontSize: 13, fontWeight: "700", textAlign: "center" },
-  big: { color: "#fff", fontSize: 48, fontVariant: ["tabular-nums"], fontWeight: "900" },
+  big: { color: "#fff", fontSize: 52, fontVariant: ["tabular-nums"], fontWeight: "800" },
   colon: { color: "rgba(255,255,255,0.3)" },
   track: { backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 2, height: 4, marginHorizontal: 16, marginTop: 8, overflow: "hidden" },
   trackFill: { backgroundColor: "#22C55E", height: 4 },
@@ -576,7 +590,7 @@ function Frame({ topInset }: { topInset: number }) {
   const [flipped, setFlipped] = useState(false);
   const card = drawn === null ? null : F_CARDS[drawn];
   return (
-    <View style={[fs.fill, fs.page, { paddingTop: topInset + 8 }]}>
+    <View style={[fs.fill, fs.page, gradient("#1A1033", "#0B0616", 180), { paddingTop: topInset + 8 }]}>
       <Text style={fs.title}>{card ? "오늘의 카드" : "카드 더미를 눌러 펼쳐 보세요"}</Text>
       {!card ? (
         <>
@@ -609,7 +623,7 @@ function Frame({ topInset }: { topInset: number }) {
               }}
               front={<FCardBack />}
               back={
-                <View style={fs.face}>
+                <View style={[fs.face, gradient("#FDE68A", "#F59E0B", 160)]}>
                   <Text style={fs.faceMark}>{card.mark}</Text>
                   <Text style={fs.faceName}>{card.name}</Text>
                 </View>
@@ -631,7 +645,7 @@ function Frame({ topInset }: { topInset: number }) {
 
 const fs = StyleSheet.create({
   fill: { flex: 1 },
-  page: { backgroundColor: "#140B29", paddingBottom: 20, paddingHorizontal: 16 },
+  page: { paddingBottom: 20, paddingHorizontal: 16 },
   title: { color: "#fff", fontSize: 20, fontWeight: "800", textAlign: "center" },
   center: { alignItems: "center", flex: 1, justifyContent: "center" },
   back: { backgroundColor: "#3B1A7A", borderColor: "rgba(196,181,253,0.6)", borderRadius: 16, borderWidth: 2, flex: 1, padding: 8 },
@@ -640,7 +654,7 @@ const fs = StyleSheet.create({
   draw: { alignItems: "center", backgroundColor: "#7C3AED", borderRadius: 28, height: 56, justifyContent: "center" },
   drawText: { color: "#fff", fontSize: 17, fontWeight: "700" },
   cardBox: { alignSelf: "center", marginTop: 20, width: 190 },
-  face: { alignItems: "center", backgroundColor: "#FBBF24", borderRadius: 16, flex: 1, justifyContent: "center" },
+  face: { alignItems: "center", borderRadius: 16, flex: 1, justifyContent: "center" },
   faceMark: { color: "#451A03", fontSize: 64 },
   faceName: { color: "#451A03", fontSize: 22, fontWeight: "800" },
   reading: { backgroundColor: "rgba(255,255,255,0.07)", borderRadius: 18, marginTop: 20, minHeight: 96, padding: 16 },
@@ -726,8 +740,8 @@ function Frame({ topInset }: { topInset: number }) {
       ) : (
         <View style={fs.doneBox}>
           <Text style={fs.bigFlame}>🔥</Text>
-          <Text style={fs.q}>13일 연속 학습!</Text>
-          <Text style={fs.hint}>오늘 공부를 마쳤어요</Text>
+          <Text style={[fs.q, fs.center]}>13일 연속 학습!</Text>
+          <Text style={[fs.hint, fs.center]}>오늘 공부를 마쳤어요</Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => {
@@ -754,11 +768,12 @@ const fs = StyleSheet.create({
   streakText: { color: "#E8590C", fontSize: 16, fontWeight: "800" },
   bar: { backgroundColor: "#F1F3F5", borderRadius: 6, flex: 1, height: 12, overflow: "hidden" },
   barFill: { backgroundColor: "#58CC02", height: 12 },
-  comboBox: { alignItems: "center", height: 52, justifyContent: "center" },
+  comboBox: { alignItems: "center", height: 36, justifyContent: "center" },
   combo: { backgroundColor: "#58CC02", borderRadius: 99, color: "#fff", fontWeight: "800", overflow: "hidden", paddingHorizontal: 12, paddingVertical: 4 },
-  hint: { color: "rgba(0,0,0,0.4)", fontWeight: "700", textAlign: "center" },
-  q: { color: "#191F28", fontSize: 26, fontWeight: "800", marginBottom: 20, marginTop: 4, textAlign: "center" },
-  answer: { alignItems: "center", backgroundColor: "#fff", borderColor: "#E5E5E5", borderRadius: 16, borderWidth: 2, height: 56, justifyContent: "center", marginBottom: 10 },
+  hint: { color: "rgba(0,0,0,0.4)", fontSize: 13, fontWeight: "700" },
+  q: { color: "#191F28", fontSize: 26, fontWeight: "800", marginBottom: 24, marginTop: 4 },
+  center: { textAlign: "center" },
+  answer: { alignItems: "center", backgroundColor: "#fff", borderBottomWidth: 4, borderColor: "#E5E5E5", borderRadius: 16, borderWidth: 2, height: 56, justifyContent: "center", marginBottom: 10 },
   hit: { backgroundColor: "#D7FFB8", borderColor: "#58CC02" },
   miss: { backgroundColor: "#FFDFE0", borderColor: "#FF4B4B" },
   answerText: { color: "#191F28", fontSize: 18, fontWeight: "700" },
@@ -800,7 +815,7 @@ function Frame({ topInset }: { topInset: number }) {
     <ConfettiBurst ref={confetti}>
       <View style={[fs.fill, fs.page, { paddingTop: topInset + 8 }]}>
         <View style={fs.card}>
-          <View style={fs.photo} />
+          <View style={[fs.photo, gradient("#8CE99A", "#2B8A3E", 160)]} />
           <View style={fs.cardBody}>
             <Text style={fs.title}>산불 난 숲에 나무 심기</Text>
             <View style={fs.row}>
@@ -831,7 +846,7 @@ const fs = StyleSheet.create({
   fill: { flex: 1 },
   page: { backgroundColor: "#F3FBF5", paddingHorizontal: 16 },
   card: { backgroundColor: "#fff", borderRadius: 22, overflow: "hidden" },
-  photo: { backgroundColor: "#51CF66", height: 130 },
+  photo: { height: 140 },
   cardBody: { gap: 4, padding: 16 },
   title: { color: "#191F28", fontSize: 18, fontWeight: "800" },
   row: { alignItems: "center", flexDirection: "row" },
@@ -864,7 +879,7 @@ function FLine({ stroke }: { stroke: FStroke }) {
     <>
       {stroke.points.map((p, i) => {
         const q = stroke.points[Math.max(0, i - 1)];
-        const len = Math.max(stroke.width, Math.hypot(p.x - q.x, p.y - q.y));
+        const len = Math.hypot(p.x - q.x, p.y - q.y) + stroke.width; // 둥근 끝이 겹쳐 이어진 선으로 보인다
         const angle = Math.atan2(p.y - q.y, p.x - q.x);
         return (
           <View
@@ -892,8 +907,8 @@ const fStroke = (color: string, width: number, pts: number[][]): FStroke => ({ c
 function Frame({ topInset }: { topInset: number }) {
   const undo = useRef<UndoSnackbarHandle>(null);
   const [lines, setLines] = useState<FStroke[]>([
-    fStroke("#1C7ED6", 6, [[60, 120], [90, 100], [120, 90], [160, 120], [200, 140], [240, 125], [280, 110]]),
-    fStroke("#F59F00", 10, [[90, 260], [130, 230], [170, 215], [210, 235], [250, 265]]),
+    fStroke("#1C7ED6", 6, [[60, 120], [71, 111], [83, 105], [96, 103], [108, 103], [121, 105], [135, 109], [149, 114], [162, 119], [177, 124], [191, 128], [206, 131], [220, 133], [235, 132], [250, 128], [265, 121], [280, 110]]),
+    fStroke("#F59F00", 10, [[90, 260], [103, 251], [117, 244], [130, 238], [143, 234], [157, 233], [170, 232], [183, 234], [197, 238], [210, 243], [223, 250], [237, 259], [250, 270]]),
   ]);
   const [gone, setGone] = useState<FStroke[]>([]);
   const [ink, setInk] = useState(0);
@@ -977,7 +992,7 @@ function Frame({ topInset }: { topInset: number }) {
                 Haptics.selectionAsync();
                 setInk(j);
               }}
-              style={[fs.ink, { backgroundColor: c }, ink === j && { borderColor: "#fff", transform: [{ scale: 1.15 }], shadowColor: c }]}
+              style={[fs.ink, { backgroundColor: c }, ink === j && { boxShadow: \`0 0 0 2px #fff, 0 0 0 4px \${c}\`, transform: [{ scale: 1.15 }] }]}
             />
           ))}
           <View style={fs.fill} />
@@ -1013,7 +1028,7 @@ const fs = StyleSheet.create({
   fill: { flex: 1 },
   page: { backgroundColor: "#F8F9FA" },
   tools: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  ink: { borderColor: "transparent", borderRadius: 16, borderWidth: 3, height: 32, shadowOpacity: 1, shadowRadius: 2, width: 32 },
+  ink: { borderRadius: 16, height: 32, width: 32 },
   width: { alignItems: "center", borderRadius: 16, height: 32, justifyContent: "center", width: 32 },
   widthOn: { backgroundColor: "#fff" },
   canvas: { backgroundColor: "#fff", borderRadius: 18, flex: 1, marginHorizontal: 12, overflow: "hidden" },
@@ -1035,7 +1050,7 @@ const weather = () =>
     [react("useState"), rn("StyleSheet", "Text", "View")],
     `
 const F_TEMPS = [2, 1, 0, 1, 4, 7, 9, 10, 8, 6, 4, 3, 2];
-const fSky = (h: number) => (h < 5 ? "#0B1026" : h < 7 ? "#E8890C" : h < 17 ? "#4A90D9" : h < 19 ? "#E8590C" : "#141B3D");
+const fSky = (h: number) => (h < 5 ? (["#0B1026", "#1B2A4E"] as const) : h < 7 ? (["#F59F00", "#5C7CFA"] as const) : h < 17 ? (["#4A90D9", "#A5D8FF"] as const) : h < 19 ? (["#F76707", "#7048E8"] as const) : (["#141B3D", "#2C2F6B"] as const));
 const fSkyIcon = (h: number) => (h < 6 || h >= 19 ? "🌙" : h < 9 ? "🌤️" : h < 15 ? "☀️" : "⛅");
 
 /** 분야 화면 — 첫 탭. 시간 곡선을 훑으면 하늘이 그 시간으로 바뀐다 */
@@ -1044,7 +1059,7 @@ function Frame({ topInset }: { topInset: number }) {
   const [upd, setUpd] = useState("10분 전");
   const h = at * 2;
   return (
-    <View style={[fs.fill, { backgroundColor: fSky(h), paddingTop: topInset }]}>
+    <View style={[fs.fill, gradient(fSky(h)[0], fSky(h)[1], 180), { paddingTop: topInset }]}>
       <RubberBandScrollView
         color="#fff"
         contentContainerStyle={fs.scroll}
@@ -1065,13 +1080,20 @@ function Frame({ topInset }: { topInset: number }) {
           <Text style={fs.label}>시간별 · 곡선을 훑어 보세요</Text>
           <ScrubbingChart
             accessibilityLabel="시간별 기온"
-            height={150}
+            height={110}
             color="#fff"
             format={(v) => \`\${Math.round(v)}°\`}
             points={F_TEMPS.map((v, j) => ({ label: \`\${j * 2}시\`, value: v }))}
             // 점마다 울리는 진동은 차트가 낸다. 여기서는 하늘만 바꾼다
             onScrub={(i) => i !== null && setAt(i)}
           />
+          <View style={fs.hours}>
+            {[0, 4, 8, 12, 16, 20, 24].map((x) => (
+              <Text key={x} style={fs.hour}>
+                {x}시
+              </Text>
+            ))}
+          </View>
         </View>
         <View style={fs.grid}>
           {[
@@ -1095,11 +1117,13 @@ const fs = StyleSheet.create({
   fill: { flex: 1 },
   scroll: { paddingBottom: 24, paddingHorizontal: 20, paddingTop: 8 },
   place: { color: "#fff", fontSize: 18, fontWeight: "600", textAlign: "center" },
-  temp: { color: "#fff", fontSize: 88, fontVariant: ["tabular-nums"], fontWeight: "200", textAlign: "center" },
+  temp: { color: "#fff", fontSize: 88, fontVariant: ["tabular-nums"], fontWeight: "200", lineHeight: 92, textAlign: "center" },
   line: { color: "#fff", fontSize: 16, textAlign: "center" },
   small: { color: "rgba(255,255,255,0.7)", fontSize: 12, marginTop: 2, textAlign: "center" },
   glass: { backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 20, padding: 16 },
   chart: { gap: 8, marginTop: 28 },
+  hours: { flexDirection: "row", justifyContent: "space-between", marginTop: -8 },
+  hour: { color: "rgba(255,255,255,0.75)", fontSize: 11 },
   label: { color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: "600" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 12 },
   cell: { width: "47%" },
@@ -1597,6 +1621,7 @@ function Frame({ topInset }: { topInset: number }) {
             value={text}
             onChangeText={setText}
             placeholder="할 일 추가"
+            placeholderTextColor="rgba(0,0,0,0.4)"
             returnKeyType="done"
             style={fs.input}
             onSubmitEditing={() => {
@@ -1703,7 +1728,7 @@ function Frame({ topInset }: { topInset: number }) {
           </Pressable>
         ))}
       </View>
-      <TextInput value={text} onChangeText={setText} multiline placeholder="오늘 있었던 일을 한 줄만 적어 봐요" style={[fs.card, fs.input]} />
+      <TextInput value={text} onChangeText={setText} multiline placeholder="오늘 있었던 일을 한 줄만 적어 봐요" placeholderTextColor="rgba(0,0,0,0.5)" style={[fs.card, fs.paper, fs.input]} />
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ disabled: mood === null }}
@@ -1748,6 +1773,7 @@ const fs = StyleSheet.create({
   moodOn: { backgroundColor: "#fff" },
   emoji: { fontSize: 30 },
   card: { backgroundColor: "rgba(255,255,255,0.8)", borderRadius: 16, padding: 14 },
+  paper: { boxShadow: "0 2px 10px rgba(0,0,0,0.05)" },
   input: { fontSize: 16, height: 110, textAlignVertical: "top" },
   save: { alignItems: "center", backgroundColor: "#191F28", borderRadius: 14, height: 48, justifyContent: "center" },
   saveText: { color: "#fff", fontSize: 16, fontWeight: "700" },
@@ -1774,14 +1800,14 @@ const SCAN_PARTS: Record<string, { scene: string; result: string; styles: string
     scene: `
 function FScene() {
   return (
-    <View style={[fs.scene, { backgroundColor: "#2C3529" }]}>
+    <View style={[fs.scene, gradient("#3F4A3C", "#1B2119", 180)]}>
       {[
         [30, 28, 70, -30],
         [52, 22, 80, 20],
         [40, 44, 90, -60],
         [58, 42, 70, 50],
       ].map(([l, t, s, r], j) => (
-        <View key={j} style={[fs.leaf, { left: \`\${l}%\`, top: \`\${t}%\`, width: s, height: s * 1.1, borderTopLeftRadius: s, borderTopRightRadius: s, borderBottomRightRadius: s, transform: [{ rotate: \`\${r}deg\` }] }]} />
+        <View key={j} style={[fs.leaf, gradient("#4ADE80", "#166534"), { left: \`\${l}%\`, top: \`\${t}%\`, width: s, height: s * 1.1, borderTopLeftRadius: s, borderTopRightRadius: s, borderBottomRightRadius: s, transform: [{ rotate: \`\${r}deg\` }] }]} />
       ))}
       <View style={fs.pot} />
     </View>
@@ -1803,7 +1829,7 @@ function FResult() {
       style={fs.card}
     >
       <View style={fs.row}>
-        <View style={fs.thumb} />
+        <View style={[fs.thumb, gradient("#4ADE80", "#166534")]} />
         <View style={fs.fill}>
           <Text style={fs.meta}>도감 카드 · 일치율 94%</Text>
           <Text style={fs.name}>몬스테라</Text>
@@ -1830,9 +1856,9 @@ function FResult() {
 }
 `,
     styles: `
-  leaf: { backgroundColor: "#22A35A", position: "absolute" },
+  leaf: { position: "absolute" },
   pot: { backgroundColor: "#9A3412", borderBottomLeftRadius: 24, borderBottomRightRadius: 24, bottom: "12%", height: "18%", left: "35%", position: "absolute", width: "30%" },
-  thumb: { backgroundColor: "#22A35A", borderRadius: 12, height: 56, width: 56 },
+  thumb: { borderRadius: 12, height: 56, width: 56 },
   name: { color: "#191F28", fontSize: 18, fontWeight: "800" },
   facts: { flexDirection: "row", gap: 8, marginTop: 12 },
   fact: { alignItems: "center", backgroundColor: "#F1F8F1", borderRadius: 12, flex: 1, paddingVertical: 10 },
@@ -1843,7 +1869,7 @@ function FResult() {
     scene: `
 function FScene() {
   return (
-    <View style={[fs.scene, { backgroundColor: "#1E293B" }]}>
+    <View style={[fs.scene, gradient("#334155", "#0F172A", 180)]}>
       <View style={fs.body} />
       <View style={[fs.lamp, { left: "16%" }]} />
       <View style={[fs.lamp, { right: "16%" }]} />
@@ -1893,7 +1919,7 @@ const F_LINES = [
 
 function FScene({ found }: { found: boolean }) {
   return (
-    <View style={[fs.scene, { backgroundColor: "#3A3633" }]}>
+    <View style={[fs.scene, gradient("#57534E", "#1C1917", 180)]}>
       <View style={fs.paper} />
       {F_LINES.map((l) => (
         <View key={l.en} style={[fs.menuLine, { top: \`\${l.top}%\` }]}>
@@ -1974,7 +2000,7 @@ function Frame({ topInset }: { topInset: number }) {
         )}
       </View>
       <View style={fs.controls}>
-        <View style={fs.gallery} />
+        <View style={[fs.gallery, gradient("#495057", "#212529")]} />
         <Pressable accessibilityRole="button" accessibilityLabel={phase === "found" ? "다시 찍기" : "찍기"} onPress={shoot} style={({ pressed }) => [fs.shutter, pressed && { transform: [{ scale: 0.88 }] }]}>
           <View style={[fs.shutterIn, { backgroundColor: phase === "found" ? F_SCAN.color : "#fff", transform: [{ scale: phase === "scan" ? 0.7 : 1 }] }]} />
         </Pressable>
@@ -2001,7 +2027,7 @@ const fs = StyleSheet.create({
   frameBox: { flex: 1, marginHorizontal: 12 },
   scene: { ...StyleSheet.absoluteFillObject },
   controls: { alignItems: "center", flexDirection: "row", gap: 40, justifyContent: "center", paddingBottom: 20, paddingTop: 16 },
-  gallery: { backgroundColor: "#343A40", borderRadius: 10, height: 44, width: 44 },
+  gallery: { borderRadius: 10, height: 44, width: 44 },
   shutter: { alignItems: "center", borderColor: "#fff", borderRadius: 37, borderWidth: 4, height: 74, justifyContent: "center", width: 74 },
   shutterIn: { borderRadius: 29, height: 58, width: 58 },
   flip: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 22, height: 44, justifyContent: "center", width: 44 },
@@ -2079,7 +2105,7 @@ function Frame({ topInset }: { topInset: number }) {
       <View style={fs.card}>
         <Text style={fs.muted}>{day === null ? "오늘 걸음" : \`\${F_DAYS[day]}요일 걸음\`}</Text>
         <RollingCounter value={day === null ? 8432 : F_WEEK[day]} suffix="보" style={fs.steps} />
-        <ScrubbingChart accessibilityLabel="이번 주 걸음" height={140} color="#FA114F" format={(v) => \`\${Math.round(v).toLocaleString()}보\`} points={F_WEEK.map((v, j) => ({ label: F_DAYS[j], value: v }))} onScrub={setDay} />
+        <ScrubbingChart accessibilityLabel="이번 주 걸음" height={190} color={BRAND} format={(v) => \`\${Math.round(v).toLocaleString()}보\`} points={F_WEEK.map((v, j) => ({ label: F_DAYS[j], value: v }))} onScrub={setDay} />
       </View>
     </ScrollView>
   );
@@ -2368,7 +2394,7 @@ function Frame({ topInset }: { topInset: number }) {
       <Text style={fs.muted}>하체 · 2/5 종목</Text>
       <Text style={fs.title}>바벨 스쿼트</Text>
       <View style={fs.center}>
-        <ProgressRing progress={rest / F_REST} size={220} strokeWidth={14} color={rest > 0 ? "#FF6B00" : "#E9ECEF"} label={\`쉬는 시간 \${rest}초\`} spring={SPRING}>
+        <ProgressRing progress={rest / F_REST} size={230} strokeWidth={14} color={rest > 0 ? "#FF6B00" : "#E9ECEF"} label={\`쉬는 시간 \${rest}초\`} spring={SPRING}>
           <Text style={fs.big}>{rest > 0 ? fClock(rest) : "준비"}</Text>
           <Text style={fs.muted}>{rest > 0 ? "쉬는 시간" : "세트를 밀면 시작"}</Text>
           {rest > 0 && (
@@ -2378,7 +2404,7 @@ function Frame({ topInset }: { topInset: number }) {
           )}
         </ProgressRing>
       </View>
-      <HapticSlider value={kg} onValueChange={setKg} min={20} max={100} step={5} format={(v) => \`\${v}kg\`} accessibilityLabel="무게" spring={SPRING} />
+      <HapticSlider value={kg} onValueChange={setKg} min={20} max={100} step={5} format={(v) => \`\${v}kg\`} accessibilityLabel="무게" color={BRAND} spring={SPRING} />
       {sets.map((d, j) => (
         <FSwipeSet
           key={j}
@@ -2583,7 +2609,7 @@ function Frame({ topInset }: { topInset: number }) {
   // 숨 네 번마다 하늘색이 한 칸씩 바뀐다
   const sky = run ? F_SKY[Math.floor(n / 4) % F_SKY.length] : F_SKY[0];
   return (
-    <View style={[fs.page, { backgroundColor: sky, paddingTop: topInset + 16 }]}>
+    <View style={[fs.page, gradient(sky, "#000000", 180), { paddingTop: topInset + 16 }]}>
       {Array.from({ length: 14 }, (_, j) => (
         <FStar key={j} j={j} />
       ))}
@@ -2683,7 +2709,7 @@ function Frame({ topInset }: { topInset: number }) {
               <Text style={fs.title}>{x.t}</Text>
               <Text style={fs.desc}>{x.d}</Text>
               <View style={fs.fill} />
-              <View style={fs.photo} />
+              <View style={[fs.photo, gradient("#FFD8A8", "#F76707", 150)]} />
             </View>
           </View>
         ))}
@@ -2727,7 +2753,7 @@ const fs = StyleSheet.create({
   step: { color: "#F76707", fontSize: 15, fontWeight: "700" },
   title: { color: "#191F28", fontSize: 26, fontWeight: "800" },
   desc: { color: "rgba(0,0,0,0.65)", fontSize: 17, lineHeight: 26, marginTop: 8 },
-  photo: { backgroundColor: "#FFC078", borderRadius: 16, height: 80 },
+  photo: { borderRadius: 16, height: 96, marginTop: 14 },
   timer: { alignItems: "center", backgroundColor: "#fff", borderRadius: 20, flexDirection: "row", gap: 12, margin: 16, minHeight: 64, padding: 14 },
   time: { color: "#191F28", fontSize: 12, fontVariant: ["tabular-nums"], fontWeight: "700" },
   timerText: { color: "#191F28", flex: 1, fontSize: 15, fontWeight: "600" },
@@ -2784,7 +2810,7 @@ function Frame({ topInset }: { topInset: number }) {
     <UndoSnackbarHost ref={undo}>
       <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 8 }]}>
         <View style={fs.head}>
-          <View style={fs.avatar} />
+          <View style={[fs.avatar, gradient("#FFD8A8", "#FFA94D")]} />
           <View style={fs.flex}>
             <Text style={fs.name}>하늘이 · 7개월</Text>
             <Text style={fs.muted}>마지막 수유 {feeds.length ? ago(feeds[0].at) : "-"}</Text>
@@ -2820,7 +2846,7 @@ const fs = StyleSheet.create({
   page: { backgroundColor: "#fff", flex: 1 },
   body: { gap: 12, paddingBottom: 80, paddingHorizontal: 16 },
   head: { alignItems: "center", flexDirection: "row", gap: 12 },
-  avatar: { backgroundColor: "#FFC078", borderRadius: 24, height: 48, width: 48 },
+  avatar: { borderRadius: 24, height: 48, width: 48 },
   flex: { flex: 1 },
   name: { color: "#191F28", fontSize: 19, fontWeight: "800" },
   muted: { color: "rgba(0,0,0,0.45)", fontSize: 13, fontVariant: ["tabular-nums"] },
@@ -2846,9 +2872,9 @@ const care = () =>
     [react("useEffect", "useState"), rn("ScrollView", "StyleSheet", "Text", "View")],
     `
 const F_NOTES = [
-  { t: "10:20", d: "산책 30분 다녀왔어요. 오늘은 기분이 좋으셨어요.", c: "#51CF66" },
-  { t: "12:00", d: "점심 죽 한 그릇 다 드셨어요.", c: "#FCC419" },
-  { t: "14:30", d: "약 드시고 낮잠 주무시는 중이에요.", c: "#9775FA" },
+  { t: "10:20", d: "산책 30분 다녀왔어요. 오늘은 기분이 좋으셨어요.", c: ["#B2F2BB", "#2F9E44"] },
+  { t: "12:00", d: "점심 죽 한 그릇 다 드셨어요.", c: ["#FFEC99", "#F59F00"] },
+  { t: "14:30", d: "약 드시고 낮잠 주무시는 중이에요.", c: ["#D0BFFF", "#7048E8"] },
 ];
 
 /** 분야 화면 — 첫 탭. 선생님이 오는 단계 + 돌봄 일지 */
@@ -2867,7 +2893,7 @@ function Frame({ topInset }: { topInset: number }) {
     <ScrollView style={fs.page} contentContainerStyle={[fs.body, { paddingTop: topInset + 8 }]}>
       <View style={fs.card}>
         <View style={fs.row}>
-          <View style={fs.avatar} />
+          <View style={[fs.avatar, gradient("#A5D8FF", "#1C7ED6")]} />
           <View>
             <Text style={fs.name}>김온기 선생님</Text>
             <Text style={fs.muted}>어머니 방문 돌봄 · 10:00 ~ 16:00</Text>
@@ -2879,7 +2905,7 @@ function Frame({ topInset }: { topInset: number }) {
       {F_NOTES.slice(0, step >= 2 ? 3 : 1).map((x, j) => (
         <View key={x.t} style={fs.note}>
           <DoubleTapLike liked={thanks.includes(j)} onChange={(v) => setThanks((l) => (v ? [...l, j] : l.filter((k) => k !== j)))} accessibilityLabel="고마워요">
-            <View style={[fs.photo, { backgroundColor: x.c }]} />
+            <View style={[fs.photo, gradient(x.c[0], x.c[1], 160)]} />
           </DoubleTapLike>
           <View style={fs.noteBody}>
             <Text style={fs.time}>{x.t}</Text>
@@ -2897,7 +2923,7 @@ const fs = StyleSheet.create({
   body: { gap: 12, paddingBottom: 24, paddingHorizontal: 16 },
   card: { backgroundColor: "#fff", borderRadius: 20, gap: 16, padding: 16 },
   row: { alignItems: "center", flexDirection: "row", gap: 12 },
-  avatar: { backgroundColor: "#4DABF7", borderRadius: 22, height: 44, width: 44 },
+  avatar: { borderRadius: 22, height: 44, width: 44 },
   name: { color: "#191F28", fontSize: 16, fontWeight: "700" },
   muted: { color: "rgba(0,0,0,0.5)", fontSize: 13 },
   h: { color: "#191F28", fontSize: 15, fontWeight: "700", marginTop: 8 },
@@ -2928,8 +2954,8 @@ function Frame({ topInset }: { topInset: number }) {
   return (
     <View style={[fs.page, { paddingTop: topInset }]}>
       {/* 접히는 머리: 내리면 사진과 이름이 작아진다 */}
-      <Animated.View style={[fs.header, { height: t(200, 80) }]}>
-        <Animated.View style={[fs.photo, { width: t(96, 44), height: t(96, 44), borderRadius: 48 }]} />
+      <Animated.View style={[fs.header, gradient("#FFD8A8", "#FFF9F0", 180), { height: t(228, 80) }]}>
+        <Animated.View style={[fs.photo, gradient("#E8A87C", "#A0522D"), { width: t(96, 44), height: t(96, 44), borderRadius: 48 }]} />
         <View>
           <Animated.Text style={[fs.name, { fontSize: t(24, 18) }]}>보리</Animated.Text>
           <Text style={fs.muted}>말티푸 · 3살 · 4.2kg</Text>
@@ -2983,8 +3009,8 @@ function Frame({ topInset }: { topInset: number }) {
 const fs = StyleSheet.create({
   page: { backgroundColor: "#FFF9F0", flex: 1 },
   flex: { flex: 1, gap: 8 },
-  header: { alignItems: "flex-end", backgroundColor: "#FFE8CC", flexDirection: "row", gap: 12, paddingBottom: 12, paddingHorizontal: 16 },
-  photo: { backgroundColor: "#C68B59", borderColor: "#fff", borderWidth: 4 },
+  header: { alignItems: "flex-end", flexDirection: "row", gap: 12, paddingBottom: 12, paddingHorizontal: 16 },
+  photo: { borderColor: "#fff", borderWidth: 4 },
   name: { color: "#191F28", fontWeight: "800" },
   muted: { color: "rgba(0,0,0,0.5)", fontSize: 13 },
   body: { gap: 16, paddingBottom: 200, paddingHorizontal: 16, paddingTop: 12 },
@@ -2993,7 +3019,7 @@ const fs = StyleSheet.create({
   h: { color: "#191F28", fontSize: 15, fontWeight: "700" },
   add: { alignSelf: "flex-start", backgroundColor: "#FFF4E6", borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 },
   addText: { color: "#E8590C", fontSize: 13, fontWeight: "700" },
-  item: { alignItems: "center", backgroundColor: "#fff", borderRadius: 16, flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 4 },
+  item: { alignItems: "center", backgroundColor: "#fff", borderRadius: 16, flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   num: { color: "#FD7E14", fontSize: 13, fontWeight: "700" },
   itemText: { color: "#191F28", flex: 1, fontSize: 15, fontWeight: "600" },
 });
@@ -3011,15 +3037,10 @@ const AT = `
 const fAt = (x: number, y: number, w: number, h: number): ViewStyle => ({ position: "absolute", left: \`\${x * 100}%\`, top: \`\${y * 100}%\`, width: \`\${w * 100}%\`, height: \`\${h * 100}%\` });
 `;
 
-/** 두 색 물감: 바탕색 위에 둘째 색이 번진다 */
+/** 두 색이 흐르는 바탕 (gradient 는 뼈대에 있다) */
 const GRAD = `
-function FGrad({ a, b, style, children }: { a: string; b: string; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
-  return (
-    <View style={[{ backgroundColor: a, overflow: "hidden" }, style]}>
-      <View pointerEvents="none" style={{ position: "absolute", right: "-30%", bottom: "-30%", width: "95%", height: "95%", borderRadius: 999, backgroundColor: b, opacity: 0.55 }} />
-      {children}
-    </View>
-  );
+function FGrad({ a, b, deg = 135, style, children }: { a: string; b: string; deg?: number; style?: StyleProp<ViewStyle>; children?: ReactNode }) {
+  return <View style={[{ overflow: "hidden" }, gradient(a, b, deg), style]}>{children}</View>;
 }
 `;
 
@@ -3133,6 +3154,26 @@ function FCart({ count, total, label, onPress, note }: { count: number; total: n
 `;
 
 /** 고르면 까맣게 차오르는 칸 */
+const CHIP = `
+function FChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: on }}
+      hitSlop={6}
+      onPress={() => {
+        Haptics.selectionAsync();
+        onPress();
+      }}
+      style={({ pressed }) => ({ borderRadius: 99, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: on ? "#191F28" : "#F2F4F6", transform: [{ scale: pressed ? 0.94 : 1 }] })}
+    >
+      <Text style={{ fontSize: 14, fontWeight: "600", color: on ? "#fff" : "rgba(0,0,0,0.6)" }}>{label}</Text>
+    </Pressable>
+  );
+}
+`;
+
 const CHOICE = `
 function FChoice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
@@ -3214,14 +3255,15 @@ function Frame({ topInset }: { topInset: number }) {
         <SnapCarousel
           data={F_SHOTS}
           keyOf={(c) => c.join()}
-          height={340}
+          height={360}
           itemFraction={1}
           spacing={0}
           borderRadius={0}
           accessibilityLabel="상품 사진"
+          color={BRAND}
           spring={SPRING}
           renderItem={(c, j) => (
-            <FGrad a={c[0]} b={c[1]} style={fs.shot}>
+            <FGrad a={c[0]} b={c[1]} deg={160} style={fs.shot}>
               <View style={[fs.knit, { transform: [{ rotate: \`\${j * 6 - 8}deg\` }] }]} />
             </FGrad>
           )}
@@ -3359,7 +3401,7 @@ function Frame({ topInset }: { topInset: number }) {
         <View style={fs.grid}>
           {F_GOODS.map((g, j) => (
             <View key={g.name} style={fs.cell}>
-              <FGrad a={g.c[0]} b={g.c[1]} style={fs.photo}>
+              <FGrad a={g.c[0]} b={g.c[1]} deg={150} style={fs.photo}>
                 <View style={fs.corner}>
                   {qty[j] === 0 ? (
                     <FRound label={\`\${g.name} 담기\`} text="+" onPress={() => add(j, 1)} light />
@@ -3388,7 +3430,7 @@ function Frame({ topInset }: { topInset: number }) {
             </View>
             <FChoice label={beef ? "담음" : "담기"} on={beef} onPress={() => setBeef((b) => !b)} />
           </View>
-          <HapticSlider value={grams} onValueChange={setGrams} min={300} max={1200} step={100} format={(v) => \`\${v}g\`} accessibilityLabel="무게" spring={SPRING} />
+          <HapticSlider value={grams} onValueChange={setGrams} min={300} max={1200} step={100} format={(v) => \`\${v}g\`} accessibilityLabel="무게" color={BRAND} spring={SPRING} />
         </View>
       </ScrollView>
       <FCart
@@ -3558,7 +3600,7 @@ function Frame({ topInset }: { topInset: number }) {
                     {!!it.d && <Text style={fs.muted}>{it.d}</Text>}
                     <Text style={fs.itemPrice}>{fWon(it.price)}</Text>
                   </View>
-                  <View style={fs.thumb} />
+                  <View style={[fs.thumb, gradient("#FDBA74", "#C2410C", 150)]} />
                 </Pressable>
               ))}
             </View>
@@ -3630,7 +3672,7 @@ const fs = StyleSheet.create({
   item: { alignItems: "center", borderBottomColor: "rgba(0,0,0,0.05)", borderBottomWidth: 1, flexDirection: "row", gap: 12, paddingVertical: 14 },
   itemName: { color: "#191F28", fontSize: 16, fontWeight: "600" },
   itemPrice: { color: "#191F28", fontSize: 15, fontWeight: "700", marginTop: 4 },
-  thumb: { backgroundColor: "#FDBA74", borderRadius: 12, height: 72, width: 72 },
+  thumb: { borderRadius: 12, height: 72, width: 72 },
   opt: { alignItems: "center", flexDirection: "row", gap: 12, paddingVertical: 8 },
   radio: { alignItems: "center", borderColor: "rgba(0,0,0,0.25)", borderRadius: 10, borderWidth: 2, height: 20, justifyContent: "center", width: 20 },
   radioOn: { borderColor: "#2AC1BC" },
@@ -3708,7 +3750,7 @@ function Frame({ topInset }: { topInset: number }) {
           onFlip={setFlip}
           spring={SPRING}
           front={
-            <FGrad a={c.c[0]} b={c.c[1]} style={fs.front}>
+            <FGrad a={c.c[0]} b={c.c[1]} deg={150} style={fs.front}>
               <Text style={fs.frontEmoji}>{c.e}</Text>
               <Text style={fs.frontTitle}>{c.t}</Text>
               <Text style={fs.frontHint}>눌러서 뒤집고 메시지 쓰기</Text>
@@ -3791,7 +3833,7 @@ function Frame({ topInset }: { topInset: number }) {
   }, [no, ahead, pop]);
   return (
     <ScrollView style={fs.page} contentContainerStyle={fs.scroll}>
-      <View style={[fs.hero, { paddingTop: topInset + 120 }]}>
+      <View style={[fs.hero, gradient("#F97316", "#4A1C0A", 165), { height: topInset + 180 }]}>
         <Text style={fs.heroName}>골목 끝 파스타</Text>
         <Text style={fs.heroSub}>★ 4.8 · 지금 대기 7팀 · 평균 25분</Text>
       </View>
@@ -3847,7 +3889,7 @@ function Frame({ topInset }: { topInset: number }) {
 const fs = StyleSheet.create({
   page: { backgroundColor: "#fff", flex: 1 },
   scroll: { paddingBottom: 24 },
-  hero: { backgroundColor: "#C2410C", padding: 16 },
+  hero: { justifyContent: "flex-end", padding: 16 },
   heroName: { color: "#fff", fontSize: 22, fontWeight: "800" },
   heroSub: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
   body: { gap: 12, paddingHorizontal: 20, paddingTop: 20 },
@@ -3907,7 +3949,7 @@ function Frame({ topInset }: { topInset: number }) {
   return (
     <View style={[fs.page, { paddingTop: topInset }]}>
       <ScrollView contentContainerStyle={fs.scroll}>
-        <FGrad a="#E7E5E4" b="#D6D3D1" style={fs.look}>
+        <FGrad a="#E7E5E4" b="#D6D3D1" deg={180} style={fs.look}>
           <View style={[fAt(0.41, 0.08, 0.18, 0.14), fs.head]} />
           <View style={[fAt(0.28, 0.22, 0.44, 0.3), fs.shirt]} />
           <View style={[fAt(0.32, 0.5, 0.36, 0.36), fs.pants]} />
@@ -3931,7 +3973,7 @@ function Frame({ topInset }: { topInset: number }) {
           </View>
         </FGrad>
         <Text style={fs.h}>이 코디의 다른 사진</Text>
-        <SnapCarousel data={F_SHOTS} keyOf={(c) => c} height={150} accessibilityLabel="코디 사진" spring={SPRING} renderItem={(c) => <FGrad a={c} b="#F5F5F4" style={fs.fill} />} />
+        <SnapCarousel data={F_SHOTS} keyOf={(c) => c} height={150} accessibilityLabel="코디 사진" color={BRAND} spring={SPRING} renderItem={(c) => <FGrad a={c} b="#F5F5F4" deg={160} style={fs.fill} />} />
       </ScrollView>
       <FSheet open={open} onClose={() => setOpen(false)} label="상품">
         <View style={fs.row}>
@@ -4014,7 +4056,7 @@ const beauty = () =>
   frame(
     ["hold-compare"],
     [react("useState"), rn("Pressable", "ScrollView", "StyleSheet", "Text", "View", "type ViewStyle")],
-    `${AT}${CHOICE}
+    `${AT}${CHIP}
 const F_SHADES: Record<string, { name: string; c: string }[]> = {
   립: [
     { name: "말린 장미", c: "#B4546A" },
@@ -4039,7 +4081,7 @@ const F_PARTS = ["립", "블러셔", "섀도"];
 /** 그려 낸 얼굴. 색을 주면 그 자리에 옅게 번진다 */
 function FFace({ lip, blush, eye }: { lip?: string; blush?: string; eye?: string }) {
   return (
-    <View style={fs.face}>
+    <View style={[fs.face, gradient("#F3E3D3", "#E8CDB5", 180)]}>
       <View style={[fAt(0.18, 0.14, 0.64, 0.72), fs.skin]} />
       {eye && (
         <>
@@ -4075,7 +4117,7 @@ function Frame({ topInset }: { topInset: number }) {
       <Text style={fs.hint}>꾹 누르고 있으면 바르기 전</Text>
       <View style={fs.parts}>
         {F_PARTS.map((k) => (
-          <FChoice key={k} label={k} on={k === part} onPress={() => setPart(k)} />
+          <FChip key={k} label={k} on={k === part} onPress={() => setPart(k)} />
         ))}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={fs.swatches}>
@@ -4092,7 +4134,7 @@ function Frame({ topInset }: { topInset: number }) {
             }}
             style={fs.swatch}
           >
-            <View style={[fs.swatchDot, { backgroundColor: s.c }, cur === j && { borderColor: s.c, transform: [{ scale: 1.12 }] }]} />
+            <View style={[fs.swatchDot, { backgroundColor: s.c }, cur === j && { boxShadow: \`0 0 0 2px #fff, 0 0 0 4px \${s.c}\`, transform: [{ scale: 1.12 }] }]} />
             <Text style={[fs.swatchName, cur === j && fs.swatchOn]}>{s.name}</Text>
           </Pressable>
         ))}
@@ -4104,16 +4146,16 @@ function Frame({ topInset }: { topInset: number }) {
 const fs = StyleSheet.create({
   page: { backgroundColor: "#fff", flex: 1 },
   body: { gap: 10, paddingBottom: 24, paddingHorizontal: 16 },
-  face: { backgroundColor: "#F3E3D3", flex: 1 },
-  skin: { backgroundColor: "#F1CDB0", borderRadius: 999 },
+  face: { flex: 1 },
+  skin: { backgroundColor: "#F1CDB0", borderRadius: "46%" },
   soft: { borderRadius: 999 },
   brow: { backgroundColor: "#3B2A20", borderRadius: 99 },
-  lip: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  lip: { borderRadius: "50%" },
   hint: { color: "rgba(0,0,0,0.4)", fontSize: 12, textAlign: "center" },
   parts: { flexDirection: "row", gap: 8 },
-  swatches: { gap: 14, paddingVertical: 6 },
+  swatches: { gap: 14, paddingHorizontal: 6, paddingVertical: 8 },
   swatch: { alignItems: "center", gap: 6 },
-  swatchDot: { borderColor: "transparent", borderRadius: 24, borderWidth: 3, height: 48, width: 48 },
+  swatchDot: { borderRadius: 24, height: 48, width: 48 },
   swatchName: { color: "rgba(0,0,0,0.5)", fontSize: 11 },
   swatchOn: { color: "#191F28", fontWeight: "700" },
 });
@@ -4139,7 +4181,7 @@ function FRoom({ styled }: { styled: boolean }) {
   return (
     <View style={[fs.fill, { backgroundColor: styled ? "#EFE6DA" : "#E5E7EB" }]}>
       <View style={[fAt(0, 0.62, 1, 0.38), { backgroundColor: styled ? "#C8A985" : "#BFC5CC" }]} />
-      <View style={[fAt(0.42, 0.14, 0.3, 0.26), fs.window, { backgroundColor: styled ? "#BAE6FD" : "#D1D5DB" }]} />
+      <View style={[fAt(0.42, 0.14, 0.3, 0.26), fs.window, styled ? gradient("#BAE6FD", "#FDE68A", 180) : { backgroundColor: "#D1D5DB" }]} />
       {styled && (
         <>
           <View style={[fAt(0.4, 0.82, 0.44, 0.1), fs.rug]} />
@@ -4242,7 +4284,7 @@ const fs = StyleSheet.create({
   byName: { color: "#191F28", fontSize: 14, fontWeight: "700" },
   photo: { height: 420 },
   window: { borderColor: "rgba(255,255,255,0.8)", borderRadius: 6, borderWidth: 4 },
-  rug: { backgroundColor: "#E9D5B7", borderRadius: 999 },
+  rug: { backgroundColor: "#E9D5B7", borderRadius: "50%" },
   sofa: { backgroundColor: "#8B9A7A", borderRadius: 18 },
   sofaBack: { backgroundColor: "#9DAD8B", borderRadius: 16 },
   pole: { backgroundColor: "#3F3F46" },
@@ -4421,7 +4463,7 @@ function FComposer({ color, hint, reply, onClearReply, onSend }: { color: string
         </View>
       )}
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={go} returnKeyType="send" placeholder={hint} accessibilityLabel={hint} style={{ flex: 1, height: 40, borderRadius: 20, backgroundColor: "#F2F4F6", paddingHorizontal: 16, fontSize: 15 }} />
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={go} returnKeyType="send" placeholder={hint} placeholderTextColor="rgba(0,0,0,0.4)" accessibilityLabel={hint} style={{ flex: 1, height: 40, borderRadius: 20, backgroundColor: "#F2F4F6", paddingHorizontal: 16, fontSize: 15 }} />
         <Pressable accessibilityRole="button" accessibilityLabel="보내기" onPress={go} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: text.trim() ? color : "#D1D6DB", transform: [{ scale: pressed ? 0.85 : 1 }] })}>
           <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700" }}>↑</Text>
         </Pressable>
@@ -4578,7 +4620,7 @@ function Frame({ topInset }: { topInset: number }) {
       <ScrollView ref={box} style={fs.flex} contentContainerStyle={fs.list} onContentSizeChange={() => box.current?.scrollToEnd({ animated: true })}>
         {!items.length && (
           <View style={fs.hello}>
-            <View style={fs.orb} />
+            <View style={[fs.orb, gradient("#A78BFA", "#7C3AED")]} />
             <Text style={fs.helloText}>무엇을 도와드릴까요?</Text>
           </View>
         )}
@@ -4630,7 +4672,7 @@ const fs = StyleSheet.create({
   flex: { flex: 1 },
   list: { gap: 16, padding: 16 },
   hello: { alignItems: "center", gap: 16, paddingTop: 40 },
-  orb: { backgroundColor: "#8B5CF6", borderRadius: 28, height: 56, width: 56 },
+  orb: { borderRadius: 28, height: 56, width: 56 },
   helloText: { color: "#191F28", fontSize: 20, fontWeight: "800" },
   turn: { gap: 12 },
   q: { alignSelf: "flex-end", backgroundColor: F_COLOR, borderRadius: 18, maxWidth: "80%", paddingHorizontal: 14, paddingVertical: 8 },
@@ -4678,7 +4720,7 @@ function Frame({ topInset }: { topInset: number }) {
     <View style={[fs.page, { paddingTop: topInset }]}>
       <FHead name="자전거 판매자" sub="매너 온도 38.2℃" color="#FDBA74" />
       <View style={fs.item}>
-        <View style={fs.thumb} />
+        <View style={[fs.thumb, gradient("#94A3B8", "#334155")]} />
         <View style={fs.flex}>
           <View style={fs.row}>
             <Animated.Text style={[fs.badge, paid ? fs.badgeDone : fs.badgeOn, { transform: [{ scale: pop }] }]}>{paid ? "거래 완료" : "예약 중"}</Animated.Text>
@@ -4723,7 +4765,7 @@ const fs = StyleSheet.create({
   flex: { flex: 1 },
   row: { alignItems: "center", flexDirection: "row", gap: 6 },
   item: { alignItems: "center", borderBottomColor: "rgba(0,0,0,0.05)", borderBottomWidth: 1, flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  thumb: { backgroundColor: "#64748B", borderRadius: 8, height: 48, width: 48 },
+  thumb: { borderRadius: 8, height: 48, width: 48 },
   badge: { borderRadius: 4, fontSize: 11, fontWeight: "700", overflow: "hidden", paddingHorizontal: 6, paddingVertical: 2 },
   badgeOn: { backgroundColor: "#E7F5EC", color: "#2F9E44" },
   badgeDone: { backgroundColor: "#191F28", color: "#fff" },
@@ -4743,12 +4785,12 @@ const club = () =>
   frame(
     ["snap-carousel", "morphing-action-button"],
     [react("useEffect", "useRef", "useState"), rn("Animated", "Pressable", "ScrollView", "StyleSheet", "Text", "View")],
-    `${CHOICE}
+    `${CHIP}
 const F_CLUBS = [
-  { name: "토요일 아침 달리기", tag: "운동", n: 38, c: "#16A34A" },
-  { name: "한 달 한 권 책 모임", tag: "독서", n: 21, c: "#D97706" },
-  { name: "동네 보드게임", tag: "게임", n: 54, c: "#4F46E5" },
-  { name: "필름 사진 산책", tag: "사진", n: 17, c: "#DB2777" },
+  { name: "토요일 아침 달리기", tag: "운동", n: 38, c: ["#22C55E", "#14532D"] },
+  { name: "한 달 한 권 책 모임", tag: "독서", n: 21, c: ["#F59E0B", "#78350F"] },
+  { name: "동네 보드게임", tag: "게임", n: 54, c: ["#6366F1", "#1E1B4B"] },
+  { name: "필름 사진 산책", tag: "사진", n: 17, c: ["#EC4899", "#500724"] },
 ];
 const F_TAGS = ["전체", "운동", "독서", "게임", "사진"];
 const F_WELCOME = ["새로 오신 분 환영해요! 🎉", "이번 주 토요일 7시에 만나요", "처음엔 가볍게 와서 인사만 해도 돼요"];
@@ -4762,7 +4804,7 @@ function FRoom({ j, onClose }: { j: number; onClose: () => void }) {
   const c = F_CLUBS[j];
   return (
     <Animated.View style={[StyleSheet.absoluteFill, fs.room, { opacity: s, transform: [{ scale: s.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}>
-      <View style={[fs.roomHead, { backgroundColor: c.c }]}>
+      <View style={[fs.roomHead, gradient(c.c[0], c.c[1], 165)]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="닫기"
@@ -4806,7 +4848,7 @@ function Frame({ topInset }: { topInset: number }) {
         <Text style={fs.title}>관심 있는 모임</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={fs.tags}>
           {F_TAGS.map((t) => (
-            <FChoice key={t} label={t} on={t === tag} onPress={() => setTag(t)} />
+            <FChip key={t} label={t} on={t === tag} onPress={() => setTag(t)} />
           ))}
         </ScrollView>
         <SnapCarousel
@@ -4816,9 +4858,10 @@ function Frame({ topInset }: { topInset: number }) {
           height={380}
           itemFraction={0.78}
           accessibilityLabel="모임"
+          color={BRAND}
           spring={SPRING}
           renderItem={(c) => (
-            <View style={[fs.card, { backgroundColor: c.c }]}>
+            <View style={[fs.card, gradient(c.c[0], c.c[1], 165)]}>
               <Text style={fs.tag}>{c.tag}</Text>
               <Text style={fs.name}>{c.name}</Text>
               <Text style={fs.sub}>멤버 {c.n}명 · 이번 주 모임 있음</Text>
@@ -4826,7 +4869,8 @@ function Frame({ topInset }: { topInset: number }) {
                 <MorphingActionButton
                   label="가입하기"
                   doneLabel="가입했어요"
-                  color="#191F28"
+                  color="#FFFFFF"
+                  labelColor="#191F28"
                   height={48}
                   spring={SPRING}
                   onPress={async () => {
@@ -4891,8 +4935,8 @@ function FMatch({ p, onClose }: { p: (typeof F_PEOPLE)[number]; onClose: () => v
   return (
     <Animated.View style={[StyleSheet.absoluteFill, fs.match, { opacity: s.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: "clamp" }) }]}>
       <View style={fs.faces}>
-        <Animated.View style={[fs.face, { backgroundColor: "#F59E0B" }, face(-120)]} />
-        <Animated.View style={[fs.face, { backgroundColor: p.c[1] }, face(120)]} />
+        <Animated.View style={[fs.face, gradient("#FDE68A", "#F59E0B"), face(-120)]} />
+        <Animated.View style={[fs.face, gradient(p.c[0], p.c[1]), face(120)]} />
       </View>
       <Text style={fs.matchTitle}>서로 좋아해요!</Text>
       <Text style={fs.matchSub}>{p.name}님도 회원님을 좋아해요</Text>
@@ -4945,7 +4989,8 @@ function Frame({ topInset }: { topInset: number }) {
                   }
                 }}
                 renderCard={(p) => (
-                  <FGrad a={p.c[0]} b={p.c[1]} style={fs.card}>
+                  <FGrad a={p.c[0]} b={p.c[1]} deg={170} style={fs.card}>
+                    <View pointerEvents="none" style={[gradient("rgba(0,0,0,0)", "rgba(0,0,0,0.7)", 180), fs.dim]} />
                     <Text style={fs.name}>
                       {p.name} <Text style={fs.age}>{p.age}</Text>
                     </Text>
@@ -4998,10 +5043,11 @@ function Frame({ topInset }: { topInset: number }) {
 
 const fs = StyleSheet.create({
   page: { backgroundColor: "#fff", flex: 1 },
-  body: { gap: 12, paddingBottom: 16, paddingHorizontal: 16 },
+  body: { flexGrow: 1, gap: 12, paddingBottom: 12, paddingHorizontal: 16 },
   title: { color: "#191F28", fontSize: 22, fontWeight: "800" },
-  deck: { height: 420 },
-  card: { borderRadius: 24, height: 420, justifyContent: "flex-end", padding: 20 },
+  deck: { flexGrow: 1, minHeight: 430 },
+  dim: { backgroundColor: "transparent", bottom: 0, height: 150, left: 0, position: "absolute", right: 0 },
+  card: { borderRadius: 24, height: 430, justifyContent: "flex-end", padding: 20 },
   name: { color: "#fff", fontSize: 26, fontWeight: "800" },
   age: { color: "rgba(255,255,255,0.8)", fontSize: 22, fontWeight: "600" },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
@@ -5569,11 +5615,11 @@ const toon = () =>
     [react("useRef", "useState"), rn("Animated", "PanResponder", "Pressable", "ScrollView", "StyleSheet", "Text", "View")],
     `
 const F_CUTS = [
-  { bg: "#FDE68A", say: "오늘따라 이상하게 조용하네…", h: 360 },
-  { bg: "#BFDBFE", say: "저기 누구 있어요?", h: 300 },
-  { bg: "#1F2937", say: "……", h: 420 },
-  { bg: "#FBCFE8", say: "깜짝이야! 너였구나!", h: 340 },
-  { bg: "#BBF7D0", say: "다음 이야기에 계속", h: 280 },
+  { bg: ["#FDE68A", "#FCA5A5"], say: "오늘따라 이상하게 조용하네…", h: 360 },
+  { bg: ["#BFDBFE", "#A5B4FC"], say: "저기 누구 있어요?", h: 300 },
+  { bg: ["#1F2937", "#111827"], say: "……", h: 420 },
+  { bg: ["#FBCFE8", "#F9A8D4"], say: "깜짝이야! 너였구나!", h: 340 },
+  { bg: ["#BBF7D0", "#86EFAC"], say: "다음 이야기에 계속", h: 280 },
 ];
 
 /** 분야 화면 — 첫 탭. 세로로 내려 보다가 끝에서 당기면 다음 화 */
@@ -5634,7 +5680,7 @@ function Frame({ topInset }: { topInset: number }) {
             onChange={(v) => setLiked((l) => (v ? [...l, j] : l.filter((x) => x !== j)))}
             accessibilityLabel={\`\${j + 1}번째 컷 좋아요\`}
           >
-            <View style={[fs.cut, { height: c.h, backgroundColor: c.bg }]}>
+            <View style={[fs.cut, gradient(c.bg[0], c.bg[1], 180), { height: c.h }]}>
               <View style={fs.moon} />
               <Text style={[fs.say, j === 2 && fs.sayDark]}>{c.say}</Text>
             </View>
@@ -5738,7 +5784,7 @@ function Frame({ topInset }: { topInset: number }) {
                   rects.current[j] = { x: l.x + 16, y: l.y + 92, w: l.width, h: l.width * 1.47 };
                 }}
               >
-                <FGrad a={x.c[0]} b={x.c[1]} style={[fs.cover, { opacity: open === j ? 0 : 1 }]}>
+                <FGrad a={x.c[0]} b={x.c[1]} deg={160} style={[fs.cover, { opacity: open === j ? 0 : 1 }]}>
                   <Text style={fs.coverTitle}>{x.title}</Text>
                   <Text style={fs.coverBy}>{x.by}</Text>
                 </FGrad>
@@ -5899,7 +5945,7 @@ function Frame({ topInset }: { topInset: number }) {
                 <Text style={[fs.cat, { backgroundColor: x.c }]}>{x.cat}</Text>
                 <Text style={fs.title}>{x.head}</Text>
                 <Text style={fs.sum}>{x.sum}</Text>
-                <FGrad a={x.c} b="#F2F4F6" style={fs.art} />
+                <FGrad a={x.c} b="#F2F4F6" deg={160} style={fs.art} />
               </View>
             )}
           />
@@ -5966,26 +6012,30 @@ const photo = () =>
     [react("useState"), rn("Pressable", "ScrollView", "StyleSheet", "Text", "View")],
     `
 // 하늘 위, 하늘 아래, 해, 산 — 필터마다 색이 달라진다
+// 하늘 네 색(위→아래), 해, 산
 const F_FILTERS = [
-  { name: "원본", c: ["#F9A86B", "#7A5BA8", "#FFE29A", "#1F2A4A"] },
-  { name: "따뜻하게", c: ["#FFA45C", "#A0527A", "#FFD27A", "#3A2A3A"] },
-  { name: "선명하게", c: ["#FF9248", "#6A3FC0", "#FFEA7A", "#14204A"] },
-  { name: "흑백", c: ["#BDBDBD", "#6E6E6E", "#EDEDED", "#2E2E2E"] },
-  { name: "시원하게", c: ["#E8B09A", "#5B6FB8", "#FFF0C0", "#1A2E5A"] },
-  { name: "필름", c: ["#E8B48C", "#8A7398", "#F5E2B0", "#3B4058"] },
+  { name: "원본", c: ["#F9A86B", "#F47C6B", "#7A5BA8", "#2E3A6B", "#FFE29A", "#1F2A4A"] },
+  { name: "따뜻하게", c: ["#FFB173", "#FF8879", "#8368A2", "#334162", "#FFED98", "#232F43"] },
+  { name: "선명하게", c: ["#FFAD39", "#FF6E4D", "#8449DB", "#112783", "#FFFD76", "#001450"] },
+  { name: "흑백", c: ["#BABABA", "#969696", "#646464", "#343434", "#ECECEC", "#212121"] },
+  { name: "시원하게", c: ["#EEBA49", "#FA8841", "#9E56B1", "#43357B", "#F0F78B", "#2D2757"] },
+  { name: "필름", c: ["#F4BF91", "#E89987", "#87719E", "#444967", "#FDF5BE", "#33394B"] },
 ];
-const F_HILLS = [0.4, 0.1, 0.35, 0, 0.3, 0.08];
+const F_PEAKS = [[0, 0.4], [0.18, 0.1], [0.35, 0.35], [0.55, 0], [0.75, 0.3], [1, 0.08]];
 
 /** 노을 진 산 */
 function FScene({ c }: { c: string[] }) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: c[0] }]}>
-      <View style={[fs.lower, { backgroundColor: c[1] }]} />
-      <View style={[fs.sun, { backgroundColor: c[2] }]} />
+    <View style={[StyleSheet.absoluteFill, fs.clip, gradient(\`\${c[0]} 0%, \${c[1]} 35%\`, \`\${c[2]} 70%, \${c[3]} 100%\`, 180), { backgroundColor: c[1] }]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height * 0.38 })}>
+      <View style={[fs.sun, { backgroundColor: c[4], width: size.w * 0.274, marginLeft: size.w * -0.137 }]} />
       <View style={fs.hills}>
-        {F_HILLS.map((y, j) => (
-          <View key={j} style={[fs.hill, { backgroundColor: c[3], marginTop: \`\${y * 38}%\` }]} />
-        ))}
+        {F_PEAKS.slice(1).map(([x, y], j) => {
+          const [px, py] = F_PEAKS[j];
+          const w = (x - px) * size.w;
+          // 봉우리 사이를 기울인 기둥으로 채운다
+          return <View key={j} style={{ position: "absolute", left: px * size.w, width: w + 1, top: ((py + y) / 2) * size.h, height: size.h, backgroundColor: c[5], transform: [{ skewY: \`\${Math.atan2((y - py) * size.h, w || 1)}rad\` }] }} />;
+        })}
       </View>
     </View>
   );
@@ -6039,10 +6089,9 @@ const fs = StyleSheet.create({
   save: { color: "#FFD60A", fontSize: 15, fontWeight: "700" },
   stage: { flex: 1, gap: 8, paddingHorizontal: 12 },
   hint: { color: "rgba(255,255,255,0.45)", fontSize: 12, textAlign: "center" },
-  lower: { bottom: 0, height: "55%", left: 0, opacity: 0.85, position: "absolute", right: 0 },
-  sun: { aspectRatio: 1, borderRadius: 999, left: "36%", position: "absolute", top: "38%", width: "28%" },
-  hills: { bottom: 0, flexDirection: "row", height: "38%", left: 0, position: "absolute", right: 0 },
-  hill: { borderTopLeftRadius: 999, borderTopRightRadius: 999, flex: 1, marginHorizontal: -12 },
+  clip: { overflow: "hidden" },
+  sun: { aspectRatio: 1, borderRadius: 999, left: "50%", position: "absolute", top: "38%" },
+  hills: { bottom: 0, height: "38%", left: 0, position: "absolute", right: 0 },
   stripBox: { flexGrow: 0 },
   strip: { gap: 10, paddingBottom: 16, paddingHorizontal: 16, paddingTop: 12 },
   chip: { alignItems: "center", gap: 4 },
@@ -6098,9 +6147,9 @@ function Frame({ topInset }: { topInset: number }) {
           <Text style={fs.sub}>멤버십 · 팬 12만 명</Text>
         </View>
       </View>
-      <GooeySegmentedControl labels={["글", "라이브", "굿즈"]} selected={tab} onChange={setTab} trackColor="#1F1F1F" spring={SPRING} />
+      <GooeySegmentedControl labels={["글", "라이브", "굿즈"]} selected={tab} onChange={setTab} trackColor="#1F1F1F" color={BRAND} spring={SPRING} />
       {tab === 1 && (
-        <FGrad a="#7C3AED" b="#DB2777" style={fs.live}>
+        <FGrad a="#7C3AED" b="#DB2777" deg={160} style={fs.live}>
           <Text style={fs.badge}>LIVE</Text>
           <View pointerEvents="none" style={fs.chat}>
             {msgs.map((m) => (
@@ -6118,7 +6167,7 @@ function Frame({ topInset }: { topInset: number }) {
         F_POSTS.map((x, j) => (
           <View key={x.t} style={fs.post}>
             <DoubleTapLike liked={likes.includes(j)} onChange={(v) => setLikes((l) => (v ? [...l, j] : l.filter((k) => k !== j)))} accessibilityLabel={\`\${x.t} 좋아요\`}>
-              <FGrad a={x.c} b="#111" style={fs.postArt} />
+              <FGrad a={x.c} b="#111" deg={160} style={fs.postArt} />
             </DoubleTapLike>
             <Text style={fs.postText}>{x.t}</Text>
           </View>
@@ -6127,7 +6176,7 @@ function Frame({ topInset }: { topInset: number }) {
         <View style={fs.goods}>
           {F_GOODS.map((g, j) => (
             <View key={g.t} style={fs.good}>
-              <FGrad a={g.c} b="#222" style={fs.goodArt} />
+              <FGrad a={g.c} b="#222" deg={150} style={fs.goodArt} />
               <Text style={fs.goodName}>{g.t}</Text>
               <Text style={fs.sub}>{((j + 2) * 9000).toLocaleString("ko-KR")}원</Text>
             </View>
@@ -6149,7 +6198,7 @@ const fs = StyleSheet.create({
   badge: { backgroundColor: "#FF0050", borderRadius: 4, color: "#fff", fontSize: 12, fontWeight: "800", left: 12, overflow: "hidden", paddingHorizontal: 8, paddingVertical: 2, position: "absolute", top: 12, zIndex: 2 },
   chat: { bottom: 56, gap: 4, left: 12, position: "absolute", zIndex: 2 },
   msg: { alignSelf: "flex-start", backgroundColor: "rgba(0,0,0,0.35)", borderRadius: 99, color: "#fff", fontSize: 12, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4 },
-  hearts: { bottom: 0, left: 0, position: "absolute", right: 0 },
+  hearts: { alignItems: "center", bottom: 0, left: 0, position: "absolute", right: 0 },
   post: { backgroundColor: "#161616", borderRadius: 18, overflow: "hidden" },
   postArt: { height: 220 },
   postText: { color: "#fff", fontSize: 14, padding: 12 },
@@ -7069,7 +7118,8 @@ ${BOXED("330", "620", "(H - 230) / 2 + 70")}  const [kind, setKind] = useState<F
           }}
         >
           {list.map((p, j) => (
-            <FGrad key={kind + p.name} a={p.c[0]} b={p.c[1]} style={[fs.card, { opacity: j === at ? 1 : 0.75, transform: [{ scale: j === at ? 1 : 0.92 }] }]}>
+            <FGrad key={kind + p.name} a={p.c[0]} b={p.c[1]} deg={160} style={[fs.card, { opacity: j === at ? 1 : 0.75, transform: [{ scale: j === at ? 1 : 0.92 }] }]}>
+              <View pointerEvents="none" style={[gradient("rgba(0,0,0,0)", "rgba(0,0,0,0.6)", 180), fs.dim]} />
               <View style={fs.cardText}>
                 <Text style={fs.cardName}>{p.name}</Text>
                 <Text style={fs.cardNote}>{p.note}</Text>
@@ -7097,6 +7147,7 @@ ${MAPSTYLE}
   underOn: { backgroundColor: "#191F28" },
   strip: { bottom: 12, left: 0, position: "absolute", right: 0 },
   card: { borderRadius: 18, elevation: 6, height: 200, shadowOpacity: 0.2, shadowRadius: 24, width: F_CARD },
+  dim: { backgroundColor: "transparent", borderBottomLeftRadius: 18, borderBottomRightRadius: 18, bottom: 0, height: 100, left: 0, position: "absolute", right: 0 },
   cardText: { bottom: 16, left: 16, position: "absolute", right: 16 },
   cardName: { color: "#fff", fontSize: 18, fontWeight: "800" },
   cardNote: { color: "rgba(255,255,255,0.85)", fontSize: 13 },
@@ -7609,11 +7660,14 @@ ${BOXED("470", "440", "(H - 250) / 2 + 10")}  const [me, setMe] = useState(0.18)
             style={fs.chart}
           >
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              {F_ELEV.map((e, j) => {
-                const w = cw / F_ELEV.length;
-                const h = ((e - 100) / 480) * CH;
-                return <View key={j} style={{ position: "absolute", left: j * w, bottom: 0, width: w - 2, height: h, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: "rgba(43,138,62,0.25)" }} />;
-              })}
+              <View style={fs.hillBox}>
+                {F_ELEV.slice(1).map((e, j) => {
+                  const w = cw / (F_ELEV.length - 1);
+                  const y0 = CH - ((F_ELEV[j] - 100) / 480) * CH;
+                  const y1 = CH - ((e - 100) / 480) * CH;
+                  return <View key={j} style={{ position: "absolute", left: j * w, width: w, top: (y0 + y1) / 2, height: CH, borderTopWidth: 2.5, borderColor: "#2B8A3E", backgroundColor: "#E2EEE4", transform: [{ skewY: \`\${Math.atan2(y1 - y0, w || 1)}rad\` }] }} />;
+                })}
+              </View>
               <View style={[fs.cursor, { left: t * cw, backgroundColor: scrub === null ? "#1C7ED6" : "#F08C00" }]} />
             </View>
           </View>
@@ -7630,7 +7684,7 @@ ${BOXED("470", "440", "(H - 250) / 2 + 10")}  const [me, setMe] = useState(0.18)
                 }}
               />
             ) : (
-              <SlideToAct label="밀어서 기록 시작" doneLabel="출발!" spring={SPRING} onComplete={() => setRec(true)} />
+              <SlideToAct label="밀어서 기록 시작" doneLabel="출발!" color={BRAND} spring={SPRING} onComplete={() => setRec(true)} />
             )}
           </View>
         </View>
@@ -7650,6 +7704,7 @@ ${MAPSTYLE}
   title: { color: "#191F28", fontSize: 15, fontWeight: "700" },
   muted: { color: "rgba(0,0,0,0.55)", fontSize: 13 },
   chart: { height: 84, marginTop: 8 },
+  hillBox: { ...StyleSheet.absoluteFillObject, overflow: "hidden" },
   cursor: { bottom: 0, position: "absolute", top: 0, width: 2 },
   act: { marginTop: 16 },
 });

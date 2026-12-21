@@ -479,7 +479,7 @@ export function ClubFinder() {
         </div>
       </div>
       <XRay label="SnapCarousel" className="mt-4 block">
-        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-[calc(50%-140px)] pb-2 [scrollbar-width:none]">
           {list.map((c) => {
             const j = CLUBS.indexOf(c);
             return (

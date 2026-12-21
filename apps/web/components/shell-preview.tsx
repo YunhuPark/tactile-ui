@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { BREATHE, COMPARE, PAGE, PIN, PLAYER, SCAN, FAN_CARD, FAN_COUNT, FIELD, FLIP, filterGroups, HEARTS, LIVE, liveDiff, liveFmt, liveNext, liveRows, ringGoal, ringLabel, STREAM, TRACK, WIZARD, heroColors, thumbColors, introPages, metricStep, motionTabs, PHOTO_COUNT, photoColors, photoTitle, switchItems, tabLine, tileBody, weekPoints, WHEN, type AppSpec, type IconName, type ShellMotion, type TabSpec } from "@/lib/generated/scaffold";
+import { ICON_PATHS } from "@/lib/generated/icons";
 import { haptic } from "@/lib/haptics";
 import { useSpring } from "@/lib/physics";
 import { HomeIndicator, ScreenRoot, StatusBar, XRay } from "@/components/phone";
@@ -54,27 +55,10 @@ import { WheelPicker } from "@/components/motions/wheel-picker";
 
 const BG = "#F2F4F6";
 
-const ICON_PATH: Record<IconName, string> = {
-  home: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
-  search: "M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-3.5-3.5",
-  favorite: "M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z",
-  person: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0",
-  chat: "M4 5h16v11H8l-4 4z",
-  shopping: "M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2",
-  wallet: "M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H3zM3 7l12-3v3M17 13h.01",
-  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
-  settings: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12l2-1-1-3-2 .2-1.3-1.3.2-2-3-1-1 2h-1.8l-1-2-3 1 .2 2L6.9 7.2 5 7 4 10l2 1v1.8l-2 1 1 3 2-.2 1.3 1.3-.2 2 3 1 1-2h1.8l1 2 3-1-.2-2 1.3-1.3 2 .2 1-3-2-1z",
-  explore: "M12 21a9 9 0 100-18 9 9 0 000 18zM15.5 8.5l-2 5-5 2 2-5z",
-  play: "M12 21a9 9 0 100-18 9 9 0 000 18zM10 8.5v7l6-3.5z",
-  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
-  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
-  notifications: "M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4",
-};
-
 function TabIcon({ name, size }: { name: IconName; size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={size > 40 ? 1.6 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={ICON_PATH[name]} />
+      <path d={ICON_PATHS[name]} />
     </svg>
   );
 }
@@ -544,6 +528,49 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
                 </div>
               </XRay>
             )}
+            {on("drag-pin") && (
+              <XRay label="DragPin" className="mb-6">
+                <HomeCard title={PIN.title}>
+                  <DragPin spots={PIN.spots} value={spot} onChange={setSpot} color="var(--brand)" />
+                </HomeCard>
+              </XRay>
+            )}
+            {on("scan-frame") && (
+              <XRay label="ScanFrame" className="mb-6">
+                <HomeCard title={SCAN.title}>
+                  <ScanFrame found={scan === 2} hint={scan === 1 ? SCAN.wait : SCAN.hint} foundLabel={SCAN.found(t)} height={220} color="var(--brand)" />
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    disabled={scan === 1}
+                    onClick={() => setScan((n) => (n === 2 ? 0 : 1))}
+                    className="mt-3 h-12 w-full rounded-[14px] text-[15px] font-bold text-white disabled:opacity-50"
+                    style={{ background: "var(--brand)" }}
+                  >
+                    {scan === 2 ? SCAN.again : scan === 1 ? SCAN.wait : SCAN.shoot}
+                  </motion.button>
+                </HomeCard>
+              </XRay>
+            )}
+            {on("hold-compare") && (
+              <XRay label="HoldCompare" className="mb-6">
+                <HomeCard title={COMPARE.title}>
+                  <HoldCompare
+                    label={COMPARE.label(t)}
+                    height={200}
+                    before={<div className="h-full w-full" style={{ background: "linear-gradient(135deg, #8B95A1, #4E5968)" }} />}
+                    after={<div className="h-full w-full" style={{ background: "linear-gradient(135deg, var(--brand), #FF8A65)" }} />}
+                  />
+                </HomeCard>
+              </XRay>
+            )}
+            {on("page-turn") && (
+              <XRay label="PageTurn" className="mb-6">
+                <HomeCard title={PAGE.title}>
+                  <PageTurn pages={PAGE.pages(t)} label={PAGE.label(t)} height={240} />
+                </HomeCard>
+              </XRay>
+            )}
             {on("streaming-text") && asked > 0 && (
               <XRay label="StreamingText" className="mb-6">
                 <HomeCard title={STREAM.title(t)}>
@@ -591,49 +618,6 @@ function Dashboard({ spec, t, i, on, celebrate, brand }: ScreenProps) {
                   </div>
                   <FloatingHearts count={cheers} onTap={() => setCheers((n) => n + 1)} label={HEARTS.label} color="var(--brand)" height={90} />
                 </div>
-              </XRay>
-            )}
-            {on("drag-pin") && (
-              <XRay label="DragPin" className="mb-6">
-                <HomeCard title={PIN.title}>
-                  <DragPin spots={PIN.spots} value={spot} onChange={setSpot} color="var(--brand)" />
-                </HomeCard>
-              </XRay>
-            )}
-            {on("scan-frame") && (
-              <XRay label="ScanFrame" className="mb-6">
-                <HomeCard title={SCAN.title}>
-                  <ScanFrame found={scan === 2} hint={scan === 1 ? SCAN.wait : SCAN.hint} foundLabel={SCAN.found(t)} height={220} color="var(--brand)" />
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    disabled={scan === 1}
-                    onClick={() => setScan((n) => (n === 2 ? 0 : 1))}
-                    className="mt-3 h-12 w-full rounded-[14px] text-[15px] font-bold text-white disabled:opacity-50"
-                    style={{ background: "var(--brand)" }}
-                  >
-                    {scan === 2 ? SCAN.again : scan === 1 ? SCAN.wait : SCAN.shoot}
-                  </motion.button>
-                </HomeCard>
-              </XRay>
-            )}
-            {on("hold-compare") && (
-              <XRay label="HoldCompare" className="mb-6">
-                <HomeCard title={COMPARE.title}>
-                  <HoldCompare
-                    label={COMPARE.label(t)}
-                    height={200}
-                    before={<div className="h-full w-full" style={{ background: "linear-gradient(135deg, #8B95A1, #4E5968)" }} />}
-                    after={<div className="h-full w-full" style={{ background: "linear-gradient(135deg, var(--brand), #FF8A65)" }} />}
-                  />
-                </HomeCard>
-              </XRay>
-            )}
-            {on("page-turn") && (
-              <XRay label="PageTurn" className="mb-6">
-                <HomeCard title={PAGE.title}>
-                  <PageTurn pages={PAGE.pages(t)} label={PAGE.label(t)} height={240} />
-                </HomeCard>
               </XRay>
             )}
             <AboveList spec={spec} t={t} brand={brand} on={on} list={list} scroller={scroller} />

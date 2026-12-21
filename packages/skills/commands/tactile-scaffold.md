@@ -104,7 +104,7 @@ npx tactile-ui scaffold --spec .tactile/app-spec.json
 
 `lib/tactile/app_shell.dart` 와 필요한 모션 템플릿이 생성된다.
 
-6. `lib/main.dart` 를 `void main() => runApp(const TactileAppShell());` 로 바꾸고(기존 main 의 다른 초기화 코드는 보존), `flutter analyze` 로 경고 0을 확인한다.
+6. `lib/main.dart` 를 `void main() => runApp(const TactileAppShell());` 로 바꾸고(기존 main 의 다른 초기화 코드는 보존), `test/widget_test.dart` 가 `flutter create` 가 만든 기본 카운터 테스트(`MyApp`)면 지운 뒤 `flutter analyze` 로 경고 0을 확인한다.
 7. 사용자에게 페르소나 선택 이유 한 줄, 탭 구성, 다음 단계(`/tactile-polish` 로 각 화면 다듬기)를 알려준다.
 
 웹에서 시각적으로 먼저 보고 싶다면 Tactile 웹의 **AI App Director** 에서 같은 스펙을 만들고 `app-spec.json` 을 내려받을 수 있다.

@@ -7,6 +7,7 @@
 import { frameInfo, mergeDartImports, mergeJsImports, pruneUnused } from "./frames.js";
 import { dartFrame } from "./frames-dart.js";
 import { rnFrame } from "./frames-rn.js";
+import { dartPath, ICON_PATHS, ICON_PNGS } from "./icons.js";
 
 export { FRAME_KINDS, FRAME_NAMES, frameInfo, type FrameInfo, type FrameKind } from "./frames.js";
 
@@ -381,23 +382,7 @@ export const SCREEN_KINDS: Record<ScreenKind, string> = {
   profile: "설정·프로필 목록 화면",
 };
 
-const ICONS: Record<IconName, string> = {
-  home: "home_rounded",
-  search: "search_rounded",
-  favorite: "favorite_rounded",
-  person: "person_rounded",
-  chat: "chat_bubble_rounded",
-  shopping: "shopping_bag_rounded",
-  wallet: "account_balance_wallet_rounded",
-  chart: "insights_rounded",
-  settings: "settings_rounded",
-  explore: "explore_rounded",
-  play: "play_circle_rounded",
-  calendar: "calendar_month_rounded",
-  list: "list_rounded",
-  notifications: "notifications_rounded",
-};
-export const ICON_NAMES = Object.keys(ICONS) as IconName[];
+export const ICON_NAMES = Object.keys(ICON_PATHS) as IconName[];
 
 /* ───────────── 스펙 정규화 (LLM 출력을 믿지 않는다) ───────────── */
 
@@ -483,6 +468,19 @@ export function dartStr(s: string): string {
 const initial = (s: string) => Array.from(s.trim())[0] ?? "•";
 const indent = (code: string, n: number) => code.replace(/^(?=.)/gm, " ".repeat(n));
 const dedent = (code: string, n: number) => code.replace(new RegExp(`^ {1,${n}}`, "gm"), "");
+
+/** 앱 뼈대가 그리는 선 아이콘 이름 */
+function usedIcons(s: AppSpec): IconName[] {
+  const on = new Set(activeMotions(s));
+  return [
+    ...new Set<IconName>([
+      ...(on.has("gooey-segmented") ? [] : s.tabs.map((t) => t.icon)),
+      ...(on.has("container-transform") ? (["search"] as const) : []),
+      ...(on.has("scrollytelling-bento") ? s.tabs.map((t) => t.icon) : []),
+      ...(on.has("onboarding-intro") ? introPages(s).flatMap((p) => (p.icon ? [p.icon] : [])) : []),
+    ]),
+  ];
+}
 
 export function generateAppShell(spec: AppSpec, opts: { materialImport?: "material_ui" | "flutter" } = {}): string {
   const s = normalizeSpec(spec);
@@ -574,15 +572,15 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
     const likable = (n: string) =>
       `DoubleTapLike(\n  liked: _liked.contains(${n}),\n  onChanged: (v) => setState(() => v ? _liked.add(${n}) : _liked.remove(${n})),\n  child: _photos[${n}],\n)`;
     const carousel = on("snap-carousel", i)
-      ? `        SliverPadding(\n          padding: const EdgeInsets.only(top: 16),\n          sliver: SliverToBoxAdapter(\n            child: SnapCarousel(\n              height: 180,\n              color: kBrand,\n              spring: kSpring,\n              semanticLabel: '추천',\n              itemCount: _photos.length,\n              itemBuilder: (context, i) => ${like ? indent(likable("i"), 14).trimStart() : "_photos[i]"},\n            ),\n          ),\n        ),\n`
+      ? `        SliverPadding(\n          padding: const EdgeInsets.only(top: 8, bottom: 16),\n          sliver: SliverToBoxAdapter(\n            child: SnapCarousel(\n              height: 180,\n              color: kBrand,\n              spring: kSpring,\n              semanticLabel: '추천',\n              itemCount: _photos.length,\n              itemBuilder: (context, i) => ${like ? indent(likable("i"), 14).trimStart() : "_photos[i]"},\n            ),\n          ),\n        ),\n`
       : like
-        ? `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: SizedBox(\n              height: 220,\n              child: ClipRRect(\n                borderRadius: BorderRadius.circular(24),\n                child: ${indent(likable("0"), 16).trimStart()},\n              ),\n            ),\n          ),\n        ),\n`
+        ? `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),\n          sliver: SliverToBoxAdapter(\n            child: SizedBox(\n              height: 220,\n              child: ClipRRect(\n                borderRadius: BorderRadius.circular(24),\n                child: ${indent(likable("0"), 16).trimStart()},\n              ),\n            ),\n          ),\n        ),\n`
         : "";
     /** 제목과 목록 사이에 놓는 것들. 검색창 → 둘러보기 → 넘기는 카드 → 사진 → 입체 사진 차례 */
-    const topBox = (child: string, gap = "fromLTRB(16, 16, 16, 0)") =>
+    const topBox = (child: string, gap = "fromLTRB(16, 0, 16, 24)") =>
       `        SliverPadding(\n          padding: const EdgeInsets.${gap},\n          sliver: SliverToBoxAdapter(\n            child: ${indent(child, 12).trimStart()},\n          ),\n        ),\n`;
     const search = on("container-transform", i)
-      ? topBox(`ContainerTransform(\n  semanticLabel: '검색',\n  openColor: kBackground,\n  closedBuilder: (context, open) => const _SearchBar(),\n  openBuilder: (context, close) => _SearchPage(items: ${all}, onBack: close),\n)`)
+      ? topBox(`ContainerTransform(\n  semanticLabel: '검색',\n  openColor: kBackground,\n  closedBuilder: (context, open) => const _SearchBar(),\n  openBuilder: (context, close) => _SearchPage(items: ${all}, onBack: close),\n)`, "fromLTRB(16, 0, 16, 16)")
       : "";
     const story = on("scrollytelling-bento", i) ? topBox("const _StoryCard()") : "";
     const flip = on("flip-card", i)
@@ -593,12 +591,12 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       : "";
     const cards = deck
       ? topBox(
-          `Column(\n  children: [\n    SizedBox(\n      height: 260,\n      child: _seenAll\n          ? _DeckEnd(onAgain: () => setState(() => _seenAll = false))\n          : SwipeCardDeck<_Photo>(\n              key: _deck,\n              items: _photos,\n              spring: kSpring,\n              builder: (context, photo) => ClipRRect(borderRadius: BorderRadius.circular(24), child: photo),\n              onSwipe: (photo, direction) {}, // 실제 앱: 어느 쪽으로 넘겼는지 저장한다\n              onEmpty: () => setState(() => _seenAll = true),\n            ),\n    ),\n    const SizedBox(height: 44), // 뒤 카드가 아래로 살짝 보이는 자리\n    Row(\n      mainAxisAlignment: MainAxisAlignment.center,\n      children: [\n        _RoundButton(\n          icon: Icons.close_rounded,\n          color: const Color(0xFFF04452),\n          label: '패스',\n          onTap: () => _deck.currentState?.swipe(SwipeDirection.left),\n        ),\n        const SizedBox(width: 24),\n        _RoundButton(\n          icon: Icons.favorite_rounded,\n          color: const Color(0xFF16C784),\n          label: '좋아요',\n          onTap: () => _deck.currentState?.swipe(SwipeDirection.right),\n        ),\n      ],\n    ),\n  ],\n)`,
+          `Column(\n  children: [\n    SizedBox(\n      height: 240,\n      child: _seenAll\n          ? _DeckEnd(onAgain: () => setState(() => _seenAll = false))\n          : SwipeCardDeck<_Photo>(\n              key: _deck,\n              items: _photos,\n              spring: kSpring,\n              builder: (context, photo) => ClipRRect(borderRadius: BorderRadius.circular(24), child: photo),\n              onSwipe: (photo, direction) {}, // 실제 앱: 어느 쪽으로 넘겼는지 저장한다\n              onEmpty: () => setState(() => _seenAll = true),\n            ),\n    ),\n    const SizedBox(height: 44), // 뒤 카드가 아래로 살짝 보이는 자리\n    Row(\n      mainAxisAlignment: MainAxisAlignment.center,\n      children: [\n        _RoundButton(\n          icon: Icons.close_rounded,\n          color: const Color(0xFFF04452),\n          label: '패스',\n          onTap: () => _deck.currentState?.swipe(SwipeDirection.left),\n        ),\n        const SizedBox(width: 24),\n        _RoundButton(\n          icon: Icons.favorite_rounded,\n          color: const Color(0xFF16C784),\n          label: '좋아요',\n          onTap: () => _deck.currentState?.swipe(SwipeDirection.right),\n        ),\n      ],\n    ),\n  ],\n)`,
         )
       : "";
     const parallax = on("parallax-card", i)
       ? topBox(
-          `ParallaxCard(\n  margin: EdgeInsets.zero,\n  depth: 0.35,\n  background: const _Scenery(colors: [${photoColors(s.brandColor, 2).map((c) => `Color(0xFF${c.slice(1)})`).join(", ")}]),\n  child: const _PhotoTitle(${dartStr(photoTitle(t.items[t.items.length - 1]))}),\n)`,
+          `ParallaxCard(\n  margin: EdgeInsets.zero,\n  height: 200,\n  depth: 0.35,\n  background: const _Scenery(colors: [${photoColors(s.brandColor, 3).map((c) => `Color(0xFF${c.slice(1)})`).join(", ")}]),\n  child: const _PhotoTitle(${dartStr(photoTitle(t.items[1] ?? t.items[0]))}),\n)`,
         )
       : "";
     const photoField = on("snap-carousel", i) || like || deck
@@ -612,7 +610,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       filter ? `FilterFade.sliver(\n            trigger: _picked.join(','),\n            spring: kSpring,\n            sliver: ${indent(sliver, 2).trimStart()},\n          )` : sliver;
     const listSliver = (height: number) =>
       search + story + flip + player + cards + carousel + parallax +
-      `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),\n          sliver: SliverToBoxAdapter(\n            child: Text(${dartStr(t.sectionLabel)}, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),\n          ),\n        ),\n${filterBar}        SliverPadding(\n          padding: const EdgeInsets.symmetric(horizontal: 16),\n          sliver: ${faded(
+      `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),\n          sliver: SliverToBoxAdapter(\n            child: Text(${dartStr(t.sectionLabel)}, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),\n          ),\n        ),\n${filterBar}        SliverPadding(\n          padding: const EdgeInsets.symmetric(horizontal: 16),\n          sliver: ${faded(
         on("reorder-list", i)
           ? reorderList(height)
           : `SliverList.separated(\n            itemCount: _loading ? 4 : ${rows}.length,\n            separatorBuilder: (context, index) => const SizedBox(height: 8),\n            itemBuilder: ${rowBuilder(height)},\n          )`,
@@ -696,14 +694,14 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
 
     /** 수량 고르기. set 은 다시 그릴 범위(화면 전체 또는 시트 안) */
     const amountSlider = (set: string) =>
-      `Text('수량 \${_amount.round()}개', style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\nHapticSlider(\n  value: _amount,\n  min: 1,\n  max: 10,\n  step: 1,\n  color: kBrand,\n  spring: kSpring,\n  semanticLabel: '수량',\n  format: (v) => '\${v.round()}개',\n  onChanged: (v) => ${set}(() => _amount = v),\n),\n`;
+      `_ValueRow(label: '수량', value: '\${_amount.round()}개'),\nHapticSlider(\n  value: _amount,\n  min: 1,\n  max: 10,\n  step: 1,\n  color: kBrand,\n  spring: kSpring,\n  semanticLabel: '수량',\n  format: (v) => '\${v.round()}개',\n  onChanged: (v) => ${set}(() => _amount = v),\n),\n`;
 
     /** 날짜와 시간 고르기 */
     const whenWheel = (set: string) =>
-      `Text('\${_days[_when[0]]} \${_times[_when[1]]}', style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\nWheelPicker(\n  columns: const [_days, _times],\n  labels: const [${WHEN.labels.map(dartStr).join(", ")}],\n  initial: _when,\n  visible: 3,\n  spring: kSpring,\n  onChanged: (v) => ${set}(() => _when = v),\n),\n`;
+      `_ValueRow(label: '언제', value: '\${_days[_when[0]]} \${_times[_when[1]]}'),\nconst SizedBox(height: 4),\nWheelPicker(\n  columns: const [_days, _times],\n  labels: const [${WHEN.labels.map(dartStr).join(", ")}],\n  initial: _when,\n  visible: 3,\n  spring: kSpring,\n  onChanged: (v) => ${set}(() => _when = v),\n),\n`;
     /** 부채꼴로 펼쳐서 고르기. 선택 칩 자리를 대신하고, 고른 이름은 아래 글자로도 보여 준다(R6). */
     const fanStack = (set: string) =>
-      `Center(\n  child: FanCardStack<_Item>(\n    items: _items.take(${FAN_COUNT}).toList(),\n    selected: _selected,\n    labelOf: (item) => item.title,\n    cardWidth: ${FAN_CARD.width},\n    cardHeight: ${FAN_CARD.height},\n    spring: kSpring,\n    onSelect: (i) => ${set}(() => _selected = i),\n    builder: (context, item) => _FanCard(item: item),\n  ),\n),\nCenter(child: Text(_items[_selected].title, style: const TextStyle(fontWeight: FontWeight.w700))),\n`;
+      `Center(\n  child: FanCardStack<_Item>(\n    items: _items.take(${FAN_COUNT}).toList(),\n    selected: _selected,\n    labelOf: (item) => item.title,\n    cardWidth: ${FAN_CARD.width},\n    cardHeight: ${FAN_CARD.height},\n    spring: kSpring,\n    onSelect: (i) => ${set}(() => _selected = i),\n    builder: (context, item) => _FanCard(item: item, colors: _fanColors[_items.indexOf(item) % _fanColors.length]),\n  ),\n),\nCenter(child: Text(_items[_selected].title, style: const TextStyle(fontWeight: FontWeight.w700))),\n`;
     /** 시트 안에서 값이 바뀌면 그 부분만 다시 그린다 */
     const inSheet = (code: string) =>
       `            const SizedBox(height: 20),\n            StatefulBuilder(\n              builder: (context, setSheet) => Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n${indent(code, 18)}                ],\n              ),\n            ),\n`;
@@ -751,12 +749,12 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
         ? `                  const SizedBox(height: 16),\n${look === "card" ? "" : "                  Container(\n                    padding: const EdgeInsets.all(8),\n                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                    child: "}                  SizedBox(\n                    height: 150,\n                    child: _loading\n                        ? null\n                        : ScrubbingChart(\n                            points: const [\n${weekPoints(t.metricValue).map((w) => `                              ChartPoint('${w.label}', ${w.value}),\n`).join("")}                            ],\n                            height: 150,\n                            color: kBrand,\n                            format: ${t.metricSuffix ? `(v) => '\${_comma(v)}${dartStr(t.metricSuffix).slice(1)}` : `_comma`},\n                            semanticLabel: ${dartStr(`${t.metricLabel} 일주일 흐름`)},\n                          ),\n                  ),\n${look === "card" ? "" : "                  ),\n"}`
         : "";
       /** 숫자 블록(이름 · 숫자). 링이 있으면 오른쪽에 목표 링을 둔다 */
-      const rolling = `RollingCounter(\n  value: _value,\n  suffix: ${dartStr(t.metricSuffix)},\n  style: const TextStyle(${look === "card" ? "" : "color: Colors.white, "}fontSize: ${look === "bold" ? 40 : 30}, fontWeight: FontWeight.w800, letterSpacing: -0.5),\n)`;
+      const rolling = `RollingCounter(\n  value: _value,\n  suffix: ${dartStr(t.metricSuffix)},\n  style: const TextStyle(${look === "card" ? "" : "color: Colors.white, "}fontSize: ${look === "bold" ? 40 : 30}, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.2),\n)`;
       // 옆에 링이 있으면 숫자 칸이 좁아진다. 큰 숫자는 칸에 맞게 줄인다.
       const fitted = on("progress-ring", i)
         ? `FittedBox(\n  fit: BoxFit.scaleDown,\n  alignment: Alignment.centerLeft,\n  child: ${indent(rolling, 2).trimStart()},\n)`
         : rolling;
-      const counter = `                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: ${look === "card" ? "Colors.black.withValues(alpha: 0.5)" : "Colors.white.withValues(alpha: 0.82)"})),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const ${shimmer ? "Shimmer(child: SkeletonBox(width: 180, height: 34))" : "Skeleton(width: 180, height: 34)"}\n                      : ${indent(fitted, 24).trimStart()},\n`;
+      const counter = `                  Text(${dartStr(t.metricLabel)}, style: TextStyle(color: ${look === "card" ? "Colors.black.withValues(alpha: 0.5)" : "Colors.white.withValues(alpha: 0.82)"})),\n                  const SizedBox(height: 6),\n                  _loading\n                      ? const ${shimmer ? "Shimmer(child: SkeletonBox(width: 180, height: 36))" : "Skeleton(width: 180, height: 36)"}\n                      : ${indent(fitted, 24).trimStart()},\n`;
       const ringColor = look === "card" ? "kBrand" : "Colors.white";
       /** 홈 흰 카드: 위에 작은 제목, 아래 내용 */
       const whiteCard = (title: string, body: string, cross = "stretch") =>
@@ -774,7 +772,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
           ? topBox(
               whiteCard(
                 SCAN.title,
-                `ScanFrame(\n  found: _scan == 2,\n  hint: _scan == 1 ? ${dartStr(SCAN.wait)} : ${dartStr(SCAN.hint)},\n  foundLabel: ${dartStr(SCAN.found(t))},\n  height: 220,\n  color: kBrand,\n),\nconst SizedBox(height: 12),\nFilledButton(\n  style: FilledButton.styleFrom(backgroundColor: kBrand, minimumSize: const Size.fromHeight(48)),\n  onPressed: _scan == 1 ? null : _shoot,\n  child: Text(_scan == 2 ? ${dartStr(SCAN.again)} : _scan == 1 ? ${dartStr(SCAN.wait)} : ${dartStr(SCAN.shoot)}),\n),\n`,
+                `ScanFrame(\n  found: _scan == 2,\n  hint: _scan == 1 ? ${dartStr(SCAN.wait)} : ${dartStr(SCAN.hint)},\n  foundLabel: ${dartStr(SCAN.found(t))},\n  height: 220,\n  color: kBrand,\n),\nconst SizedBox(height: 12),\nFilledButton(\n  style: FilledButton.styleFrom(backgroundColor: kBrand, minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),\n  onPressed: _scan == 1 ? null : _shoot,\n  child: Text(_scan == 2 ? ${dartStr(SCAN.again)} : _scan == 1 ? ${dartStr(SCAN.wait)} : ${dartStr(SCAN.shoot)}),\n),\n`,
               ),
             )
           : "",
@@ -801,7 +799,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
           ? topBox(
               whiteCard(
                 BREATHE.title,
-                `Center(\n  child: BreathingCircle(\n    running: _breathing,\n    size: 150,\n    color: kBrand,\n    onCycle: (n) => setState(() => _breaths = n),\n  ),\n),\nconst SizedBox(height: 8),\nCenter(child: Text('$_breaths번 쉬었어요', style: TextStyle(color: Colors.black.withValues(alpha: 0.5)))),\nconst SizedBox(height: 12),\nFilledButton(\n  style: FilledButton.styleFrom(backgroundColor: _breathing ? const Color(0xFF4E5968) : kBrand, minimumSize: const Size.fromHeight(48)),\n  onPressed: () => setState(() => _breathing = !_breathing),\n  child: Text(_breathing ? ${dartStr(BREATHE.stop)} : ${dartStr(BREATHE.start)}),\n),\n`,
+                `Center(\n  child: BreathingCircle(\n    running: _breathing,\n    size: 150,\n    color: kBrand,\n    onCycle: (n) => setState(() => _breaths = n),\n  ),\n),\nconst SizedBox(height: 8),\nCenter(child: Text('$_breaths번 쉬었어요', style: TextStyle(color: Colors.black.withValues(alpha: 0.5)))),\nconst SizedBox(height: 12),\nFilledButton(\n  style: FilledButton.styleFrom(backgroundColor: _breathing ? const Color(0xFF4E5968) : kBrand, minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),\n  onPressed: () => setState(() => _breathing = !_breathing),\n  child: Text(_breathing ? ${dartStr(BREATHE.stop)} : ${dartStr(BREATHE.start)}),\n),\n`,
               ),
             )
           : "",
@@ -825,9 +823,9 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       return (
         common +
         `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _value = ${t.metricValue};\n${on("progress-ring", i) ? `  static const _goal = ${ringGoal(t.metricValue)}; // 목표. 실제 앱: 사용자가 정한 값\n` : ""}${fan ? "  int _selected = 0;\n" : ""}${on("haptic-slider", i) ? "  double _amount = 3;\n" : ""}${fields}${live ? loading.replace("super.initState();\n", `super.initState();\n    _ticking = Timer.periodic(const Duration(milliseconds: ${LIVE.everyMs}), (_) => _tick());\n`) : loading}\n${methods}` +
-        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n${sheetHeight}      builder: (sheetContext) => ${shake || wheel || fan ? "SingleChildScrollView" : "Padding"}(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 6),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetField}${sheetSlider}            const SizedBox(height: 28), // Spacer 를 쓰면 60% 높이에서 버튼이 화면 밖으로 밀린다\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
+        `  void _openAction() {\n    showTactileSheet<void>(\n      context,\n      spring: kSpring,\n${sheetHeight}      builder: (sheetContext) => ${shake || wheel || fan ? "SingleChildScrollView" : "Padding"}(\n        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),\n        child: Column(\n          crossAxisAlignment: CrossAxisAlignment.start,\n          children: [\n            Text(${dartStr(t.ctaLabel)}, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),\n            const SizedBox(height: 4),\n            Text(${dartStr(`${t.metricLabel}에 반영됩니다`)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),\n${sheetField}${sheetSlider}            const SizedBox(height: 40), // Spacer 를 쓰면 60% 높이에서 버튼이 화면 밖으로 밀린다\n${sheetAction}          ],\n        ),\n      ),\n    );\n  }\n\n` +
         build(`${header(t)}\n` +
-        `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.${look === "photo" ? "fromLTRB(20, 96, 20, 20)" : "all(20)"},\n              decoration: ${look === "card" ? "BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24))" : look === "photo" ? `const BoxDecoration(\n                borderRadius: BorderRadius.all(Radius.circular(24)),\n                // 사진이 들어갈 자리. 실제 앱에서는 image: DecorationImage(…) 로 바꾼다.\n                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [${dc(hero.bg[0])}, ${dc(hero.bg[1])}]),\n              )` : `const BoxDecoration(color: ${dc(hero.bg[0])}, borderRadius: BorderRadius.all(Radius.circular(24)))`},\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n${metric}${chart}                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction, squash: ${s.persona === "bouncy"},\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: ${look === "card" ? "kBrand" : "Colors.white"}, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: ${look === "card" ? "Colors.white" : dc(hero.buttonInk)}, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
+        `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.${look === "photo" ? "fromLTRB(20, 96, 20, 20)" : "all(20)"},\n              decoration: ${look === "card" ? "BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24))" : look === "photo" ? `const BoxDecoration(\n                borderRadius: BorderRadius.all(Radius.circular(24)),\n                // 사진이 들어갈 자리. 실제 앱에서는 image: DecorationImage(…) 로 바꾼다.\n                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [${dc(hero.bg[0])}, ${dc(hero.bg[1])}]),\n              )` : `const BoxDecoration(color: ${dc(hero.bg[0])}, borderRadius: BorderRadius.all(Radius.circular(24)))`},\n              child: Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n${metric}${chart}                  const SizedBox(height: 16),\n                  TactilePressable(\n                    onTap: _openAction, squash: ${s.persona === "bouncy"},\n                    child: Container(\n                      height: 48,\n                      alignment: Alignment.center,\n                      decoration: BoxDecoration(color: ${look === "card" ? "kBrand" : "Colors.white"}, borderRadius: BorderRadius.circular(14)),\n                      child: Text(${dartStr(t.ctaLabel)}, style: const TextStyle(color: ${look === "card" ? "Colors.white" : dc(hero.buttonInk)}, fontSize: 15, fontWeight: FontWeight.w700)),\n                    ),\n                  ),\n                ],\n              ),\n            ),\n          ),\n        ),\n` +
         (tracker
           ? `        if (_stage >= 0)\n${topBox(`Container(\n  padding: const EdgeInsets.all(20),\n  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n  child: Column(\n    crossAxisAlignment: CrossAxisAlignment.stretch,\n    children: [\n      Text(${dartStr(TRACK.title(t))}, style: TextStyle(fontSize: 14, color: Colors.black.withValues(alpha: 0.5))),\n      const SizedBox(height: 10),\n      LiveTracker(\n        steps: _steps,\n        current: _stage,\n        eta: _etas[_stage].isEmpty ? null : _etas[_stage],\n        color: kBrand,\n        spring: kSpring,\n      ),\n    ],\n  ),\n)`)}`
           : "") +
@@ -840,7 +838,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       return (
         common +
         `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n${fields}${loading}\n${methods}` +
-        build(`${header(t)}\n${listSliver(96)}\n        const SliverToBoxAdapter(child: SizedBox(height: 32)),`)
+        build(`${header(t)}\n${listSliver(72)}\n        const SliverToBoxAdapter(child: SizedBox(height: 32)),`)
       );
     }
 
@@ -855,7 +853,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       /** 고르기: 부채꼴 카드 또는 칩 */
       const picker = fan
         ? fanStack("setState")
-        : `Wrap(\n  spacing: 8,\n  runSpacing: 8,\n  children: [\n    for (var i = 0; i < _items.length; i++)\n      ChoiceChip(\n        label: Text(_items[i].title),\n        selected: _selected == i,\n        onSelected: (_) {\n          HapticFeedback.selectionClick();\n          setState(() => _selected = i);\n        },\n      ),\n  ],\n),\n`;
+        : `Wrap(\n  spacing: 8,\n  runSpacing: 8,\n  children: [\n    for (var i = 0; i < _items.length; i++)\n      _Choice(\n        label: _items[i].title,\n        selected: _selected == i,\n        onTap: () {\n          HapticFeedback.selectionClick();\n          setState(() => _selected = i);\n        },\n      ),\n  ],\n),\n`;
       /** 한 질문씩: 고르기 → (날짜·수량) → 확인과 확정 버튼 */
       const more = (wheel ? whenWheel("setState") : "") + (on("haptic-slider", i) ? amountSlider("setState") : "");
       const summary = [
@@ -869,14 +867,14 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
         common +
         `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n  int _selected = 0;\n${morph ? "" : "  int _round = 0;\n"}${on("haptic-slider", i) ? "  double _amount = 3;\n" : ""}${fields}\n${methods}` +
         build(`${header(t)}\n` +
-        `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.all(20),\n              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n              child: ${wizard ? indent(wizardCode, 14).trimStart() : `Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n                  Text(${dartStr(t.sectionLabel)}, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),\n                  const SizedBox(height: 12),\n${indent(picker, 18)}${shake ? `                  const SizedBox(height: 20),\n${indent(nameField, 18)}` : ""}${slider}                  const SizedBox(height: 28),\n${actionButton}                ],\n              )`},\n            ),\n          ),\n        ),`)
+        `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),\n          sliver: SliverToBoxAdapter(\n            child: Container(\n              padding: const EdgeInsets.all(20),\n              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),\n              child: ${wizard ? indent(wizardCode, 14).trimStart() : `Column(\n                crossAxisAlignment: CrossAxisAlignment.start,\n                children: [\n                  Text(${dartStr(t.sectionLabel)}, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),\n                  const SizedBox(height: 12),\n${indent(picker, 18)}${shake ? `                  const SizedBox(height: 20),\n${indent(nameField, 18)}` : ""}${slider}                  const SizedBox(height: 28),\n${actionButton}                ],\n              )`},\n            ),\n          ),\n        ),`)
       );
     }
 
     // profile
     const toggles = on("spring-toggle", i);
     const switchRow = toggles
-      ? `_switches.contains(_items[i].id)\n                ? Container(\n                    height: 56,\n                    padding: const EdgeInsets.symmetric(horizontal: 16),\n                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                    child: Row(\n                      children: [\n                        Expanded(child: Text(_items[i].title, style: const TextStyle(fontWeight: FontWeight.w600))),\n                        SpringToggle(\n                          value: _on.contains(_items[i].id),\n                          activeColor: kBrand,\n                          semanticLabel: _items[i].title,\n                          onChanged: (v) => setState(() => v ? _on.add(_items[i].id) : _on.remove(_items[i].id)),\n                        ),\n                      ],\n                    ),\n                  )\n                : `
+      ? `_switches.contains(_items[i].id)\n                ? Container(\n                    height: 56,\n                    padding: const EdgeInsets.symmetric(horizontal: 16),\n                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                    child: Row(\n                      children: [\n                        Expanded(child: Text(_items[i].title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),\n                        SpringToggle(\n                          value: _on.contains(_items[i].id),\n                          activeColor: kBrand,\n                          semanticLabel: _items[i].title,\n                          onChanged: (v) => setState(() => v ? _on.add(_items[i].id) : _on.remove(_items[i].id)),\n                        ),\n                      ],\n                    ),\n                  )\n                : `
       : "";
     const tiles = on("expandable-tile", i);
     const ids = switchItems(t, tiles).map((j) => dartStr(`t${i}-${j}`));
@@ -885,16 +883,16 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       ? `  String _name = ${dartStr(EDIT.name)};\n\n  /// 뒤 화면이 물러나며 카드가 올라온다. 저장하면 적은 이름이 돌아온다.\n  Future<void> _edit() async {\n    final name = await showStackedCardModal<String>(\n      context: context,\n      spring: kSpring,\n      builder: (_) => _NamePage(name: _name),\n    );\n    if (!mounted || name == null || name.trim().isEmpty) return;\n    setState(() => _name = name.trim()); // 실제 앱: 서버에도 저장한다\n  }\n`
       : "";
     const editRow = edit
-      ? `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),\n          sliver: SliverToBoxAdapter(\n            child: TactilePressable(\n              onTap: _edit,\n              child: Container(\n                padding: const EdgeInsets.all(16),\n                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),\n                child: Row(\n                  children: [\n                    CircleAvatar(\n                      radius: 24,\n                      backgroundColor: kBrand.withValues(alpha: 0.12),\n                      child: const Icon(Icons.person_rounded, color: kBrand),\n                    ),\n                    const SizedBox(width: 12),\n                    Expanded(child: Text(_name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),\n                    const Text(${dartStr(EDIT.open)}, style: TextStyle(color: kBrand, fontWeight: FontWeight.w700)),\n                  ],\n                ),\n              ),\n            ),\n          ),\n        ),\n`
+      ? `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),\n          sliver: SliverToBoxAdapter(\n            child: TactilePressable(\n              onTap: _edit,\n              child: Container(\n                padding: const EdgeInsets.all(16),\n                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),\n                child: Row(\n                  children: [\n                    CircleAvatar(\n                      radius: 24,\n                      backgroundColor: kBrand.withValues(alpha: 0.12),\n                      child: const Icon(Icons.person_rounded, color: kBrand),\n                    ),\n                    const SizedBox(width: 12),\n                    Expanded(child: Text(_name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),\n                    const Text(${dartStr(EDIT.open)}, style: TextStyle(color: kBrand, fontWeight: FontWeight.w700)),\n                  ],\n                ),\n              ),\n            ),\n          ),\n        ),\n`
       : "";
     const plainRow = tiles
-      ? `ExpandableTile(\n              key: ValueKey(_items[i].id),\n              color: Colors.white,\n              spring: kSpring,\n              title: Text(_items[i].title, style: const TextStyle(fontWeight: FontWeight.w600)),\n              child: Text(\n                "'\${_items[i].title}'에 대한 설명이 들어갈 자리예요. 실제 내용으로 바꿔 주세요.",\n                style: TextStyle(height: 1.5, color: Colors.black.withValues(alpha: 0.6)),\n              ),\n            )`
-      : `TactilePressable(\n              squash: ${s.persona === "bouncy"},\n              onTap: () => Navigator.of(context).push(TactilePageRoute<void>(builder: (_) => _DetailPage(item: _items[i]))),\n              child: Container(\n                height: 56,\n                padding: const EdgeInsets.symmetric(horizontal: 16),\n                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                child: Row(\n                  children: [\n                    Expanded(child: Text(_items[i].title, style: const TextStyle(fontWeight: FontWeight.w600))),\n                    const Icon(Icons.chevron_right_rounded, color: Colors.black26),\n                  ],\n                ),\n              ),\n            )`;
+      ? `ExpandableTile(\n              key: ValueKey(_items[i].id),\n              color: Colors.white,\n              spring: kSpring,\n              title: Text(_items[i].title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),\n              child: Text(\n                "'\${_items[i].title}'에 대한 설명이 들어갈 자리예요. 실제 내용으로 바꿔 주세요.",\n                style: TextStyle(height: 1.5, color: Colors.black.withValues(alpha: 0.6)),\n              ),\n            )`
+      : `TactilePressable(\n              squash: ${s.persona === "bouncy"},\n              onTap: () => Navigator.of(context).push(TactilePageRoute<void>(builder: (_) => _DetailPage(item: _items[i]))),\n              child: Container(\n                height: 56,\n                padding: const EdgeInsets.symmetric(horizontal: 16),\n                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                child: Row(\n                  children: [\n                    Expanded(child: Text(_items[i].title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),\n                    const Text('›', style: TextStyle(fontSize: 15, color: Color(0x40000000))),\n                  ],\n                ),\n              ),\n            )`;
     return (
       common +
       `class ${name}State extends State<${name}> {\n  static const _items = ${items(t, i)};\n${toggles ? `  static const _switches = {${ids.join(", ")}}; // 스위치로 보여 줄 항목\n  final _on = {${ids[0]}}; // 켜진 항목\n` : ""}${editState}\n` +
       build(`${header(t)}\n${editRow}` +
-      `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),\n          sliver: SliverList.separated(\n            itemCount: _items.length,\n            separatorBuilder: (context, index) => const SizedBox(height: 8),\n            itemBuilder: (context, i) => ${switchRow}${plainRow},\n          ),\n        ),`)
+      `        SliverPadding(\n          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),\n          sliver: SliverList.separated(\n            itemCount: _items.length,\n            separatorBuilder: (context, index) => const SizedBox(height: 8),\n            itemBuilder: (context, i) => ${switchRow}${plainRow},\n          ),\n        ),`)
     );
   });
 
@@ -931,23 +929,23 @@ Widget _itemCard(BuildContext context, _Item item, {double height = 72${reorder 
         child: Row(
           children: [
             ${look === "photo" ? `Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: _thumbs[item.id.codeUnits.last % _thumbs.length]),
               ),
-              child: Text(item.initial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              child: Text(item.initial, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
             )` : `CircleAvatar(
               backgroundColor: ${look === "bold" ? "kBrand" : "kBrand.withValues(alpha: 0.12)"},
-              child: Text(item.initial, style: const TextStyle(color: ${look === "bold" ? "Colors.white" : "kBrand"}, fontWeight: FontWeight.w700)),
+              child: Text(item.initial, style: const TextStyle(${look === "bold" ? "color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700" : "color: Color(0xFF191F28), fontSize: 18, fontWeight: FontWeight.w400"})),
             )`},
             const SizedBox(width: 12),
             Expanded(
-              child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+              child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ),
-            ${reorder ? "handle ?? " : ""}const Icon(Icons.chevron_right_rounded, color: Colors.black26),
+            ${reorder ? "handle ?? " : ""}const Icon(Icons.chevron_right_rounded, size: 24, color: Color(0x40000000)),
           ],
         ),
       ),
@@ -1043,8 +1041,8 @@ class _FlipFront extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 30),
-          const SizedBox(height: 8),
+          const Text('✦', style: TextStyle(color: Colors.white, fontSize: 28, height: 1)),
+          const SizedBox(height: 4),
           Text(title, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
           const SizedBox(height: 2),
           Text(${dartStr(FLIP.hint)}, style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 13)),
@@ -1081,10 +1079,15 @@ class _FlipBack extends StatelessWidget {
     : "";
   const fanCard = picked.has("fan-card-stack")
     ? `
+const _fanColors = [
+${Array.from({ length: FAN_COUNT }, (_, j) => `  [${photoColors(s.brandColor, j).map(dc).join(", ")}],`).join("\n")}
+];
+
 /// 부채꼴 카드 한 장. 실제 앱에서는 사진·금액 같은 진짜 내용으로 바꾼다.
 class _FanCard extends StatelessWidget {
-  const _FanCard({required this.item});
+  const _FanCard({required this.item, required this.colors});
   final _Item item;
+  final List<Color> colors;
 
   @override
   Widget build(BuildContext context) {
@@ -1092,11 +1095,7 @@ class _FanCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [kBrand, kBrand.withValues(alpha: 0.65)],
-        ),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1152,11 +1151,11 @@ class _IntroArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 200,
-      height: 200,
+      width: 180,
+      height: 180,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(64),
+        borderRadius: BorderRadius.circular(56),
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
       ),
       child: child,
@@ -1171,32 +1170,42 @@ class _IntroArt extends StatelessWidget {
       : "") + (lock ? "  bool _locked = true; // 실제 앱: 다시 켜거나 오래 자리를 비웠을 때 true 로 되돌린다.\n" : "");
   // 끈적한 선택 탭을 고르면 아이콘 탭바 대신 탭 이름이 든 세그먼트가 탭바가 된다.
   // 안내 말풍선은 segmentKeys 로 칸마다 짚는다.
+  /** 분야 화면이 어두우면 그 탭에서 탭바도 어둡다. 음악은 재생 막대가 어디서나 보여 늘 어둡다 */
+  const darkBar = !fr?.dark ? "" : fr.kind === "music" ? "true" : "_tab == 0";
+  const barTop = "Border(top: BorderSide(color: Color(0x0D000000)))";
+  const barBox =
+    darkBar === "_tab == 0"
+      ? `BoxDecoration(color: _tab == 0 ? const Color(0xFF0D0D0D) : Colors.white, border: const ${barTop})`
+      : `const BoxDecoration(color: ${darkBar ? "Color(0xFF0D0D0D)" : "Colors.white"}, border: ${barTop})`;
   const bottomBar = gooey
     ? `Container(
-    color: Colors.white,
+    decoration: ${barBox},
     child: SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: GooeySegmentedControl(
-          labels: const [${s.tabs.map((t) => dartStr(t.label)).join(", ")}],
-          selected: _tab,
-          color: kBrand,
-          spring: kSpring,
-${guide ? "          segmentKeys: _nav,\n" : ""}          onChanged: (i) => setState(() => _tab = i),
+      child: SizedBox(
+        height: 60,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Center(
+            child: GooeySegmentedControl(
+              labels: const [${s.tabs.map((t) => dartStr(t.label)).join(", ")}],
+              selected: _tab,
+              color: kBrand,
+              spring: kSpring,
+${guide ? "              segmentKeys: _nav,\n" : ""}              onChanged: (i) => setState(() => _tab = i),
+            ),
+          ),
         ),
       ),
     ),
   )`
-    : `NavigationBar(
-    selectedIndex: _tab,
-    onDestinationSelected: (i) {
+    : `_BottomBar(
+    selected: _tab,
+${darkBar ? `    dark: ${darkBar},\n` : ""}${guide ? "    itemKeys: _nav,\n" : ""}    items: const [${s.tabs.map((t) => `(${dartStr(t.icon)}, ${dartStr(t.label)})`).join(", ")}],
+    onChanged: (i) {
       if (i != _tab) HapticFeedback.selectionClick();
       setState(() => _tab = i);
     },
-    destinations: ${guide ? "" : "const "}[
-${s.tabs.map((t, i) => `      NavigationDestination(${guide ? `key: _nav[${i}], icon: const ` : "icon: "}Icon(Icons.${ICONS[t.icon]}), label: ${dartStr(t.label)}),`).join("\n")}
-    ],
   )`;
   let shell = `Scaffold(
   body: IndexedStack(
@@ -1217,8 +1226,8 @@ ${s.tabs.map((t, i) => `      NavigationDestination(${guide ? `key: _nav[${i}], 
     const pages = introPages(s)
       .map((p, i) => {
         const art = p.icon
-          ? `Icon(Icons.${ICONS[p.icon]}, size: 96, color: Colors.white)`
-          : `Text(${dartStr(initial(p.title))}, style: TextStyle(color: Colors.white, fontSize: 96, fontWeight: FontWeight.w800))`;
+          ? `_LineIcon(${dartStr(p.icon)}, size: 84, color: Colors.white)`
+          : `Text(${dartStr(initial(p.title))}, style: TextStyle(color: Colors.white, fontSize: 84, fontWeight: FontWeight.w800))`;
         const colors = photoColors(s.brandColor, i).map((c) => `Color(0xFF${c.slice(1)})`).join(", ");
         return `IntroPage(\n  art: _IntroArt(\n    colors: [${colors}],\n    child: ${art},\n  ),\n  title: ${dartStr(p.title)},\n  text: ${dartStr(p.text)},\n),`;
       })
@@ -1232,6 +1241,15 @@ ${s.tabs.map((t, i) => `      NavigationDestination(${guide ? `key: _nav[${i}], 
   if (frameCode) {
     tabClasses[0] = `class _Tab0 extends StatelessWidget {\n  const _Tab0();\n\n  @override\n  Widget build(BuildContext context) => const _Frame();\n}\n`;
   }
+
+  const lineIcons = usedIcons(s); // 이 앱이 쓰는 선 아이콘만 넣는다
+  const shellParts = [
+    gooey ? "" : dartBottomBar(!!darkBar, guide),
+    lineIcons.length ? dartLineIcons(lineIcons, intro || picked.has("container-transform") || picked.has("scrollytelling-bento")) : "",
+    s.tabs.some((t, i) => t.kind === "action" && !on("fan-card-stack", i)) ? DART_CHOICE : "",
+    picked.has("wheel-picker") || picked.has("haptic-slider") ? DART_VALUE_ROW : "",
+    usesList || plainDetail ? DART_FACT : "",
+  ].join("");
 
   const out = `// GENERATED by Tactile App Director — ${s.appName}
 // persona: ${ph.label} (stiffness ${ph.stiffness} / damping ${ph.damping}) · brand ${s.brandColor}
@@ -1254,8 +1272,10 @@ class TactileAppShell extends StatelessWidget {
       title: ${dartStr(s.appName)},
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: kBrand, primary: kBrand),
+        colorScheme: ColorScheme.fromSeed(seedColor: kBrand, primary: kBrand, onSurface: const Color(0xFF191F28)),
         scaffoldBackgroundColor: kBackground,
+        // 크기를 따로 적지 않은 글자
+        textTheme: const TextTheme(bodyMedium: TextStyle(fontSize: 14, height: 1.5, letterSpacing: 0, color: Color(0xFF191F28))),
       ),
       home: const _Shell(),
     );
@@ -1292,11 +1312,181 @@ class _Item {
   final String initial;
 }
 ${comma}${photo}${introArt}${fanCard}${flipCls}${itemCard}${extraClasses}${plainDetail ? DART_DETAIL_PAGE : ""}
-${tabClasses.join("\n")}${frameCode ? frameCode.code : ""}`;
+${tabClasses.join("\n")}${shellParts}${frameCode ? frameCode.code : ""}`;
   return fr ? pruneUnused(out, "dart") : out;
 }
 
 /* ───────────── Dart 조각: 고른 기법이 쓰는 위젯 ───────────── */
+
+/** 아래 탭바: 흰 바탕에 선 아이콘과 이름 */
+const dartBottomBar = (dark: boolean, keys: boolean) => `
+/// 아래 탭바: 선 아이콘과 이름. 고른 탭만 브랜드 색이다.
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.selected, required this.items, required this.onChanged${dark ? ", required this.dark" : ""}${keys ? ", required this.itemKeys" : ""}});
+  final int selected;
+
+  /// (아이콘, 이름)
+  final List<(String, String)> items;
+  final ValueChanged<int> onChanged;
+${dark ? "  final bool dark;\n" : ""}${keys ? "  final List<GlobalKey> itemKeys;\n" : ""}
+  @override
+  Widget build(BuildContext context) {
+    ${dark ? "final on = dark ? Colors.white : kBrand;\n    final off = dark ? const Color(0x66FFFFFF) : const Color(0x59000000);" : "const off = Color(0x59000000);"}
+    return DecoratedBox(
+      decoration: ${dark ? "BoxDecoration(\n        color: dark ? const Color(0xFF0D0D0D) : Colors.white,\n        border: Border(top: BorderSide(color: dark ? const Color(0x1AFFFFFF) : const Color(0x0D000000))),\n      )" : "const BoxDecoration(\n        color: Colors.white,\n        border: Border(top: BorderSide(color: Color(0x0D000000))),\n      )"},
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 60,
+          // 큰 글자 설정에서도 이름이 막대 밖으로 넘치지 않게 한다
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    ${keys ? "key: itemKeys[i],\n                    " : ""}child: Semantics(
+                      container: true,
+                      button: true,
+                      selected: i == selected,
+                      child: GestureDetector(
+                        key: ValueKey('tab-$i'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onChanged(i),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _LineIcon(items[i].$1, color: i == selected ? ${dark ? "on" : "kBrand"} : off),
+                            const SizedBox(height: 4),
+                            Text(
+                              items[i].$2,
+                              maxLines: 1,
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: i == selected ? ${dark ? "on" : "kBrand"} : off),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+`;
+
+/** 선 아이콘. names 만 넣는다 */
+const dartLineIcons = (names: IconName[], sized: boolean) => `
+/// 24×24 칸에 그린 선 아이콘
+final _iconPaths = <String, Path>{
+${names.map((n) => `  ${dartStr(n)}: ${indent(dartPath(ICON_PATHS[n]), 2).trimStart()},`).join("\n")}
+};
+
+class _LineIcon extends StatelessWidget {
+  const _LineIcon(this.name, {required this.color${sized ? ", this.size = 24" : ""}});
+  final String name;
+  final Color color;
+${sized ? "  final double size;\n" : ""}
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: ${sized ? "Size.square(size)" : "const Size.square(24)"}, painter: _LineIconPainter(name, color));
+}
+
+class _LineIconPainter extends CustomPainter {
+  const _LineIconPainter(this.name, this.color);
+  final String name;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    canvas.drawPath(
+      _iconPaths[name]!,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ${sized ? "size.width > 40 ? 1.6 : 2" : "2"}
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LineIconPainter oldDelegate) => name != oldDelegate.name || color != oldDelegate.color;
+}
+`;
+
+const DART_CHOICE = `
+/// 여럿 가운데 하나를 고르는 둥근 단추
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(color: selected ? kBrand : const Color(0x0D000000), borderRadius: BorderRadius.circular(999)),
+          child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: selected ? Colors.white : const Color(0xFF191F28))),
+        ),
+      ),
+    );
+  }
+}
+`;
+
+const DART_VALUE_ROW = `
+/// 고르는 값의 이름(왼쪽)과 지금 값(오른쪽)
+class _ValueRow extends StatelessWidget {
+  const _ValueRow({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: TextStyle(color: Colors.black.withValues(alpha: 0.5)))),
+        Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+      ],
+    );
+  }
+}
+`;
+
+const DART_FACT = `
+/// 상세 화면의 한 줄. 실제 앱에서는 진짜 값을 넣는다.
+class _Fact extends StatelessWidget {
+  const _Fact(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: TextStyle(fontSize: 15, color: Colors.black.withValues(alpha: 0.5)))),
+          Text(value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+        ],
+      ),
+    );
+  }
+}
+`;
 
 const DART_DETAIL_PAGE = `
 class _DetailPage extends StatelessWidget {
@@ -1323,18 +1513,19 @@ class _DetailPage extends StatelessWidget {
               child: Column(
                 children: [
                   CircleAvatar(
-                    radius: 28,
-                    backgroundColor: Colors.white,
-                    child: Text(item.initial, style: const TextStyle(color: kBrand, fontSize: 22, fontWeight: FontWeight.w700)),
+                    radius: 32,
+                    backgroundColor: kBrand.withValues(alpha: 0.12),
+                    child: Text(item.initial, style: const TextStyle(color: Color(0xFF191F28), fontSize: 29, fontWeight: FontWeight.w400)),
                   ),
                   const SizedBox(height: 12),
-                  Text(item.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                  Text(item.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          const ListTile(title: Text('상세 정보'), trailing: Text('—')),
+          const SizedBox(height: 24),
+          const _Fact('상태', '진행 중'),
+          const _Fact('메모', '없음'),
         ],
       ),
     );
@@ -1463,10 +1654,10 @@ class _SearchBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            const Icon(Icons.search_rounded, color: kBrand),
+            const _LineIcon('search', size: 20, color: Color(0x80000000)),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(${dartStr(SEARCH.hint)}, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.black.withValues(alpha: 0.5))),
+              child: Text(${dartStr(SEARCH.hint)}, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, color: Colors.black.withValues(alpha: 0.5))),
             ),
           ],
         ),
@@ -1498,15 +1689,26 @@ class _SearchPageState extends State<_SearchPage> {
     return Scaffold(
       backgroundColor: kBackground,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: kBackground,
         surfaceTintColor: Colors.transparent,
         leading: BackButton(onPressed: widget.onBack),
         titleSpacing: 0,
-        title: TextField(
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(hintText: '검색', border: InputBorder.none),
-          onChanged: (v) => setState(() => _text = v),
+        title: Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: TextField(
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            style: const TextStyle(fontSize: 16),
+            decoration: InputDecoration(
+              hintText: ${dartStr(SEARCH.hint)},
+              isDense: true,
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
+            onChanged: (v) => setState(() => _text = v),
+          ),
         ),
       ),
       body: found.isEmpty
@@ -1523,8 +1725,8 @@ class _SearchPageState extends State<_SearchPage> {
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                   child: Row(
                     children: [
-                      Expanded(child: Text(found[i].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600))),
-                      const Icon(Icons.chevron_right_rounded, color: Colors.black26),
+                      Expanded(child: Text(found[i].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                      const Icon(Icons.chevron_right_rounded, size: 24, color: Color(0x40000000)),
                     ],
                   ),
                 ),
@@ -1547,11 +1749,11 @@ class _StoryCard extends StatelessWidget {
       child: Container(
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(color: kBrand.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
         child: const Row(
           children: [
-            Expanded(child: Text(${dartStr(STORY.open)}, style: TextStyle(color: kBrand, fontWeight: FontWeight.w700))),
-            Icon(Icons.chevron_right_rounded, color: kBrand),
+            Expanded(child: Text(${dartStr(STORY.open)}, style: TextStyle(color: kBrand, fontSize: 15, fontWeight: FontWeight.w700))),
+            Icon(Icons.chevron_right_rounded, size: 20, color: kBrand),
           ],
         ),
       ),
@@ -1570,7 +1772,7 @@ class _StoryPage extends StatelessWidget {
         top: false,
         child: ScrollytellingBento(
           steps: const [
-${tabs.map((t) => `            BentoStep(title: ${dartStr(t.label)}, body: ${dartStr(tabLine(t))}, tile: Icon(Icons.${ICONS[t.icon]}, size: 56, color: kBrand)),`).join("\n")}
+${tabs.map((t) => `            BentoStep(title: ${dartStr(t.label)}, body: ${dartStr(tabLine(t))}, tile: _LineIcon(${dartStr(t.icon)}, size: 44, color: kBrand)),`).join("\n")}
           ],
           footer: SliverToBoxAdapter(
             child: Padding(
@@ -1578,10 +1780,10 @@ ${tabs.map((t) => `            BentoStep(title: ${dartStr(t.label)}, body: ${dar
               child: TactilePressable(
                 onTap: () => Navigator.of(context).pop(),
                 child: Container(
-                  height: 52,
+                  height: 56,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(14)),
-                  child: const Text(${dartStr(STORY.done)}, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(16)),
+                  child: const Text(${dartStr(STORY.done)}, style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ),
             ),
@@ -1623,16 +1825,23 @@ class _NamePageState extends State<_NamePage> {
           const SizedBox(height: 20),
           TextField(
             controller: _text,
-            decoration: const InputDecoration(labelText: ${dartStr(FIELD.label)}, border: OutlineInputBorder()),
+            style: const TextStyle(fontSize: 16),
+            decoration: InputDecoration(
+              hintText: ${dartStr(FIELD.label)},
+              filled: true,
+              fillColor: kBackground,
+              contentPadding: const EdgeInsets.all(16),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           TactilePressable(
             onTap: () => Navigator.of(context).pop(_text.text),
             child: Container(
-              height: 52,
+              height: 56,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(14)),
-              child: const Text(${dartStr(EDIT.save)}, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              decoration: BoxDecoration(color: kBrand, borderRadius: BorderRadius.circular(16)),
+              child: const Text(${dartStr(EDIT.save)}, style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
             ),
           ),
         ],
@@ -1700,12 +1909,12 @@ const dartItemPage = (zoom: boolean, tabs: boolean, brand: string) => {
     child: Column(
       children: [
         CircleAvatar(
-          radius: 28,
-          backgroundColor: Colors.white,
-          child: Text(item.initial, style: const TextStyle(color: kBrand, fontSize: 22, fontWeight: FontWeight.w700)),
+          radius: 32,
+          backgroundColor: kBrand.withValues(alpha: 0.12),
+          child: Text(item.initial, style: const TextStyle(color: Color(0xFF191F28), fontSize: 29, fontWeight: FontWeight.w400)),
         ),
         const SizedBox(height: 12),
-        Text(item.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        Text(item.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
       ],
     ),
   ),
@@ -1715,7 +1924,7 @@ ${zoom ? `const SizedBox(height: 16),
 ClipRRect(
   borderRadius: BorderRadius.circular(24),
   child: SizedBox(
-    height: 240,
+    height: 220,
     child: PinchZoom(
       semanticLabel: '\${item.title} 사진',
       spring: kSpring,
@@ -1746,8 +1955,9 @@ ${DETAIL.sections.map((x) => `    TabSection(label: ${dartStr(x.label)}, child: 
     : `ListView(
   padding: const EdgeInsets.all(16),
   children: [
-${indent(head, 4)}    const SizedBox(height: 16),
-    const ListTile(title: Text('상세 정보'), trailing: Text('—')),
+${indent(head, 4)}    const SizedBox(height: 24),
+    const _Fact('상태', '진행 중'),
+    const _Fact('메모', '없음'),
   ],
 )`;
   return `
@@ -1789,7 +1999,7 @@ class _DetailSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(line, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(line, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(${dartStr(DETAIL.line)}, style: TextStyle(color: Colors.black.withValues(alpha: 0.55))),
                 ],
@@ -1809,12 +2019,6 @@ class _DetailSection extends StatelessWidget {
 export function jsStr(s: string): string {
   return JSON.stringify(s).replace(/[\u2028\u2029]/g, (c) => (c === "\u2028" ? "\\u2028" : "\\u2029"));
 }
-
-/** 아이콘 폰트 의존성을 늘리지 않으려고 RN 탭바는 이모지를 쓴다. */
-const RN_ICONS: Record<IconName, string> = {
-  home: "🏠", search: "🔍", favorite: "❤️", person: "👤", chat: "💬", shopping: "🛍️", wallet: "👛",
-  chart: "📈", settings: "⚙️", explore: "🧭", play: "▶️", calendar: "📅", list: "📋", notifications: "🔔",
-};
 
 /** RN App Shell 이 쓰는 Tactile 템플릿(=fintech-wallet 키트의 구성 모션)과 그 외부 패키지 */
 export const RN_SHELL_DEPENDENCIES = ["expo-haptics", "react-native-reanimated", "react-native-gesture-handler"];
@@ -1899,6 +2103,11 @@ export function generateRNAppShell(spec: AppSpec): string {
   /** 목록에서 연 상세를 따로 그리는지 */
   const rich = zoom || detailTabs;
   const loader = !shimmer;
+  /** 흐르는 색(gradient)을 쓰는지 */
+  const frameCode = fr ? rnFrame(fr.kind, s.frame!) : null;
+  const flows = frameCode?.code.includes("gradient(") || look === "photo" || deck || scenery || (["snap-carousel", "double-tap-like", "flip-card", "fan-card-stack", "hold-compare", "onboarding-intro"] as const).some((m) => picked.has(m));
+  /** 이 앱이 쓰는 선 아이콘만 넣는다 */
+  const lineIcons = usedIcons(s);
   const gooey = picked.has("gooey-segmented");
   /** 시트에 칸과 바퀴가 함께 있으면 글자판이 올라왔을 때 넘친다 → 시트 안을 스크롤되게 */
   const scrollSheet = s.tabs.some((t, i) => t.kind === "dashboard" && (on("fan-card-stack", i) || (on("wheel-picker", i) && on("shake-field", i))));
@@ -1906,7 +2115,7 @@ export function generateRNAppShell(spec: AppSpec): string {
   const imports = [
     `import * as Haptics from "expo-haptics";`,
     `import { ${guide ? "createRef, " : ""}useEffect, useRef, useState, ${picked.has("rubber-band-refresh") ? "type ComponentProps, " : ""}type ReactNode } from "react";`,
-    `import { ${loader ? "AccessibilityInfo, Animated, " : ""}${shakeHome ? "KeyboardAvoidingView, " : ""}${picked.has("shake-field") ? "Keyboard, " : ""}${kinds.has("dashboard") || story ? "Modal, " : ""}Platform, Pressable, ${scrollSheet || search ? "ScrollView, " : ""}StatusBar, StyleSheet, Text, ${search || edits ? "TextInput, " : ""}View${loader ? ", type DimensionValue" : ""} } from "react-native";`,
+    `import { ${loader ? "AccessibilityInfo, Animated, " : ""}${lineIcons.length ? "Image, " : ""}${shakeHome ? "KeyboardAvoidingView, " : ""}${picked.has("shake-field") ? "Keyboard, " : ""}${kinds.has("dashboard") || story ? "Modal, " : ""}Platform, Pressable, ${scrollSheet || search ? "ScrollView, " : ""}StatusBar, StyleSheet, Text, ${search || edits ? "TextInput, " : ""}View${loader ? ", type DimensionValue" : ""}${flows ? ", type ViewStyle" : ""} } from "react-native";`,
     `import { GestureHandlerRootView } from "react-native-gesture-handler";`,
     picked.has("parallax-card") ? `import { useSharedValue } from "react-native-reanimated";` : null,
     `import { CollapsingHeaderScrollView } from "./CollapsingHeader";`,
@@ -1970,13 +2179,13 @@ export function generateRNAppShell(spec: AppSpec): string {
     return body;
   };
 
-  const rnAmount = `<View style={{ height: 14 }} />
-<Text style={styles.muted}>수량 {amount}개</Text>
+  const rnAmount = `<View style={{ height: 24 }} />
+<ValueRow label="수량" value={amount + "개"} />
 <HapticSlider value={amount} onValueChange={setAmount} min={1} max={10} step={1} format={(v) => v + "개"} color={BRAND} spring={SPRING} accessibilityLabel="수량" />
 `;
 
-  const rnWheel = `<View style={{ height: 14 }} />
-<Text style={styles.muted}>{DAYS[when[0]] + " " + TIMES[when[1]]}</Text>
+  const rnWheel = `<View style={{ height: 20 }} />
+<ValueRow label="언제" value={DAYS[when[0]] + " " + TIMES[when[1]]} />
 <WheelPicker columns={[DAYS, TIMES]} labels={[${WHEN.labels.map(jsStr).join(", ")}]} initial={when} onChange={setWhen} visible={3} />
 `;
 
@@ -1992,7 +2201,7 @@ export function generateRNAppShell(spec: AppSpec): string {
     cardHeight={${FAN_CARD.height}}
     spring={SPRING}
     renderCard={(item) => (
-      <View style={[styles.fanCard, { backgroundColor: BRAND }]}>
+      <View style={[styles.fanCard, gradient(...FAN_COLORS[ITEMS.indexOf(item) % FAN_COLORS.length])]}>
         <View style={styles.fanAvatar}>
           <Text style={styles.fanAvatarText}>{item.initial}</Text>
         </View>
@@ -2006,15 +2215,17 @@ export function generateRNAppShell(spec: AppSpec): string {
 </View>
 `;
 
-  const rnField = `<View style={{ height: 14 }} />
+  const rnField = `<View style={{ height: 20 }} />
 <ShakeField ref={name} label=${jsStr(FIELD.label)} color={BRAND} validator={(v) => (v.trim() ? null : ${jsStr(FIELD.error)})} />
 `;
+  /** 흰 카드 안은 요소 사이가 이미 6씩 벌어져 있어, 띄우는 칸을 그만큼 줄인다 */
+  const inCard = (code: string) => code.replace(/^<View style=\{\{ height: (\d+) \}\} \/>/, (_, h) => `<View style={{ height: ${Number(h) - 12} }} />`);
   const rnCheck = `if (!name.current?.validate()) throw new Error("빈칸"); // 칸이 흔들리고 버튼은 처음으로 돌아간다
 Keyboard.dismiss();
 `;
   const photos = (t: TabSpec, i: number) =>
     on("snap-carousel", i) || on("double-tap-like", i) || on("swipe-card-deck", i)
-      ? `const ${`Tab${i}`}_PHOTOS = [\n${t.items.slice(0, on("snap-carousel", i) || on("swipe-card-deck", i) ? PHOTO_COUNT : 1).map((it, j) => `  { id: "p${j}", title: ${jsStr(photoTitle(it))}, color: "${photoColors(s.brandColor, j)[1]}" },`).join("\n")}\n];\n\n`
+      ? `const ${`Tab${i}`}_PHOTOS = [\n${t.items.slice(0, on("snap-carousel", i) || on("swipe-card-deck", i) ? PHOTO_COUNT : 1).map((it, j) => `  { id: "p${j}", title: ${jsStr(photoTitle(it))}, colors: [${photoColors(s.brandColor, j).map((c) => jsStr(c)).join(", ")}] },`).join("\n")}\n];\n\n`
       : "";
 
   const filters = (t: TabSpec, i: number) =>
@@ -2071,7 +2282,7 @@ Keyboard.dismiss();
               ${row}
             ))}`;
     const like = on("double-tap-like", i);
-    const card = (p: string) => `<View style={[styles.photo, { backgroundColor: ${p}.color }]}>
+    const card = (p: string) => `<View style={[styles.photo, gradient(${p}.colors[0], ${p}.colors[1])]}>
   <Text style={styles.photoText}>{${p}.title}</Text>
 </View>`;
     const likable = (p: string, n: string) => `<DoubleTapLike liked={liked.includes(${n})} onChange={(v) => like(${n}, v)}>\n${indent(card(p), 2)}\n</DoubleTapLike>`;
@@ -2106,8 +2317,8 @@ ${indent(likable(`Tab${i}_PHOTOS[0]`, "0"), 10)}
             openColor={BACKGROUND}
             renderClosed={(open) => (
               <Pressable accessibilityRole="button" accessibilityLabel="검색" onPress={open} style={styles.searchBar}>
-                <Text style={styles.searchIcon}>🔍</Text>
-                <Text style={styles.muted}>{${jsStr(SEARCH.hint)}}</Text>
+                <LineIcon name="search" size={20} color="rgba(0,0,0,0.5)" />
+                <Text style={styles.searchHint}>{${jsStr(SEARCH.hint)}}</Text>
               </Pressable>
             )}
             renderOpen={(close) => <SearchPage items={${editable(i) ? "rows" : "ITEMS"}} onBack={close} topInset={topInset} />}
@@ -2163,8 +2374,8 @@ ${indent(card("p").replace("styles.photo,", "styles.photo, styles.deckCard,"), 1
       : "";
     const parallax = on("parallax-card", i)
       ? `        {/* 스크롤 뷰의 바로 아래 자식이어야 자리를 바르게 잰다 */}
-        <ParallaxCard scrollY={scrollY} depth={0.35} background={<Scenery color=${jsStr(photoColors(s.brandColor, 2)[1])} />}>
-          <Text style={styles.photoText}>{${jsStr(photoTitle(t.items[t.items.length - 1]))}}</Text>
+        <ParallaxCard scrollY={scrollY} height={200} depth={0.35} style={styles.depth} background={<Scenery colors={[${photoColors(s.brandColor, 3).map((c) => jsStr(c)).join(", ")}]} />}>
+          <Text style={styles.photoText}>{${jsStr(photoTitle(t.items[1] ?? t.items[0]))}}</Text>
         </ParallaxCard>
 `
       : "";
@@ -2216,9 +2427,9 @@ ${filterBar}        {loading ? (
       const counter = `          <Text style={${look === "card" ? "styles.muted" : "[styles.muted, styles.heroMuted]"}}>{${jsStr(t.metricLabel)}}</Text>
           {loading ? (
 ${shimmer ? `            <Shimmer>
-              <SkeletonBox width={180} height={34} />
+              <SkeletonBox width={180} height={36} />
             </Shimmer>` : `            <Breathing label="불러오는 중">
-              <Block width={180} height={34} />
+              <Block width={180} height={36} />
             </Breathing>`}
           ) : (
             <RollingCounter value={value} suffix={${jsStr(t.metricSuffix)}} style={${look === "card" ? "styles.metric" : "{ ...styles.metric, ...styles.heroMetric }"}} />
@@ -2246,7 +2457,7 @@ ${indent(counter, 4)}            </View>
           ? `        <View style={[styles.card, styles.homeCard]}>
           <Text style={styles.muted}>{${jsStr(SCAN.title)}}</Text>
           <ScanFrame found={scan === 2} hint={scan === 1 ? ${jsStr(SCAN.wait)} : ${jsStr(SCAN.hint)}} foundLabel={${jsStr(SCAN.found(t))}} height={220} color={BRAND} />
-          <Press label={scan === 2 ? ${jsStr(SCAN.again)} : ${jsStr(SCAN.shoot)}} onPress={() => setScan((n) => (n === 2 ? 0 : 1))} style={[styles.button, { backgroundColor: BRAND, marginTop: 4, opacity: scan === 1 ? 0.5 : 1 }]}>
+          <Press label={scan === 2 ? ${jsStr(SCAN.again)} : ${jsStr(SCAN.shoot)}} onPress={() => setScan((n) => (n === 2 ? 0 : 1))} style={[styles.button, { backgroundColor: BRAND, marginTop: 2, opacity: scan === 1 ? 0.5 : 1 }]}>
             <Text style={styles.buttonText}>{scan === 2 ? ${jsStr(SCAN.again)} : scan === 1 ? ${jsStr(SCAN.wait)} : ${jsStr(SCAN.shoot)}}</Text>
           </Press>
         </View>
@@ -2259,8 +2470,8 @@ ${indent(counter, 4)}            </View>
           <HoldCompare
             label={${jsStr(COMPARE.label(t))}}
             height={200}
-            before={<View style={[styles.layer, { backgroundColor: "#6B7684" }]} />}
-            after={<View style={[styles.layer, { backgroundColor: BRAND }]} />}
+            before={<View style={[styles.layer, gradient("#8B95A1", "#4E5968")]} />}
+            after={<View style={[styles.layer, gradient(BRAND, "#FF8A65")]} />}
           />
         </View>
 `
@@ -2288,7 +2499,7 @@ ${indent(counter, 4)}            </View>
             <BreathingCircle running={breathing} size={150} color={BRAND} onCycle={setBreaths} />
             <Text style={styles.muted}>{\`\${breaths}번 쉬었어요\`}</Text>
           </View>
-          <Press label={breathing ? ${jsStr(BREATHE.stop)} : ${jsStr(BREATHE.start)}} onPress={() => setBreathing((b) => !b)} style={[styles.button, { backgroundColor: breathing ? "#4E5968" : BRAND }]}>
+          <Press label={breathing ? ${jsStr(BREATHE.stop)} : ${jsStr(BREATHE.start)}} onPress={() => setBreathing((b) => !b)} style={[styles.button, { backgroundColor: breathing ? "#4E5968" : BRAND, marginTop: 2 }]}>
             <Text style={styles.buttonText}>{breathing ? ${jsStr(BREATHE.stop)} : ${jsStr(BREATHE.start)}}</Text>
           </Press>
         </View>
@@ -2365,8 +2576,8 @@ ${on("haptic-slider", i) ? "  const [amount, setAmount] = useState(3);\n" : ""}$
   return (
 ${wrap(`    <View style={styles.fill}>
       ${header(t, i)}
-        <View style={${look === "card" ? "styles.card" : "[styles.card, styles.heroCard]"}}>
-${look === "photo" ? "          {/* 사진이 들어갈 자리. 실제 앱에서는 <ImageBackground> 로 바꾼다. */}\n          <View style={styles.heroSun} />\n" : ""}${metric}${on("scrubbing-chart", i) ? `          <View style={${look === "card" ? "styles.chart" : "[styles.chart, styles.heroChart]"}}>
+        <View style={${look === "card" ? "styles.card" : look === "photo" ? `[styles.card, styles.heroCard, gradient(${jsStr(hero.bg[0])}, ${jsStr(hero.bg[1])}, 180)]` : "[styles.card, styles.heroCard]"}}>
+${look === "photo" ? "          {/* 사진이 들어갈 자리. 실제 앱에서는 <ImageBackground> 로 바꾼다. */}\n" : ""}${metric}${on("scrubbing-chart", i) ? `          <View style={${look === "card" ? "styles.chart" : "[styles.chart, styles.heroChart]"}}>
             {loading ? null : (
               <ScrubbingChart
                 points={[
@@ -2379,7 +2590,7 @@ ${weekPoints(t.metricValue).map((w) => `                  { label: "${w.label}",
               />
             )}
           </View>
-` : ""}          <Press label={${jsStr(t.ctaLabel)}} onPress={() => setOpen(true)} style={[styles.button, { backgroundColor: ${look === "card" ? "BRAND" : '"#fff"'} }]}>
+` : ""}          <Press label={${jsStr(t.ctaLabel)}} onPress={() => setOpen(true)} style={[styles.button, { backgroundColor: ${look === "card" ? "BRAND" : '"#fff"'}${on("scrubbing-chart", i) || look === "bold" ? "" : ", marginTop: 14"} }]}>
             <Text style={${look === "card" ? "styles.buttonText" : "[styles.buttonText, styles.heroButtonText]"}}>{${jsStr(t.ctaLabel)}}</Text>
           </Press>
         </View>
@@ -2390,7 +2601,7 @@ ${keyboard(`        <SnappingSheet detents={${sheetDetents(shake, on("haptic-sli
           ${fan || (wheel && shake) ? `<ScrollView contentContainerStyle={[styles.sheet, { paddingBottom: 140 }]} keyboardShouldPersistTaps="handled">` : "<View style={styles.sheet}>"}
             <Text style={styles.sheetTitle}>{${jsStr(t.ctaLabel)}}</Text>
             <Text style={styles.muted}>{${jsStr(`${t.metricLabel}에 반영됩니다`)}}</Text>
-${shake ? indent(rnField, 12) : ""}${fan ? indent(rnFan, 12) : ""}${wheel ? indent(rnWheel, 12) : ""}${on("haptic-slider", i) ? indent(rnAmount, 12) : ""}            <View style={{ height: 28 }} />
+${shake ? indent(rnField, 12) : ""}${fan ? indent(rnFan, 12) : ""}${wheel ? indent(rnWheel, 12) : ""}${on("haptic-slider", i) ? indent(rnAmount, 12) : ""}            <View style={{ height: 40 }} />
 ${morph ? `            <MorphingActionButton
               label={${jsStr(t.ctaLabel)}}
               color={BRAND}
@@ -2426,7 +2637,7 @@ ${on("live-tracker", i) ? "                setStage(0);\n" : ""}${on("streaming-
         `
   return (
 ${wrap(`    ${header(t, i)}
-${list(t, i, 96)}
+${list(t, i, 72)}
     </CollapsingHeaderScrollView>`, i)}
   );
 }
@@ -2491,7 +2702,7 @@ ${cheer}          }}
             </Pressable>
           ))}
         </View>
-`}${shake ? indent(rnField, 8) : ""}${wheel ? indent(rnWheel, 8) : ""}${on("haptic-slider", i) ? indent(rnAmount, 8) : ""}        <View style={{ height: 28 }} />
+`}${shake ? indent(inCard(rnField), 8) : ""}${wheel ? indent(inCard(rnWheel), 8) : ""}${on("haptic-slider", i) ? indent(inCard(rnAmount), 8) : ""}        <View style={{ height: 16 }} />
 ${button}`;
       /** 한 질문씩: 고르기 → (날짜·수량) → 확인과 확정 버튼 */
       const more = (wheel ? rnWheel : "") + (on("haptic-slider", i) ? rnAmount : "");
@@ -2571,10 +2782,11 @@ ${wizard ? "" : `        <Text style={styles.sectionInCard} accessibilityRole="h
 ` : ""}  return (
     ${header(t, i)}
 ${on("stacked-card-modal", i) ? `      <Press label={name + " " + ${jsStr(EDIT.open)}} onPress={edit} style={styles.me}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{Array.from(name)[0]}</Text>
+        <View style={styles.face}>
+          <View style={styles.faceHead} />
+          <View style={styles.faceBody} />
         </View>
-        <Text style={[styles.itemTitle, styles.fill]}>{name}</Text>
+        <Text style={[styles.meName, styles.fill]}>{name}</Text>
         <Text style={styles.link}>{${jsStr(EDIT.open)}}</Text>
       </Press>
 ` : ""}      <View style={styles.list}>
@@ -2590,7 +2802,7 @@ ${tiles ? `          <ExpandableTile key={item.id} title={item.title} spring={SP
 ` : `          <HeroCard key={item.id} radius={16} backgroundColor="#fff" accessibilityLabel={item.title} renderDetail={({ close }) => <Detail item={item} onClose={close} topInset={topInset} />}>
             <View style={styles.profileRow}>
               <Text style={styles.itemTitle}>{item.title}</Text>
-              <Text style={styles.chevron}>›</Text>
+              <Text style={styles.arrow}>›</Text>
             </View>
           </HeroCard>
 `}        ))}
@@ -2645,7 +2857,7 @@ function RefreshScroll({ scrollY, headerHeight, contentContainerStyle, children,
       ? `/** 뒤집는 카드의 앞면. 실제 앱에서는 카드 뒷무늬 그림으로 바꿔도 된다. */
 function FlipFront({ title }: { title: string }) {
   return (
-    <View style={styles.flipFront}>
+    <View style={[styles.flipFront, gradient(BRAND, ${jsStr(photoColors(s.brandColor, 0)[1])})]}>
       <Text style={styles.flipStar}>✦</Text>
       <Text style={styles.flipTitle}>{title}</Text>
       <Text style={styles.flipHint}>{${jsStr(FLIP.hint)}}</Text>
@@ -2678,52 +2890,61 @@ function FlipBack({ label, title }: { label: string; title: string }) {
   const extraStyles = [
     look === "card"
       ? ""
-      : `  heroCard: { backgroundColor: ${jsStr(hero.bg[1])}, overflow: "hidden"${look === "photo" ? ", paddingTop: 96" : ""} },\n  heroButtonText: { color: ${jsStr(hero.buttonInk)} },\n  heroChart: { backgroundColor: "#fff", borderRadius: 16, padding: 8 },\n  heroMetric: { color: "#fff"${look === "bold" ? ", fontSize: 40" : ""} },\n  heroMuted: { color: "rgba(255,255,255,0.82)" },\n${look === "photo" ? `  heroSun: { backgroundColor: ${jsStr(hero.bg[0])}, borderRadius: 120, height: 240, position: "absolute", right: -60, top: -90, width: 240 },\n  thumb: { borderRadius: 12 },\n` : ""}  onColor: { color: "#fff" },\n`,
-    edits || story || deck ? `  link: { color: BRAND, fontWeight: "700" },\n` : "",
-    search ? `  top: { marginHorizontal: 16, marginTop: 16 },\n  searchBar: { alignItems: "center", flexDirection: "row", gap: 10, height: 52, paddingHorizontal: 16 },\n  searchIcon: { fontSize: 16 },\n  searchHead: { alignItems: "center", backgroundColor: "#fff", flexDirection: "row" },\n  searchInput: { color: "#191F28", flex: 1, fontSize: 17, height: 52 },\n  searchEmpty: { color: "#6B7684", fontSize: 15, marginTop: 80, textAlign: "center" },\n  searchList: { gap: 8, padding: 16 },\n` : "",
-    story ? `  storyCard: { alignItems: "center", backgroundColor: BRAND + "1A", borderRadius: 16, flexDirection: "row", height: 56, justifyContent: "space-between", marginHorizontal: 16, marginTop: 16, paddingHorizontal: 16 },\n  storyPage: { backgroundColor: BACKGROUND, flex: 1 },\n  storyTile: { alignItems: "center", backgroundColor: BRAND + "1A", flex: 1, justifyContent: "center" },\n  storyIcon: { fontSize: 48 },\n  storyDone: { alignItems: "center", backgroundColor: BRAND, borderRadius: 14, height: 52, justifyContent: "center", margin: 20 },\n` : "",
-    deck ? `  deck: { height: 260, marginHorizontal: 16, marginTop: 16 },\n  deckCard: { borderRadius: 24 },\n  deckEnd: { alignItems: "center", backgroundColor: "#fff", borderRadius: 24, flex: 1, gap: 12, justifyContent: "center" },\n  deckButtons: { flexDirection: "row", gap: 24, justifyContent: "center", marginTop: 28 },\n  round: { alignItems: "center", backgroundColor: "#fff", borderRadius: 28, height: 56, justifyContent: "center", width: 56 },\n  roundText: { fontSize: 24, fontWeight: "800" },\n` : "",
+      : `  heroCard: { backgroundColor: ${jsStr(hero.bg[1])}, overflow: "hidden"${look === "photo" ? ", paddingTop: 96" : ""} },\n  heroButtonText: { color: ${jsStr(hero.buttonInk)} },\n  heroChart: { backgroundColor: "#fff", borderRadius: 16, padding: 8 },\n  heroMetric: { color: "#fff"${look === "bold" ? ", fontSize: 40" : ""} },\n  heroMuted: { color: "rgba(255,255,255,0.82)" },\n${look === "photo" ? `  thumb: { borderRadius: 12 },\n` : ""}  onColor: { color: "#fff", fontSize: 16, fontWeight: "700" },\n`,
+    edits || story || deck ? `  link: { color: BRAND, fontSize: 15, fontWeight: "700" },\n` : "",
+    search ? `  top: { marginBottom: 16, marginHorizontal: 16 },\n  searchBar: { alignItems: "center", flexDirection: "row", gap: 10, height: 52, paddingHorizontal: 16 },\n  searchHint: { color: "rgba(0,0,0,0.5)", fontSize: 15 },\n  searchHead: { alignItems: "center", flexDirection: "row", paddingBottom: 12, paddingRight: 16 },\n  searchInput: { backgroundColor: "#fff", borderRadius: 16, color: "#191F28", flex: 1, fontSize: 16, height: 48, paddingHorizontal: 16 },\n  searchEmpty: { color: "#6B7684", fontSize: 15, marginTop: 80, textAlign: "center" },\n  searchList: { gap: 8, paddingBottom: 16, paddingHorizontal: 16 },\n` : "",
+    story ? `  storyCard: { alignItems: "center", backgroundColor: "#fff", borderRadius: 16, flexDirection: "row", height: 56, justifyContent: "space-between", marginBottom: 24, marginHorizontal: 16, paddingHorizontal: 16 },\n  storyPage: { backgroundColor: BACKGROUND, flex: 1 },\n  storyTile: { alignItems: "center", backgroundColor: BRAND + "1A", flex: 1, justifyContent: "center" },\n  storyDone: { alignItems: "center", backgroundColor: BRAND, borderRadius: 16, height: 56, justifyContent: "center", margin: 20 },\n` : "",
+    deck ? `  deck: { height: 240, marginHorizontal: 16 },\n  deckCard: { borderRadius: 24 },\n  deckEnd: { alignItems: "center", backgroundColor: "#fff", borderRadius: 24, flex: 1, gap: 12, justifyContent: "center" },\n  deckButtons: { flexDirection: "row", gap: 24, justifyContent: "center", marginBottom: 24, marginTop: 44 },\n  round: { alignItems: "center", backgroundColor: "#fff", borderRadius: 28, height: 56, justifyContent: "center", width: 56 },\n  roundText: { fontSize: 24, fontWeight: "800" },\n` : "",
     scenery ? `  sun: { backgroundColor: "#fff", borderRadius: 24, height: 48, opacity: 0.85, position: "absolute", right: "20%", top: "24%", width: 48 },\n  hillBack: { backgroundColor: "#fff", borderRadius: 400, height: "90%", left: "-25%", opacity: 0.22, position: "absolute", top: "54%", width: "100%" },\n  hillFront: { backgroundColor: "#000", borderRadius: 400, height: "80%", left: "30%", opacity: 0.12, position: "absolute", top: "68%", width: "100%" },\n  clip: { overflow: "hidden" },\n` : "",
-    edits ? `  me: { alignItems: "center", backgroundColor: "#fff", borderRadius: 20, flexDirection: "row", gap: 12, marginBottom: 8, marginHorizontal: 16, marginTop: 8, padding: 16 },\n  form: { gap: 16, padding: 20, paddingTop: 4 },\n  formInput: { borderColor: "#D1D6DB", borderRadius: 14, borderWidth: 1, color: "#191F28", fontSize: 17, height: 52, paddingHorizontal: 16 },\n` : "",
+    edits ? `  me: { alignItems: "center", backgroundColor: "#fff", borderRadius: 20, flexDirection: "row", gap: 12, marginBottom: 8, marginHorizontal: 16, padding: 16 },\n  meName: { color: "#191F28", fontSize: 17, fontWeight: "700" },\n  face: { alignItems: "center", backgroundColor: BRAND + "1F", borderRadius: 24, height: 48, justifyContent: "center", width: 48 },\n  faceHead: { backgroundColor: BRAND, borderRadius: 4, height: 8, marginBottom: 1, width: 8 },\n  faceBody: { backgroundColor: BRAND, borderTopLeftRadius: 8, borderTopRightRadius: 8, height: 8, width: 16 },\n  form: { gap: 16, padding: 20, paddingTop: 4 },\n  formInput: { backgroundColor: BACKGROUND, borderRadius: 16, color: "#191F28", fontSize: 16, height: 56, paddingHorizontal: 16 },\n` : "",
     lock ? `  lock: { ...StyleSheet.absoluteFillObject, backgroundColor: "#fff", justifyContent: "center", paddingHorizontal: 24 },\n` : "",
-    zoom ? `  zoom: { borderRadius: 24, height: 240, marginBottom: 16, marginHorizontal: 16, overflow: "hidden" },\n  zoomPhoto: { height: 240 },\n` : "",
+    zoom ? `  zoom: { borderRadius: 24, height: 220, marginBottom: 16, marginHorizontal: 16, overflow: "hidden" },\n  zoomPhoto: { height: 220 },\n` : "",
     detailTabs ? `  part: { gap: 8, paddingBottom: 8, paddingHorizontal: 16, paddingTop: 24 },\n  partTitle: { color: "#191F28", fontSize: 19, fontWeight: "800", marginBottom: 4 },\n  partLine: { backgroundColor: BACKGROUND, borderRadius: 16, gap: 4, padding: 16 },\n  partEnd: { height: 240 },\n` : "",
-    picked.has("scrubbing-chart") ? `  chart: { height: 150, marginTop: 8 },\n` : "",
+    picked.has("scrubbing-chart") ? `  chart: { height: 150, marginTop: 10 },\n` : "",
     picked.has("magnetic-fab") ? `  fabText: { color: "#fff", fontSize: 28, lineHeight: 32 },\n` : "",
     picked.has("parallax-card") && !picked.has("snap-carousel") && !picked.has("double-tap-like") && !deck ? `  photoText: { color: "#fff", fontSize: 18, fontWeight: "700" },\n` : "",
     picked.has("snap-carousel") || picked.has("double-tap-like") || deck
       ? `  photo: { flex: 1, justifyContent: "flex-end", padding: 20${picked.has("double-tap-like") ? ", paddingRight: 72" : ""} },\n  photoText: { color: "#fff", fontSize: 18, fontWeight: "700" },\n`
       : "",
-    picked.has("snap-carousel") ? `  photos: { marginTop: 16 },\n` : "",
-    picked.has("double-tap-like") && !picked.has("snap-carousel") ? `  likeCard: { borderRadius: 24, height: 220, marginHorizontal: 16, marginTop: 16, overflow: "hidden" },\n` : "",
+    picked.has("snap-carousel") ? `  photos: { marginBottom: 16, marginTop: 8 },\n` : "",
+    picked.has("double-tap-like") && !picked.has("snap-carousel") ? `  likeCard: { borderRadius: 24, height: 220, marginBottom: 24, marginHorizontal: 16, marginTop: 16, overflow: "hidden" },\n` : "",
     picked.has("filter-chips") ? `  filters: { paddingBottom: 8 },\n` : "",
     picked.has("fan-card-stack")
       ? `  fan: { alignItems: "center", marginTop: 6 },\n  fanAvatar: { alignItems: "center", backgroundColor: "rgba(255,255,255,0.25)", borderRadius: 20, height: 40, justifyContent: "center", width: 40 },\n  fanAvatarText: { color: "#fff", fontWeight: "700" },\n  fanCard: { borderRadius: 24, flex: 1, justifyContent: "space-between", padding: 16 },\n  fanPicked: { color: "#191F28", fontSize: 15, fontWeight: "700" },\n  fanTitle: { color: "#fff", fontSize: 17, fontWeight: "700" },\n`
       : "",
-    gooey ? `  gooeyBar: { flex: 1, height: 56, justifyContent: "center", paddingHorizontal: 16 },\n` : "",
-    intro ? `  introArt: { alignItems: "center", borderRadius: 64, height: 200, justifyContent: "center", width: 200 },\n  introIcon: { color: "#fff", fontSize: 96, fontWeight: "800" },\n` : "",
+    picked.has("parallax-card") ? `  depth: { marginBottom: 24, marginTop: 0 },\n` : "",
+    picked.has("wheel-picker") || picked.has("haptic-slider") ? `  valueRow: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },\n  valueText: { color: "#191F28", fontSize: 17, fontWeight: "700" },\n` : "",
+    gooey ? `  gooeyBar: { flex: 1, height: 59, justifyContent: "center", paddingHorizontal: 16 },\n` : "",
+    intro ? `  introArt: { alignItems: "center", borderRadius: 56, height: 180, justifyContent: "center", width: 180 },\n  introIcon: { color: "#fff", fontSize: 84, fontWeight: "800" },\n` : "",
     picked.has("expandable-tile") ? `  tileText: { color: "#6B7684", fontSize: 15, lineHeight: 23 },\n` : "",
     reorder ? `  sortRow: { paddingRight: 6 },\n` : "",
     swipe ? `  swipe: { borderRadius: 20, overflow: "hidden" },\n` : "",
     picked.has("spring-toggle") ? `  switchRow: { backgroundColor: "#fff", borderRadius: 16 },\n` : "",
     picked.has("progress-ring") ? `  ringRow: { alignItems: "center", flexDirection: "row", gap: 12 },\n  grow: { flex: 1, gap: 6 },\n  ringPct: { color: "#191F28", fontSize: 15, fontWeight: "700" },\n` : "",
-    picked.has("live-tracker") ? `  trackCard: { gap: 10, marginTop: 16 },\n` : "",
-    ["streaming-text", "breathing-circle", "value-flash", "drag-pin", "scan-frame", "hold-compare", "page-turn"].some((m) => picked.has(m as ShellMotion)) ? `  homeCard: { gap: 10, marginTop: 16 },\n` : "",
+    picked.has("live-tracker") ? `  trackCard: { gap: 10 },\n` : "",
+    ["streaming-text", "breathing-circle", "value-flash", "drag-pin", "scan-frame", "hold-compare", "page-turn"].some((m) => picked.has(m as ShellMotion)) ? `  homeCard: { gap: 10 },\n` : "",
     picked.has("streaming-text") ? `  answer: { color: "#191F28", fontSize: 15, lineHeight: 23 },\n` : "",
     picked.has("breathing-circle") ? `  center: { alignItems: "center", gap: 8 },\n` : "",
     picked.has("value-flash") ? `  liveRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },\n  liveName: { color: "#191F28", flex: 1, fontSize: 16 },\n  liveValue: { fontSize: 16, fontWeight: "700" },\n` : "",
-    picked.has("floating-hearts") ? `  heartsCard: { alignItems: "flex-end", flexDirection: "row", marginTop: 16, paddingRight: 12, paddingVertical: 12 },\n  cheers: { color: "#191F28", fontSize: 22, fontWeight: "800" },\n` : "",
-    picked.has("mini-player") ? `  playerWrap: { marginHorizontal: 16, marginTop: 16 },\n` : "",
+    picked.has("floating-hearts") ? `  heartsCard: { alignItems: "flex-end", flexDirection: "row", paddingRight: 12, paddingVertical: 12 },\n  cheers: { color: "#191F28", fontSize: 22, fontWeight: "800" },\n` : "",
+    picked.has("mini-player") ? `  playerWrap: { marginBottom: 24, marginHorizontal: 16 },\n` : "",
     picked.has("hold-compare") ? `  layer: { ...StyleSheet.absoluteFillObject },\n` : "",
     picked.has("floating-hearts") && !picked.has("progress-ring") ? `  grow: { flex: 1, gap: 6 },\n` : "",
     picked.has("flip-card")
-      ? `  flip: { height: 150, marginHorizontal: 16, marginTop: 16 },\n  flipFront: { alignItems: "center", backgroundColor: BRAND, borderRadius: 24, flex: 1, gap: 4, justifyContent: "center" },\n  flipStar: { color: "#fff", fontSize: 30 },\n  flipTitle: { color: "#fff", fontSize: 17, fontWeight: "700" },\n  flipHint: { color: "rgba(255,255,255,0.75)", fontSize: 13 },\n  flipBack: { backgroundColor: "#fff", borderRadius: 24, flex: 1, gap: 6, justifyContent: "center", padding: 20 },\n  flipLabel: { color: "#6B7684", fontSize: 13 },\n  flipValue: { color: "#191F28", fontSize: 22, fontWeight: "800", lineHeight: 29 },\n`
+      ? `  flip: { height: 150, marginBottom: 24, marginHorizontal: 16 },\n  flipFront: { alignItems: "center", borderRadius: 24, flex: 1, gap: 4, justifyContent: "center" },\n  flipStar: { color: "#fff", fontSize: 28 },\n  flipTitle: { color: "#fff", fontSize: 17, fontWeight: "700" },\n  flipHint: { color: "rgba(255,255,255,0.75)", fontSize: 13 },\n  flipBack: { backgroundColor: "#fff", borderRadius: 24, flex: 1, gap: 6, justifyContent: "center", padding: 20 },\n  flipLabel: { color: "#6B7684", fontSize: 13 },\n  flipValue: { color: "#191F28", fontSize: 22, fontWeight: "800", lineHeight: 29 },\n`
       : "",
     picked.has("step-wizard") ? `  summary: { backgroundColor: "rgba(0,0,0,0.04)", borderRadius: 16, color: "#191F28", fontSize: 15, fontWeight: "600", overflow: "hidden", padding: 16 },\n` : "",
   ].join("");
 
   // 끈적한 선택 탭을 고르면 아이콘 탭바 대신 탭 이름이 든 세그먼트가 탭바가 된다.
   // 안내 말풍선은 segmentRefs 로 칸마다 짚는다.
+  /** 분야 화면이 어두우면 그 탭에서 탭바도 어둡다. 음악은 재생 막대가 어디서나 보여 늘 어둡다 */
+  const darkBar = !fr?.dark ? "" : fr.kind === "music" ? "true" : "tab === 0";
+  const tabColor = !darkBar
+    ? `i === tab ? BRAND : "rgba(0,0,0,0.35)"`
+    : darkBar === "true"
+      ? `i === tab ? "#fff" : "rgba(255,255,255,0.4)"`
+      : `dark ? (i === tab ? "#fff" : "rgba(255,255,255,0.4)") : i === tab ? BRAND : "rgba(0,0,0,0.35)"`;
   const tabBar = gooey
     ? `        <View style={styles.gooeyBar}>
           <GooeySegmentedControl labels={TABS.map((t) => t.label)} selected={tab} onChange={setTab} color={BRAND} spring={SPRING}${guide ? " segmentRefs={nav}" : ""} />
@@ -2741,18 +2962,20 @@ ${guide ? "            ref={nav[i]}\n" : ""}            accessibilityRole="tab"
             }}
             style={styles.tabItem}
           >
-            <Text style={[styles.tabIcon, i !== tab && styles.dim]}>{t.icon}</Text>
-            <Text style={[styles.tabText, i === tab && { color: BRAND, fontWeight: "700" }]}>{t.label}</Text>
+            <LineIcon name={t.icon} color={${tabColor}} />
+            <Text style={[styles.tabText, { color: ${tabColor} }]} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+              {t.label}
+            </Text>
           </Pressable>
         ))}
 `;
   let rnShell = `      {/* 화면을 언마운트하지 않아 탭을 오가도 스크롤 위치·입력이 유지된다(Flutter IndexedStack 과 같음) */}
       {TABS.map(({ Screen, label }, i) => (
-        <View key={label} style={[StyleSheet.absoluteFill, { bottom: 56 + bottomInset }, i !== tab && styles.hidden]} pointerEvents={i === tab ? "auto" : "none"} accessibilityElementsHidden={i !== tab} importantForAccessibility={i === tab ? "auto" : "no-hide-descendants"}>
+        <View key={label} style={[StyleSheet.absoluteFill, { bottom: 60 + bottomInset }, i !== tab && styles.hidden]} pointerEvents={i === tab ? "auto" : "none"} accessibilityElementsHidden={i !== tab} importantForAccessibility={i === tab ? "auto" : "no-hide-descendants"}>
           <Screen topInset={topInset} />
         </View>
       ))}
-      <View style={[styles.tabBar, { paddingBottom: bottomInset }]} accessibilityRole="tablist">
+      <View style={[styles.tabBar, ${darkBar === "true" ? "styles.tabBarDark, " : darkBar ? "dark && styles.tabBarDark, " : ""}{ paddingBottom: bottomInset }]} accessibilityRole="tablist">
 ${tabBar}      </View>
 `;
   if (edits) rnShell = `      <StackedCardScope topGap={topInset + 10} spring={SPRING}>\n${indent(rnShell, 2)}      </StackedCardScope>\n`;
@@ -2778,7 +3001,7 @@ ${indent(rnShell, 2)}      </View>
   }
   if (intro) {
     const pages = introPages(s)
-      .map((p, i) => `            { art: <IntroArt color="${photoColors(s.brandColor, i)[1]}" icon={${jsStr(p.icon ? RN_ICONS[p.icon] : initial(p.title))}} />, title: ${jsStr(p.title)}, text: ${jsStr(p.text)} },`)
+      .map((p, i) => `            { art: <IntroArt colors={[${photoColors(s.brandColor, i).map((c) => jsStr(c)).join(", ")}]} ${p.icon ? `icon=${jsStr(p.icon)}` : `letter={${jsStr(initial(p.title))}}`} />, title: ${jsStr(p.title)}, text: ${jsStr(p.text)} },`)
       .join("\n");
     rnShell = `      <View style={styles.fill} accessibilityElementsHidden={intro} importantForAccessibility={intro ? "no-hide-descendants" : "auto"}>
 ${indent(rnShell, 2)}      </View>
@@ -2802,10 +3025,10 @@ ${s.persona === "bouncy" ? "          squash\n" : ""}          spring={SPRING}
       : "") + (lock ? "  const [locked, setLocked] = useState(true); // 실제 앱: 다시 켜거나 오래 자리를 비웠을 때 true 로 되돌린다.\n" : "");
   const introArt = intro
     ? `/** 소개 화면 그림이 들어갈 자리. 실제 앱에서는 <Image /> 로 바꾼다. */
-function IntroArt({ icon, color }: { icon: string; color: string }) {
+function IntroArt({ icon, letter, colors }: { icon?: string; letter?: string; colors: [string, string] }) {
   return (
-    <View style={[styles.introArt, { backgroundColor: color }]}>
-      <Text style={styles.introIcon}>{icon}</Text>
+    <View style={[styles.introArt, gradient(colors[0], colors[1])]}>
+      {icon ? <LineIcon name={icon} size={84} color="#fff" /> : <Text style={styles.introIcon}>{letter}</Text>}
     </View>
   );
 }
@@ -2815,7 +3038,9 @@ function IntroArt({ icon, color }: { icon: string; color: string }) {
   const whenLists = picked.has("wheel-picker") ? `const DAYS = [${WHEN.days.map(jsStr).join(", ")}];\nconst TIMES = [${WHEN.times.map(jsStr).join(", ")}];\n` : "";
 
   // 분야 화면: 첫 탭을 그 분야 화면으로 바꾸고, 화면 코드는 파일 끝에 붙인다.
-  const frameCode = fr ? rnFrame(fr.kind, s.frame!) : null;
+  const fan = picked.has("fan-card-stack")
+    ? `/** 부채꼴 카드의 색. 실제 앱에서는 사진·금액 같은 진짜 내용으로 바꾼다. */\nconst FAN_COLORS: [string, string][] = [${Array.from({ length: FAN_COUNT }, (_, j) => `[${photoColors(s.brandColor, j).map((c) => jsStr(c)).join(", ")}]`).join(", ")}];\n\n`
+    : "";
   if (frameCode) tabs[0] = `function Tab0({ topInset }: { topInset: number }) {\n  return <Frame topInset={topInset} />;\n}\n`;
 
   const out = `// GENERATED by Tactile App Director — ${s.appName.replace(/[\r\n]/g, " ")}
@@ -2827,7 +3052,7 @@ function IntroArt({ icon, color }: { icon: string; color: string }) {
 //        export default function App() { return <TactileAppShell topInset={insets.top} bottomInset={insets.bottom} />; }
 ${(frameCode ? mergeJsImports([...imports, ...frameCode.imports]) : imports).join("\n")}
 
-const BRAND = ${jsStr(s.brandColor)};${look === "photo" ? `\n/** 목록 줄 앞의 작은 사진 색. 실제 앱에서는 <Image> 로 바꾼다. */\nconst THUMBS = [${thumbColors(s.brandColor).map((c) => jsStr(c[1])).join(", ")}];` : ""}
+const BRAND = ${jsStr(s.brandColor)};${look === "photo" ? `\n/** 목록 줄 앞의 작은 사진 색. 실제 앱에서는 <Image> 로 바꾼다. */\nconst THUMBS: [string, string][] = [${thumbColors(s.brandColor).map((c) => `[${c.map((x) => jsStr(x)).join(", ")}]`).join(", ")}];` : ""}
 const BACKGROUND = "#F2F4F6";
 const SPRING = { stiffness: ${ph.stiffness}, damping: ${ph.damping}, mass: 1 };
 const APP_NAME = ${jsStr(s.appName)};
@@ -2835,7 +3060,7 @@ ${whenLists}
 type Item = { id: string; title: string; initial: string };
 
 const TABS: { label: string; icon: string; Screen: (p: { topInset: number }) => ReactNode }[] = [
-${s.tabs.map((t, i) => `  { label: ${jsStr(t.label)}, icon: ${jsStr(RN_ICONS[t.icon])}, Screen: Tab${i} },`).join("\n")}
+${s.tabs.map((t, i) => `  { label: ${jsStr(t.label)}, icon: ${jsStr(t.icon)}, Screen: Tab${i} },`).join("\n")}
 ];
 
 /** 탭바 + ${s.tabs.length}개 화면. 노치·홈 인디케이터 여백은 useSafeAreaInsets() 값을 넘기면 정확하다. */
@@ -2847,30 +3072,30 @@ export function TactileAppShell({
   bottomInset?: number;
 }) {
   const [tab, setTab] = useState(0);
-${firstRun}  return (
+${darkBar === "tab === 0" ? "  const dark = tab === 0; // 첫 화면이 어두워 탭바도 어둡게\n" : ""}${firstRun}  return (
     <GestureHandlerRootView style={styles.app} accessibilityLabel={APP_NAME}>
 ${rnShell}    </GestureHandlerRootView>
   );
 }
 
 ${tabs.join("\n")}
-${helpers}${introArt}${extraParts}function ItemCard({ item, height, topInset${reorder ? ", handle" : ""}${cardActions ? ", ...card" : ""} }: { item: Item; height: number; topInset: number${reorder ? "; handle?: ReactNode" : ""}${cardActions ? ` } & Pick<HeroCardProps, "onLongPress" | "accessibilityActions">` : " }"}) {
+${lineIcons.length ? rnLineIcons(lineIcons) : ""}${flows ? RN_GRADIENT : ""}${fan}${helpers}${introArt}${extraParts}function ItemCard({ item, height, topInset${reorder ? ", handle" : ""}${cardActions ? ", ...card" : ""} }: { item: Item; height: number; topInset: number${reorder ? "; handle?: ReactNode" : ""}${cardActions ? ` } & Pick<HeroCardProps, "onLongPress" | "accessibilityActions">` : " }"}) {
   return (
     <HeroCard${cardActions ? " {...card}" : ""} radius={20} backgroundColor="#fff" accessibilityLabel={item.title}${rich ? " swipeToClose={false}" : ""} renderDetail={({ close }) => <${rich ? "ItemDetail" : "Detail"} item={item} onClose={close} topInset={topInset} />}>
       <View style={[styles.row, ${reorder ? "!!handle && styles.sortRow, " : ""}{ height }]}>
-        <View style={${look === "photo" ? "[styles.avatar, styles.thumb, { backgroundColor: THUMBS[item.id.charCodeAt(item.id.length - 1) % THUMBS.length] }]" : look === "bold" ? "[styles.avatar, { backgroundColor: BRAND }]" : "styles.avatar"}}>
+        <View style={${look === "photo" ? "[styles.avatar, styles.thumb, gradient(...THUMBS[item.id.charCodeAt(item.id.length - 1) % THUMBS.length])]" : look === "bold" ? "[styles.avatar, { backgroundColor: BRAND }]" : "styles.avatar"}}>
           <Text style={${look === "card" ? "styles.avatarText" : "[styles.avatarText, styles.onColor]"}}>{item.initial}</Text>
         </View>
         <Text style={[styles.itemTitle, styles.fill]} numberOfLines={1}>
           {item.title}
         </Text>
-        ${reorder ? "{handle ?? <Text style={styles.chevron}>›</Text>}" : "<Text style={styles.chevron}>›</Text>"}
+        ${reorder ? "{handle ?? <View style={styles.chevron} />}" : "<View style={styles.chevron} />"}
       </View>
     </HeroCard>
   );
 }
 
-${plainDetail ? RN_DETAIL : ""}/** 눌림 스케일 + lightImpact 가 있는 버튼 */
+${plainDetail ? RN_DETAIL : ""}${plainDetail || !detailTabs ? RN_FACT : ""}${picked.has("wheel-picker") || picked.has("haptic-slider") ? RN_VALUE_ROW : ""}/** 눌림 스케일 + lightImpact 가 있는 버튼 */
 function Press({ children, onPress, label, style }: { children: ReactNode; onPress: () => void; label: string; style: object }) {
   return (
     <Pressable
@@ -2888,40 +3113,41 @@ function Press({ children, onPress, label, style }: { children: ReactNode; onPre
 ${shimmer ? RN_SHIMMER_ROWS : RN_BREATHING}const styles = StyleSheet.create({
 ${extraStyles}  app: { backgroundColor: BACKGROUND, flex: 1 },
   avatar: { alignItems: "center", backgroundColor: BRAND + "1F", borderRadius: 20, height: 40, justifyContent: "center", width: 40 },
-  avatarLg: { backgroundColor: "#fff", borderRadius: 28, height: 56, width: 56 },
-  avatarText: { color: BRAND, fontWeight: "700" },
-  back: { height: 44, justifyContent: "center", paddingHorizontal: 16, width: 56 },
-  backText: { color: "#191F28", fontSize: 32 },
-  button: { alignItems: "center", borderRadius: 14, height: 48, justifyContent: "center", marginTop: 16 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
-  card: { backgroundColor: "#fff", borderRadius: 24, gap: 6, marginHorizontal: 16, marginTop: 8, padding: 20 },
-  chevron: { color: "#C4C9D0", fontSize: 22 },
-  chip: { backgroundColor: "#F2F4F6", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 8 },
-  chipText: { color: "#333D4B", fontWeight: "600" },
+  arrow: { color: "rgba(0,0,0,0.25)", fontSize: 15 },
+  avatarLg: { borderRadius: 32, height: 64, width: 64 },
+  avatarText: { color: "#191F28", fontSize: 18 },
+  back: { alignItems: "center", height: 44, justifyContent: "center", marginLeft: 8, width: 44 },
+  backIcon: { borderBottomWidth: 2.2, borderColor: "#191F28", borderLeftWidth: 2.2, height: 11, marginLeft: 5, transform: [{ rotate: "45deg" }], width: 11 },
+  button: { alignItems: "center", borderRadius: 14, height: 48, justifyContent: "center", marginTop: 10 },
+  buttonText: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  card: { backgroundColor: "#fff", borderRadius: 24, gap: 6, marginBottom: 24, marginHorizontal: 16, padding: 20 },
+  chevron: { borderColor: "rgba(0,0,0,0.25)", borderRightWidth: 2, borderTopWidth: 2, height: 9, marginRight: 8, transform: [{ rotate: "45deg" }], width: 9 },
+  chip: { backgroundColor: "rgba(0,0,0,0.05)", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  chipText: { color: "#191F28", fontSize: 14, fontWeight: "600", lineHeight: 21 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
   content: { paddingBottom: 32 },
   detail: { backgroundColor: "#fff" },
-  dim: { opacity: 0.45 },
   fill: { flex: 1 },
-  hero: { alignItems: "center", backgroundColor: BRAND + "14", borderRadius: 28, gap: 12, margin: 16, padding: 28 },
-  heroTitle: { color: "#191F28", fontSize: 20, fontWeight: "700", textAlign: "center" },
+  hero: { alignItems: "center", backgroundColor: BRAND + "14", borderRadius: 28, gap: 12, marginBottom: 24, marginHorizontal: 16, marginTop: 8, padding: 28 },
+  heroTitle: { color: "#191F28", fontSize: 17, fontWeight: "600", lineHeight: 26, textAlign: "center" },
   hidden: { opacity: 0 },
-  itemTitle: { color: "#191F28", fontSize: 16, fontWeight: "600" },
-  kv: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 24, paddingVertical: 14 },
+  itemTitle: { color: "#191F28", fontSize: 15, fontWeight: "600" },
+  kv: { flexDirection: "row", justifyContent: "space-between", paddingBottom: 16, paddingHorizontal: 24 },
+  kvLabel: { color: "rgba(0,0,0,0.5)", fontSize: 15, lineHeight: 23 },
+  kvValue: { color: "#191F28", fontSize: 15, fontWeight: "500", lineHeight: 23 },
   list: { gap: 8, paddingHorizontal: 16 },
   metric: { color: "#191F28", fontSize: 30, fontWeight: "800", letterSpacing: -0.5 },
-  muted: { color: "#6B7684", fontSize: 15 },
+  muted: { color: "rgba(0,0,0,0.5)", fontSize: 14, lineHeight: 21 },
   profileRow: { alignItems: "center", flexDirection: "row", height: 56, justifyContent: "space-between", paddingHorizontal: 16 },
   row: { alignItems: "center", flexDirection: "row", gap: 12, paddingHorizontal: 16 },
-  section: { color: "#191F28", fontSize: 17, fontWeight: "700", paddingBottom: 8, paddingHorizontal: 20, paddingTop: 24 },
-  sectionInCard: { color: "#191F28", fontSize: 17, fontWeight: "700" },
+  section: { color: "#191F28", fontSize: 17, fontWeight: "700", lineHeight: 26, paddingBottom: 8, paddingHorizontal: 20 },
+  sectionInCard: { color: "#191F28", fontSize: 17, fontWeight: "700", lineHeight: 26 },
   sheet: { paddingBottom: 24, paddingHorizontal: 20, paddingTop: 4 },
-  sheetTitle: { color: "#191F28", fontSize: 22, fontWeight: "800" },
+  sheetTitle: { color: "#191F28", fontSize: 22, fontWeight: "800", lineHeight: 33, marginBottom: 4 },
   skeletonRow: { backgroundColor: "#fff", borderRadius: 20 },
-  tabBar: { backgroundColor: "#fff", borderTopColor: "#E5E8EB", borderTopWidth: StyleSheet.hairlineWidth, bottom: 0, flexDirection: "row", left: 0, position: "absolute", right: 0 },
-  tabIcon: { fontSize: 18 },
-  tabItem: { alignItems: "center", flex: 1, gap: 2, height: 56, justifyContent: "center" },
-  tabText: { color: "#8B95A1", fontSize: 12 },
+  tabBar: { backgroundColor: "#fff", borderTopColor: "rgba(0,0,0,0.05)", borderTopWidth: 1, bottom: 0, flexDirection: "row", left: 0, position: "absolute", right: 0 },
+${darkBar ? '  tabBarDark: { backgroundColor: "#0D0D0D", borderTopColor: "rgba(255,255,255,0.1)" },\n' : ""}  tabItem: { alignItems: "center", flex: 1, gap: 4, height: 59, justifyContent: "center" },
+  tabText: { fontSize: 11, fontWeight: "500", lineHeight: 16 },
 });
 ${frameCode ? frameCode.code : ""}`;
   return fr ? pruneUnused(out, "ts") : out;
@@ -2933,20 +3159,61 @@ const RN_DETAIL = `function Detail({ item, onClose, topInset }: { item: Item; on
   return (
     <View style={[styles.fill, styles.detail, { paddingTop: topInset + 8 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={onClose} hitSlop={12} style={styles.back}>
-        <Text style={styles.backText}>‹</Text>
+        <View style={styles.backIcon} />
       </Pressable>
       <View style={styles.hero}>
         <View style={[styles.avatar, styles.avatarLg]}>
-          <Text style={[styles.avatarText, { fontSize: 22 }]}>{item.initial}</Text>
+          <Text style={[styles.avatarText, { fontSize: 29 }]}>{item.initial}</Text>
         </View>
         <Text style={styles.heroTitle}>{item.title}</Text>
       </View>
-      <View style={styles.kv}>
-        <Text style={styles.muted}>상세 정보</Text>
-        <Text style={styles.muted}>—</Text>
-      </View>
+      <Fact label="상태" value="진행 중" />
+      <Fact label="메모" value="없음" />
     </View>
   );
+}
+
+`;
+
+const RN_FACT = `/** 상세 화면의 한 줄. 실제 앱에서는 진짜 값을 넣는다. */
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.kv}>
+      <Text style={styles.kvLabel}>{label}</Text>
+      <Text style={styles.kvValue}>{value}</Text>
+    </View>
+  );
+}
+
+`;
+
+/** 고르는 값의 이름(왼쪽)과 지금 값(오른쪽) */
+const RN_VALUE_ROW = `/** 고르는 값의 이름(왼쪽)과 지금 값(오른쪽) */
+function ValueRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.valueRow}>
+      <Text style={styles.muted}>{label}</Text>
+      <Text style={styles.valueText}>{value}</Text>
+    </View>
+  );
+}
+
+`;
+
+const RN_GRADIENT = `/** 두 색이 흐르는 바탕. 새 구조(New Architecture)를 끈 앱에서는 뒤 색 하나로 보인다. */
+const gradient = (from: string, to: string, angle = 135) =>
+  ({ backgroundColor: to, [Platform.OS === "web" ? "backgroundImage" : "experimental_backgroundImage"]: \`linear-gradient(\${angle}deg, \${from}, \${to})\` }) as ViewStyle;
+
+`;
+
+/** 선 아이콘. SVG 패키지 없이 쓰려고 그림을 코드에 담고 색만 입힌다 */
+const rnLineIcons = (names: IconName[]) => `/** 선 아이콘 그림(투명 PNG). 색은 LineIcon 이 입힌다 */
+const ICONS: Record<string, string> = {
+${names.map((n) => `  ${n}: "data:image/png;base64,${ICON_PNGS[n]}",`).join("\n")}
+};
+
+function LineIcon({ name, color, size = 24 }: { name: string; color: string; size?: number }) {
+  return <Image source={{ uri: ICONS[name] }} tintColor={color} style={{ height: size, width: size }} accessible={false} />;
 }
 
 `;
@@ -3017,9 +3284,9 @@ const RN_SHIMMER_ROWS = `function RowSkeleton({ height }: { height: number }) {
 
 /** 사진 자리에 그리는 풍경. 밋밋한 색만 깔면 시차나 확대가 눈에 보이지 않는다. */
 const RN_SCENERY = `/** 사진이 들어갈 자리에 그리는 풍경. 실제 앱에서는 <Image source={{ uri }} style={{ flex: 1 }} /> 로 바꾼다. */
-function Scenery({ color }: { color: string }) {
+function Scenery({ colors }: { colors: [string, string] }) {
   return (
-    <View style={[styles.fill, styles.clip, { backgroundColor: color }]}>
+    <View style={[styles.fill, styles.clip, gradient(colors[0], colors[1], 180)]}>
       <View style={styles.sun} />
       <View style={styles.hillBack} />
       <View style={styles.hillFront} />
@@ -3038,9 +3305,9 @@ function SearchPage({ items, onBack, topInset }: { items: Item[]; onBack: () => 
     <View style={styles.fill}>
       <View style={[styles.searchHead, { paddingTop: topInset }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={onBack} hitSlop={12} style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
+          <View style={styles.backIcon} />
         </Pressable>
-        <TextInput autoFocus value={text} onChangeText={setText} placeholder="검색" placeholderTextColor="#8B95A1" accessibilityLabel="검색어" returnKeyType="search" style={styles.searchInput} />
+        <TextInput autoFocus value={text} onChangeText={setText} placeholder={${jsStr(SEARCH.hint)}} placeholderTextColor="rgba(0,0,0,0.45)" accessibilityLabel="검색어" returnKeyType="search" style={styles.searchInput} />
       </View>
       <ScrollView contentContainerStyle={styles.searchList} keyboardShouldPersistTaps="handled">
         {found.map((item) => (
@@ -3055,7 +3322,7 @@ function SearchPage({ items, onBack, topInset }: { items: Item[]; onBack: () => 
 `;
 
 const rnStory = (tabs: TabSpec[]) => `const STORY = [
-${tabs.map((t) => `  { title: ${jsStr(t.label)}, body: ${jsStr(tabLine(t))}, icon: ${jsStr(RN_ICONS[t.icon])} },`).join("\n")}
+${tabs.map((t) => `  { title: ${jsStr(t.label)}, body: ${jsStr(tabLine(t))}, icon: ${jsStr(t.icon)} },`).join("\n")}
 ];
 
 /** 스크롤하며 보는 앱 소개. 줄을 누르면 화면으로 열린다. */
@@ -3071,7 +3338,7 @@ function StoryCard({ topInset }: { topInset: number }) {
       <Modal visible={open} animationType="slide" statusBarTranslucent onRequestClose={close}>
         <View style={[styles.storyPage, { paddingTop: topInset }]}>
           <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={close} hitSlop={12} style={styles.back}>
-            <Text style={styles.backText}>‹</Text>
+            <View style={styles.backIcon} />
           </Pressable>
           <ScrollytellingBento
             color={BRAND}
@@ -3081,7 +3348,7 @@ function StoryCard({ topInset }: { topInset: number }) {
               body: x.body,
               tile: (
                 <View style={styles.storyTile}>
-                  <Text style={styles.storyIcon}>{x.icon}</Text>
+                  <LineIcon name={x.icon} size={44} color={BRAND} />
                 </View>
               ),
             }))}
@@ -3108,7 +3375,7 @@ function NameForm({ name, onSave }: { name: string; onSave: (name: string) => vo
         {${jsStr(EDIT.title)}}
       </Text>
       <TextInput value={text} onChangeText={setText} accessibilityLabel=${jsStr(FIELD.label)} placeholder=${jsStr(FIELD.label)} placeholderTextColor="#8B95A1" style={styles.formInput} />
-      <Press label=${jsStr(EDIT.save)} onPress={() => onSave(text)} style={[styles.button, { backgroundColor: BRAND, marginTop: 0 }]}>
+      <Press label=${jsStr(EDIT.save)} onPress={() => onSave(text)} style={[styles.button, { backgroundColor: BRAND, borderRadius: 16, height: 56, marginTop: 0 }]}>
         <Text style={styles.buttonText}>{${jsStr(EDIT.save)}}</Text>
       </Press>
     </View>
@@ -3135,7 +3402,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 const rnItemDetail = (zoom: boolean, tabs: boolean, brand: string) => {
   const head = `<View style={styles.hero}>
   <View style={[styles.avatar, styles.avatarLg]}>
-    <Text style={[styles.avatarText, { fontSize: 22 }]}>{item.initial}</Text>
+    <Text style={[styles.avatarText, { fontSize: 29 }]}>{item.initial}</Text>
   </View>
   <Text style={styles.heroTitle}>{item.title}</Text>
 </View>
@@ -3143,7 +3410,7 @@ ${zoom ? `{/* 두 손가락으로 벌리거나 두 번 누르면 커진다 */}
 <View style={styles.zoom}>
   <PinchZoom accessibilityLabel={item.title + " 사진"} spring={SPRING}>
     <View style={styles.zoomPhoto}>
-      <Scenery color=${jsStr(photoColors(brand, 1)[1])} />
+      <Scenery colors={[${photoColors(brand, 1).map((c) => jsStr(c)).join(", ")}]} />
     </View>
   </PinchZoom>
 </View>
@@ -3177,10 +3444,8 @@ ${indent(head, 6)}    </>
   }))}
 />
 `
-    : `${head}<View style={styles.kv}>
-  <Text style={styles.muted}>상세 정보</Text>
-  <Text style={styles.muted}>—</Text>
-</View>
+    : `${head}<Fact label="상태" value="진행 중" />
+<Fact label="메모" value="없음" />
 `;
   return `${tabs ? `/** 상세 화면의 탭. 실제 앱에서는 줄마다 진짜 내용을 넣는다. */
 const PARTS = [
@@ -3192,7 +3457,7 @@ function ItemDetail({ item, onClose, topInset }: { item: Item; onClose: () => vo
   return (
     <View style={[styles.fill, styles.detail, { paddingTop: topInset + 8 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="뒤로" onPress={onClose} hitSlop={12} style={styles.back}>
-        <Text style={styles.backText}>‹</Text>
+        <View style={styles.backIcon} />
       </Pressable>
 ${indent(body, 6)}    </View>
   );

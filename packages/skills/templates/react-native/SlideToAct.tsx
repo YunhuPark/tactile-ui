@@ -39,7 +39,7 @@ export function SlideToAct({
   onComplete,
   doneLabel = "완료",
   color = "#3182F6",
-  height = 60,
+  height = 64,
   threshold = 0.9,
   disabled = false,
   spring = { stiffness: 320, damping: 30, mass: 1 },
@@ -128,7 +128,7 @@ export function SlideToAct({
     >
       {/* 지나온 자리는 브랜드 색으로 차오른다 */}
       <Animated.View
-        style={[styles.fill, { backgroundColor: color, borderRadius: height / 2, width: Animated.add(x, knob + pad * 2) }]}
+        style={[styles.fill, { backgroundColor: color, borderRadius: height / 2, width: Animated.add(x, knob + pad * 2), opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [0.28, 1] }) }]}
       />
       <Animated.Text
         style={[styles.label, { color, opacity: progress.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" }) }]}
@@ -143,7 +143,14 @@ export function SlideToAct({
           { width: knob, height: knob, borderRadius: knob / 2, left: pad, top: pad, transform: [{ translateX: x }] },
         ]}
       >
-        <Text style={[styles.arrow, { color }]}>{state === "done" ? "✓" : "›"}</Text>
+        {state === "done" ? (
+          <View style={[styles.check, { borderColor: color }]} />
+        ) : (
+          <>
+            <View style={[styles.shaft, { backgroundColor: color }]} />
+            <View style={[styles.head, { borderColor: color }]} />
+          </>
+        )}
       </Animated.View>
     </View>
   );
@@ -152,8 +159,8 @@ export function SlideToAct({
 const styles = StyleSheet.create({
   track: { justifyContent: "center", overflow: "hidden" },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0 },
-  label: { textAlign: "center", fontSize: 16, fontWeight: "700" },
-  done: { position: "absolute", left: 0, right: 0, color: "#fff" },
+  label: { textAlign: "center", fontSize: 16, fontWeight: "600" },
+  done: { position: "absolute", left: 0, right: 0, color: "#fff", fontWeight: "700" },
   knob: {
     position: "absolute",
     backgroundColor: "#fff",
@@ -165,5 +172,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  arrow: { fontSize: 26, fontWeight: "800", marginTop: -2 },
+  // 화살표와 체크 표시. 글자로 그리면 글꼴마다 모양이 달라져서 선으로 그린다
+  shaft: { position: "absolute", width: 14, height: 2.4, borderRadius: 1.2 },
+  head: { width: 9.5, height: 9.5, marginLeft: 3, borderTopWidth: 2.4, borderRightWidth: 2.4, transform: [{ rotate: "45deg" }] },
+  check: { width: 8, height: 14, marginTop: -4, borderBottomWidth: 2.4, borderRightWidth: 2.4, transform: [{ rotate: "45deg" }] },
 });

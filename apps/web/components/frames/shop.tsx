@@ -64,10 +64,11 @@ export function ShopDetail() {
             height={360}
             radius={0}
             gap={0}
+            peek={1}
             label="상품 사진"
             renderItem={(c, j) => (
               <div className="relative h-full w-full" style={{ background: grad(c[0], c[1], 160) }}>
-                <div className="absolute left-1/2 top-1/2 h-40 w-32 -translate-x-1/2 -translate-y-1/2 rounded-[30px_30px_12px_12px] bg-[#44403C]" style={{ transform: `translate(-50%,-50%) rotate(${j * 6 - 8}deg)` }} />
+                <div className="absolute left-1/2 top-1/2 h-40 w-32 rounded-[30px_30px_12px_12px] bg-[#44403C]" style={{ transform: `translate(-50%,-50%) rotate(${j * 6 - 8}deg)` }} />
               </div>
             )}
           />
@@ -499,7 +500,7 @@ export function GiftCard() {
       <div className="flex items-center gap-3 rounded-[16px] bg-white p-3">
         <span className="size-14 rounded-[12px]" style={{ background: grad("#FED7AA", "#FB923C") }} />
         <div className="flex-1">
-          <div className="text-[13px] text-black/45">받는 사람 · 주소는 받는 사람이 입력해요</div>
+          <div className="text-[13px] text-black/45">주소는 받는 사람이 적어요</div>
           <div className="text-[16px] font-bold">지우에게 · 케이크 교환권</div>
         </div>
         <div className="text-[15px] font-extrabold">25,000원</div>
@@ -683,7 +684,7 @@ export function FashionLook() {
         </XRay>
         <div className="px-4 pt-4">
           <div className="text-[16px] font-bold">이 코디의 다른 사진</div>
-          <div className="mt-2">
+          <div className="-mx-4 mt-2">
             <XRay label="SnapCarousel">
               <SnapCarousel items={[0, 1, 2, 3]} keyOf={String} height={150} label="코디 사진" renderItem={(j) => <div className="h-full w-full" style={{ background: grad(["#D6D3D1", "#A8A29E", "#E7E5E4", "#78716C"][j], "#F5F5F4", 160) }} />} />
             </XRay>
@@ -825,7 +826,7 @@ export function BeautyTry() {
           <Chips items={PARTS} on={(k) => k === part} onTap={setPart} />
         </XRay>
         <XRay label="ShadeSwatch">
-          <div className="mt-3 flex gap-3 overflow-x-auto pb-2 [scrollbar-width:none]">
+          <div className="-mx-4 mt-1 flex gap-3 overflow-x-auto px-5 pb-2 pt-2 [scrollbar-width:none]">
             {SHADES[part].map((s, j) => (
               <button
                 key={s.name}

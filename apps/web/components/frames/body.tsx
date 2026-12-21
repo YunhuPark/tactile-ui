@@ -378,7 +378,7 @@ export function GolfDial() {
         </div>
       </XRay>
       <XRay label="ScoreDial" className="block flex-1">
-        <div className="grid h-full place-items-center">
+        <div className="flex h-full flex-col items-center justify-center gap-3">
           <div
             ref={box}
             className="relative grid size-[270px] touch-none place-items-center rounded-full bg-white shadow-[0_10px_30px_rgba(0,0,0,.1)]"
@@ -455,9 +455,9 @@ export function SleepBreath() {
       <div className="mt-6 h-5 text-[15px] text-white/70">{run ? `${BREATH.inhale} 4초 · ${BREATH.exhale} 6초` : ""}</div>
       <div className="mt-auto w-full pb-5">
         {!run && (
-          <div className="mb-4 [&_*]:text-white">
+          <div className="mb-4">
             <XRay label="HapticSlider">
-              <HapticSlider value={min} onChange={setMin} min={5} max={30} step={5} format={(v) => `${v}분`} label="시간" />
+              <HapticSlider value={min} onChange={setMin} min={5} max={30} step={5} format={(v) => `${v}분`} label="시간" dark />
             </XRay>
           </div>
         )}

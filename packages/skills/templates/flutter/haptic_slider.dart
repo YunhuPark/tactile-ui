@@ -156,7 +156,7 @@ class _HapticSliderState extends State<HapticSlider> with SingleTickerProviderSt
                       top: 34,
                       height: 6,
                       child: DecoratedBox(
-                        decoration: BoxDecoration(color: const Color(0x14000000), borderRadius: BorderRadius.circular(3)),
+                        decoration: BoxDecoration(color: const Color(0x33787880), borderRadius: BorderRadius.circular(3)),
                       ),
                     ),
                     Positioned(
@@ -227,7 +227,7 @@ class _Tick extends StatelessWidget {
       width: 2,
       height: 6 + 8 * near,
       decoration: BoxDecoration(
-        color: Color.lerp(const Color(0x26000000), const Color(0x8C000000), near),
+        color: Color.lerp(const Color(0x4D787880), const Color(0xCC787880), near),
         borderRadius: BorderRadius.circular(1),
       ),
     );

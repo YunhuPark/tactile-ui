@@ -29,7 +29,9 @@ export type ScrubbingChartProps = {
 };
 
 const PAD = 16;
-const STROKE = 3;
+const STROKE = 2.6;
+/** 점과 점 사이를 몇 토막으로 나눠 굽힐지 */
+const STEPS = 8;
 
 export function ScrubbingChart({
   points,
@@ -63,6 +65,22 @@ export function ScrubbingChart({
 
   const xs = points.map((_, i) => PAD + (points.length < 2 ? 0 : (i / (points.length - 1)) * (width - PAD * 2)));
   const ys = points.map((p) => PAD + (1 - (max === min ? 0.5 : (p.value - min) / (max - min))) * (height - PAD * 2));
+
+  // 점 사이를 부드러운 곡선으로 잇는다(가운데 점을 지나는 2차 곡선을 잘게 나눈 것)
+  const curve = useMemo(() => {
+    const out: [number, number][] = [[xs[0], ys[0]]];
+    for (let i = 1; i < xs.length; i++) {
+      const [ax, ay] = i === 1 ? [xs[0], ys[0]] : [(xs[i - 2] + xs[i - 1]) / 2, (ys[i - 2] + ys[i - 1]) / 2];
+      const [bx, by] = [(xs[i - 1] + xs[i]) / 2, (ys[i - 1] + ys[i]) / 2];
+      for (let k = 1; k <= STEPS; k++) {
+        const t = k / STEPS;
+        const [p, q, r] = [(1 - t) * (1 - t), 2 * t * (1 - t), t * t];
+        out.push([p * ax + q * xs[i - 1] + r * bx, p * ay + q * ys[i - 1] + r * by]);
+      }
+    }
+    if (xs.length > 1) out.push([xs[xs.length - 1], ys[ys.length - 1]]);
+    return out;
+  }, [xs.join(), ys.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     count.value = points.length;
@@ -142,11 +160,8 @@ export function ScrubbingChart({
           {width > 0 ? (
             <>
               <Animated.View style={[styles.clip, { height }, clip]}>
-                {points.slice(1).map((_, k) => {
-                  const x1 = xs[k];
-                  const y1 = ys[k];
-                  const x2 = xs[k + 1];
-                  const y2 = ys[k + 1];
+                {curve.slice(1).map(([x2, y2], k) => {
+                  const [x1, y1] = curve[k];
                   const len = Math.hypot(x2 - x1, y2 - y1);
                   return (
                     <View
@@ -155,9 +170,9 @@ export function ScrubbingChart({
                         styles.segment,
                         {
                           backgroundColor: color,
-                          left: (x1 + x2) / 2 - len / 2,
+                          left: (x1 + x2) / 2 - (len + STROKE) / 2,
                           top: (y1 + y2) / 2 - STROKE / 2,
-                          width: len + STROKE / 2,
+                          width: len + STROKE,
                           transform: [{ rotate: `${Math.atan2(y2 - y1, x2 - x1)}rad` }],
                         },
                       ]}

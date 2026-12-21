@@ -28,7 +28,7 @@ void main() {
     await typePin(tester, '1234');
     expect(find.byType(PinInput), findsNothing);
     if (tab == null) return;
-    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+    await tester.tap(shellTab(tab));
     await frames(tester, 40);
   }
 

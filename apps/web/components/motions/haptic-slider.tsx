@@ -15,6 +15,7 @@ export function HapticSlider({
   step = 10,
   format = (v: number) => String(v),
   label,
+  dark = false,
 }: {
   value: number;
   onChange: (v: number) => void;
@@ -23,6 +24,8 @@ export function HapticSlider({
   step?: number;
   format?: (v: number) => string;
   label: string;
+  /** 어두운 화면 위: 빈 줄과 눈금을 흰색으로 */
+  dark?: boolean;
 }) {
   const spring = useSpring();
   const track = useRef<HTMLDivElement>(null);
@@ -80,10 +83,10 @@ export function HapticSlider({
     >
       <div className="absolute inset-x-[14px] top-[50px] flex h-[14px] items-start justify-between">
         {Array.from({ length: ticks + 1 }, (_, i) => (
-          <Tick key={i} i={i / ticks} t={t} active={dragging} />
+          <Tick key={i} i={i / ticks} t={t} active={dragging} dark={dark} />
         ))}
       </div>
-      <div className="absolute inset-x-[14px] top-[34px] h-1.5 rounded-full bg-black/[.08]" />
+      <div className={`absolute inset-x-[14px] top-[34px] h-1.5 rounded-full ${dark ? "bg-white/20" : "bg-black/[.08]"}`} />
       <motion.div className="absolute left-[14px] top-[34px] h-1.5 rounded-full" style={{ width: fill, background: "var(--brand)" }} />
       <motion.div
         className="absolute top-[23px] h-7 w-7 rounded-full bg-white shadow-[0_2px_6px_rgba(0,0,0,.2)]"
@@ -99,11 +102,11 @@ export function HapticSlider({
   );
 }
 
-function Tick({ i, t, active }: { i: number; t: ReturnType<typeof useMotionValue<number>>; active: boolean }) {
+function Tick({ i, t, active, dark }: { i: number; t: ReturnType<typeof useMotionValue<number>>; active: boolean; dark: boolean }) {
   const near = useTransform(t, (f) => (active ? Math.max(0, 1 - Math.abs(i - f) * 5) : 0));
   const height = useTransform(near, (n) => 6 + 8 * n);
   const opacity = useTransform(near, (n) => 0.15 + 0.4 * n);
-  return <motion.span className="block w-0.5 rounded-full bg-black" style={{ height, opacity }} />;
+  return <motion.span className={`block w-0.5 rounded-full ${dark ? "bg-white" : "bg-black"}`} style={{ height, opacity }} />;
 }
 
 export function HapticStepper({

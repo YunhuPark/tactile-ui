@@ -230,7 +230,7 @@ export function ToonViewer() {
               onChange={(v) => setLiked((l) => (v ? [...l, j] : l.filter((x) => x !== j)))}
               label={`${j + 1}번째 컷 좋아요`}
             >
-              <div className="relative flex items-end justify-center p-6" style={{ height: c.h, background: grad(c.bg[0], c.bg[1], 180 - ep * 7) }}>
+              <div className="relative flex items-end justify-center p-6" style={{ height: c.h, background: grad(c.bg[0], c.bg[1], 180) }}>
                 <div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" />
                 <div className={`relative rounded-[20px] px-4 py-2.5 text-[15px] font-semibold shadow ${j === 2 ? "bg-black text-white" : "bg-white"}`}>{c.say}</div>
               </div>
@@ -559,7 +559,7 @@ export function FandomLive() {
         {tab === 1 && (
           <div className="relative h-[360px] overflow-hidden rounded-[18px]" style={{ background: grad("#7C3AED", "#DB2777", 160) }}>
             <span className="absolute left-3 top-3 z-10 rounded bg-[#FF0050] px-2 py-0.5 text-[12px] font-extrabold">LIVE</span>
-            <XRay label="FloatingHearts">
+            <XRay label="FloatingHearts" className="absolute inset-x-0 bottom-0 z-10 flex justify-center">
               <FloatingHearts count={hearts} onTap={() => setHearts((h) => h + 1)} label="하트 보내기" color="#FF4D8D" height={330} />
             </XRay>
             <div className="pointer-events-none absolute bottom-14 left-3 space-y-1">

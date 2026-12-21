@@ -544,9 +544,11 @@ export function TodoList() {
                           {x.done && "✓"}
                         </motion.button>
                       </XRay>
-                      <span className="relative flex-1 text-[16px]">
-                        <span className={x.done ? "text-black/35" : ""}>{x.t}</span>
-                        <motion.span className="absolute left-0 top-1/2 h-[2px] bg-black/30" initial={false} animate={{ width: x.done ? "100%" : "0%" }} transition={{ duration: 0.25 }} />
+                      <span className="flex-1 text-[16px]">
+                        <span className={`relative inline-block ${x.done ? "text-black/35" : ""}`}>
+                          {x.t}
+                          <motion.span className="absolute left-0 top-1/2 h-[2px] bg-black/30" initial={false} animate={{ width: x.done ? "100%" : "0%" }} transition={{ duration: 0.25 }} />
+                        </span>
                       </span>
                       <span className="rounded-full bg-[#F1F3F5] px-2 py-0.5 text-[11px] font-semibold text-black/50">{x.tag}</span>
                     </div>

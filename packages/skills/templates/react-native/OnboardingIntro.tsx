@@ -76,6 +76,7 @@ export function OnboardingIntro({
 }: OnboardingIntroProps) {
   const reduce = useReduceMotion();
   const { width } = useWindowDimensions();
+  const [height, setHeight] = useState(0); // 그림과 글을 세로 가운데에 두려고 잰다
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const now = useRef(0);
@@ -129,12 +130,12 @@ export function OnboardingIntro({
           </Pressable>
         )}
       </View>
-      <Animated.ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll} style={styles.fill}>
+      <Animated.ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onScroll={onScroll} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} style={styles.fill}>
         {pages.map((p, i) => {
           const range = [(i - 1) * width, i * width, (i + 1) * width];
           const of = (outputRange: number[]) => (reduce ? outputRange[1] : x.interpolate({ inputRange: range, outputRange, extrapolate: "clamp" }));
           return (
-            <View key={i} style={[styles.page, { width }]} accessibilityElementsHidden={i !== index} importantForAccessibility={i === index ? "auto" : "no-hide-descendants"}>
+            <View key={i} style={[styles.page, { width, minHeight: height }]} accessibilityElementsHidden={i !== index} importantForAccessibility={i === index ? "auto" : "no-hide-descendants"}>
               <Animated.View style={{ transform: [{ translateX: of([width * 0.4, 0, -width * 0.4]) }, { scale: of([0.7, 1, 0.7]) }] }}>{p.art}</Animated.View>
               <Animated.View style={{ opacity: of([0, 1, 0]) }}>
                 <Text style={styles.title} accessibilityRole="header">
