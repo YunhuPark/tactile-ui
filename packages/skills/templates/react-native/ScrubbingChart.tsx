@@ -12,7 +12,7 @@
 // />
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View, type AccessibilityActionEvent, type LayoutChangeEvent } from "react-native";
+import { Platform, StyleSheet, Text, View, type AccessibilityActionEvent, type LayoutChangeEvent, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
@@ -28,7 +28,9 @@ export type ScrubbingChartProps = {
   onScrub?: (index: number | null) => void;
 };
 
-const PAD = 16;
+/** 위는 손가락 툴팁 자리, 아래는 살짝 띄운다 */
+const TOP = 34;
+const BOTTOM = 8;
 const STROKE = 2.6;
 /** 점과 점 사이를 몇 토막으로 나눠 굽힐지 */
 const STEPS = 8;
@@ -63,8 +65,8 @@ export function ScrubbingChart({
     return { max: points[maxI]?.value ?? 1, min: points[minI]?.value ?? 0, maxI, minI };
   }, [points]);
 
-  const xs = points.map((_, i) => PAD + (points.length < 2 ? 0 : (i / (points.length - 1)) * (width - PAD * 2)));
-  const ys = points.map((p) => PAD + (1 - (max === min ? 0.5 : (p.value - min) / (max - min))) * (height - PAD * 2));
+  const xs = points.map((_, i) => points.length < 2 ? 0 : (i / (points.length - 1)) * width);
+  const ys = points.map((p) => TOP + (1 - (max === min ? 0.5 : (p.value - min) / (max - min))) * (height - TOP - BOTTOM));
 
   // 점 사이를 부드러운 곡선으로 잇는다(가운데 점을 지나는 2차 곡선을 잘게 나눈 것)
   const curve = useMemo(() => {
@@ -82,6 +84,23 @@ export function ScrubbingChart({
     return out;
   }, [xs.join(), ys.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 채움 띠: 2px 폭 칸마다 곡선 높이를 따라간다. 칸을 겹치지 않게 정수 px 에 맞춰 줄무늬를 막는다
+  const area = useMemo(() => {
+    const out: [number, number, number][] = [];
+    let k = 1;
+    for (let x = 0; x < width; x += 2) {
+      const mid = Math.min(x + 1, width);
+      while (k < curve.length - 1 && curve[k][0] < mid) k++;
+      const [x1, y1] = curve[k - 1] ?? curve[0];
+      const [x2, y2] = curve[k] ?? curve[0];
+      const f = x2 === x1 ? 0 : Math.min(Math.max((mid - x1) / (x2 - x1), 0), 1);
+      out.push([x, Math.round(y1 + (y2 - y1) * f + STROKE / 2), Math.min(2, width - x)]);
+    }
+    return out;
+  }, [curve, width]);
+  const top = Math.min(...ys);
+  const fade = useMemo(() => gradientDown(color), [color]);
+
   useEffect(() => {
     count.value = points.length;
   }, [points.length, count]);
@@ -89,7 +108,7 @@ export function ScrubbingChart({
   const onLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
     setWidth(w);
-    plotW.value = w - PAD * 2;
+    plotW.value = w;
     if (!reduce) reveal.value = withTiming(1, { duration: drawInMs, easing: Easing.out(Easing.cubic) });
     else reveal.value = 1;
   };
@@ -106,9 +125,9 @@ export function ScrubbingChart({
     "worklet";
     const n = count.value;
     if (n === 0 || plotW.value <= 0) return;
-    const t = Math.min(Math.max((x - PAD) / plotW.value, 0), 1);
+    const t = Math.min(Math.max(x / plotW.value, 0), 1);
     const i = Math.round(t * (n - 1));
-    guideX.value = PAD + (n < 2 ? 0 : (i / (n - 1)) * plotW.value);
+    guideX.value = (n < 2 ? 0 : (i / (n - 1)) * plotW.value);
     if (i !== last.value) {
       last.value = i;
       runOnJS(select)(i);
@@ -133,7 +152,7 @@ export function ScrubbingChart({
       last.value = -1;
     });
 
-  const clip = useAnimatedStyle(() => ({ width: reveal.value * Math.max(plotW.value + PAD * 2, 0) }));
+  const clip = useAnimatedStyle(() => ({ width: reveal.value * Math.max(plotW.value, 0) }));
   const guide = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateX: guideX.value }] }));
 
   const moveA11y = (e: AccessibilityActionEvent) => {
@@ -160,6 +179,10 @@ export function ScrubbingChart({
           {width > 0 ? (
             <>
               <Animated.View style={[styles.clip, { height }, clip]}>
+                {/* 선 아래를 위에서 아래로 옅어지는 색으로 채운다(가는 세로 띠를 이어 붙인다) */}
+                {area.map(([x, y, w], k) => (
+                  <View key={`a${k}`} style={[styles.area, { height: height - y, left: x, opacity: FILL * (1 - (y - top) / Math.max(height - top, 1)), top: y, width: w }, fade]} />
+                ))}
                 {curve.slice(1).map(([x2, y2], k) => {
                   const [x1, y1] = curve[k];
                   const len = Math.hypot(x2 - x1, y2 - y1);
@@ -203,7 +226,17 @@ export function ScrubbingChart({
   );
 }
 
+/** 위에서 아래로 사라지는 색. 새 구조(New Architecture)가 아니면 채움이 보이지 않는다 */
+const FILL = 0.22;
+function gradientDown(color: string): ViewStyle {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color);
+  const hex = m ? (m[1].length === 3 ? m[1].replace(/./g, (c) => c + c) : m[1]) : null;
+  const clear = hex ? `rgba(${parseInt(hex.slice(0, 2), 16)}, ${parseInt(hex.slice(2, 4), 16)}, ${parseInt(hex.slice(4, 6), 16)}, 0)` : "transparent";
+  return { [Platform.OS === "web" ? "backgroundImage" : "experimental_backgroundImage"]: `linear-gradient(180deg, ${color}, ${clear})` } as ViewStyle;
+}
+
 const styles = StyleSheet.create({
+  area: { position: "absolute" },
   clip: { left: 0, overflow: "hidden", position: "absolute", top: 0 },
   dot: { backgroundColor: "#fff", borderRadius: 6, borderWidth: 3, height: 12, position: "absolute", width: 12 },
   guide: { left: 0, position: "absolute", top: 0, width: 1 },

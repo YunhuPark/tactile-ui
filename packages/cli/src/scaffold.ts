@@ -746,7 +746,7 @@ export function generateAppShell(spec: AppSpec, opts: { materialImport?: "materi
       const sheetHeight = `      detents: const ${detents},\n`;
       const sheetSlider = (fan ? inSheet(fanStack("setSheet")) : "") + (wheel ? inSheet(whenWheel("setSheet")) : "") + (on("haptic-slider", i) ? inSheet(amountSlider("setSheet")) : "");
       const chart = on("scrubbing-chart", i)
-        ? `                  const SizedBox(height: 16),\n${look === "card" ? "" : "                  Container(\n                    padding: const EdgeInsets.all(8),\n                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                    child: "}                  SizedBox(\n                    height: 150,\n                    child: _loading\n                        ? null\n                        : ScrubbingChart(\n                            points: const [\n${weekPoints(t.metricValue).map((w) => `                              ChartPoint('${w.label}', ${w.value}),\n`).join("")}                            ],\n                            height: 150,\n                            color: kBrand,\n                            format: ${t.metricSuffix ? `(v) => '\${_comma(v)}${dartStr(t.metricSuffix).slice(1)}` : `_comma`},\n                            semanticLabel: ${dartStr(`${t.metricLabel} 일주일 흐름`)},\n                          ),\n                  ),\n${look === "card" ? "" : "                  ),\n"}`
+        ? `                  const SizedBox(height: 16),\n${look === "card" ? "" : "                  Container(\n                    padding: const EdgeInsets.all(8),\n                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),\n                    child: "}                  SizedBox(\n                    height: 190,\n                    child: _loading\n                        ? null\n                        : ScrubbingChart(\n                            points: const [\n${weekPoints(t.metricValue).map((w) => `                              ChartPoint('${w.label}', ${w.value}),\n`).join("")}                            ],\n                            height: 190,\n                            color: kBrand,\n                            format: ${t.metricSuffix ? `(v) => '\${_comma(v)}${dartStr(t.metricSuffix).slice(1)}` : `_comma`},\n                            semanticLabel: ${dartStr(`${t.metricLabel} 일주일 흐름`)},\n                          ),\n                  ),\n${look === "card" ? "" : "                  ),\n"}`
         : "";
       /** 숫자 블록(이름 · 숫자). 링이 있으면 오른쪽에 목표 링을 둔다 */
       const rolling = `RollingCounter(\n  value: _value,\n  suffix: ${dartStr(t.metricSuffix)},\n  style: const TextStyle(${look === "card" ? "" : "color: Colors.white, "}fontSize: ${look === "bold" ? 40 : 30}, fontWeight: FontWeight.w800, letterSpacing: -0.6, height: 1.2),\n)`;
@@ -2597,7 +2597,7 @@ ${look === "photo" ? "          {/* 사진이 들어갈 자리. 실제 앱에서
                 points={[
 ${weekPoints(t.metricValue).map((w) => `                  { label: "${w.label}", value: ${w.value} },`).join("\n")}
                 ]}
-                height={150}
+                height={190}
                 color={BRAND}
                 format={(v) => Math.round(v).toLocaleString() + ${jsStr(t.metricSuffix)}}
                 accessibilityLabel={${jsStr(`${t.metricLabel} 일주일 흐름`)}}
@@ -2914,7 +2914,7 @@ function FlipBack({ label, title }: { label: string; title: string }) {
     lock ? `  lock: { ...StyleSheet.absoluteFillObject, backgroundColor: "#fff", justifyContent: "center", paddingHorizontal: 24 },\n` : "",
     zoom ? `  zoom: { borderRadius: 24, height: 220, marginBottom: 16, marginHorizontal: 16, overflow: "hidden" },\n  zoomPhoto: { height: 220 },\n` : "",
     detailTabs ? `  part: { gap: 8, paddingBottom: 8, paddingHorizontal: 16, paddingTop: 24 },\n  partTitle: { color: "#191F28", fontSize: 19, fontWeight: "800", marginBottom: 4 },\n  partLine: { backgroundColor: BACKGROUND, borderRadius: 16, gap: 4, padding: 16 },\n  partEnd: { height: 240 },\n` : "",
-    picked.has("scrubbing-chart") ? `  chart: { height: 150, marginTop: 10 },\n` : "",
+    picked.has("scrubbing-chart") ? `  chart: { height: 190, marginTop: 10 },\n` : "",
     picked.has("magnetic-fab") ? `  fabText: { color: "#fff", fontSize: 28, lineHeight: 32 },\n` : "",
     picked.has("parallax-card") && !picked.has("snap-carousel") && !picked.has("double-tap-like") && !deck ? `  photoText: { color: "#fff", fontSize: 18, fontWeight: "700" },\n` : "",
     picked.has("snap-carousel") || picked.has("double-tap-like") || deck

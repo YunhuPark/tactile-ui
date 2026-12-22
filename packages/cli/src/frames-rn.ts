@@ -7980,7 +7980,8 @@ const fs = StyleSheet.create({
   sub: { color: "rgba(255,255,255,0.6)", fontSize: 12 },
   white: { color: "#fff", fontSize: 18 },
   player: { elevation: 12, overflow: "hidden", position: "absolute", shadowOpacity: 0.35, shadowRadius: 24 },
-  shade: { backgroundColor: "rgba(18,18,18,0.75)" },
+  // 위는 옅고 아래로 갈수록 짙은 덧칠(사이트와 같은 값). 새 구조(New Architecture)가 아니면 덧칠이 없다
+  shade: { [Platform.OS === "web" ? "backgroundImage" : "experimental_backgroundImage"]: "linear-gradient(180deg, rgba(18,18,18,0.15) 0%, #121212 72%)" } as ViewStyle,
   mini: { alignItems: "center", flexDirection: "row", height: F_MINI, left: 0, paddingHorizontal: 10, position: "absolute", right: 0, top: 0 },
   miniMain: { alignItems: "center", flex: 1, flexDirection: "row", gap: 12 },
   miniArt: { borderRadius: 4, height: 40, width: 40 },
