@@ -2119,7 +2119,7 @@ export function generateRNAppShell(spec: AppSpec): string {
   const loader = !shimmer;
   /** 흐르는 색(gradient)을 쓰는지 */
   const frameCode = fr ? rnFrame(fr.kind, s.frame!) : null;
-  const flows = frameCode?.code.includes("gradient(") || look === "photo" || deck || scenery || (["snap-carousel", "double-tap-like", "flip-card", "fan-card-stack", "hold-compare", "onboarding-intro"] as const).some((m) => picked.has(m));
+  const flows = /(^|[^-\w])gradient\(/.test(frameCode?.code ?? "") || look === "photo" || deck || scenery || (["snap-carousel", "double-tap-like", "flip-card", "fan-card-stack", "hold-compare", "onboarding-intro"] as const).some((m) => picked.has(m));
   /** 이 앱이 쓰는 선 아이콘만 넣는다 */
   const lineIcons = usedIcons(s);
   const gooey = picked.has("gooey-segmented");

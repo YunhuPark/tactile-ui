@@ -4585,21 +4585,25 @@ class _FDot extends StatelessWidget {
           HapticFeedback.selectionClick();
           onTap();
         },
-        child: AnimatedScale(
-          scale: on ? 1.25 : 1,
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.elasticOut,
-          child: Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: on ? const Color(0xFF191F28) : Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 8)],
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          child: AnimatedRotation(
+            turns: on ? 0.125 : 0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            child: Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 8)],
+              ),
+              child: const Text('+', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.black)),
             ),
-            child: Text('+', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: on ? Colors.white : const Color(0xFF191F28))),
           ),
         ),
       ),

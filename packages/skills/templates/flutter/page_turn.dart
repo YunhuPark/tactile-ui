@@ -84,6 +84,8 @@ class _PageTurnState extends State<PageTurn> with TickerProviderStateMixin {
         ),
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
         child: Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
           children: [
             Text(widget.pages[i], style: const TextStyle(fontSize: 16, height: 1.85, color: Color(0xFF2B2B2B)).merge(widget.style)),
             Positioned(

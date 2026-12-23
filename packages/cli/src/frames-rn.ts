@@ -1691,7 +1691,7 @@ const fs = StyleSheet.create({
 const diary = () =>
   frame(
     ["streaming-text"],
-    [react("useState"), rn("Pressable", "ScrollView", "StyleSheet", "Text", "TextInput", "View")],
+    [react("useState"), rn("Platform", "Pressable", "ScrollView", "StyleSheet", "Text", "TextInput", "View", "type ViewStyle")],
     `
 const F_MOODS = [
   { e: "😄", n: "아주 좋음", c: "#FFE066" },
@@ -1708,7 +1708,7 @@ function Frame({ topInset }: { topInset: number }) {
   const [text, setText] = useState("");
   const [saved, setSaved] = useState(false);
   return (
-    <ScrollView style={[fs.fill, { backgroundColor: mood === null ? "#fff" : F_MOODS[mood].c }]} contentContainerStyle={[fs.page, { paddingTop: topInset + 8 }]}>
+    <ScrollView style={[fs.fill, { backgroundColor: "#fff" }, mood !== null && ({ [Platform.OS === "web" ? "backgroundImage" : "experimental_backgroundImage"]: \`linear-gradient(180deg, \${F_MOODS[mood].c} 0%, #ffffff 70%)\` } as ViewStyle)]} contentContainerStyle={[fs.page, { paddingTop: topInset + 8 }]}>
       <Text style={fs.date}>12월 18일 목요일</Text>
       <Text style={fs.title}>오늘 기분은 어땠어요?</Text>
       <View style={fs.moods}>
@@ -3214,9 +3214,9 @@ function FChoice({ label, on, onPress }: { label: string; on: boolean; onPress: 
 /** 사진 위의 + 점 */
 const DOT = `
 function FDot({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  const s = useRef(new Animated.Value(1)).current;
+  const s = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(s, { toValue: on ? 1.25 : 1, useNativeDriver: true, stiffness: 500, damping: 9, mass: 1 }).start();
+    Animated.spring(s, { toValue: on ? 1 : 0, useNativeDriver: true, stiffness: 400, damping: 22, mass: 1 }).start();
   }, [on, s]);
   return (
     <Pressable
@@ -3229,9 +3229,9 @@ function FDot({ label, on, onPress }: { label: string; on: boolean; onPress: () 
       }}
     >
       <Animated.View
-        style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 3, borderColor: "#fff", backgroundColor: on ? "#191F28" : "#fff", alignItems: "center", justifyContent: "center", elevation: 4, shadowOpacity: 0.25, shadowRadius: 6, transform: [{ scale: s }] }}
+        style={{ width: 28, height: 28, margin: 1, borderRadius: 14, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", elevation: 4, shadowOpacity: 0.25, shadowRadius: 6, transform: [{ rotate: s.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "45deg"] }) }] }}
       >
-        <Text style={{ fontSize: 16, fontWeight: "800", color: on ? "#fff" : "#191F28" }}>+</Text>
+        <Text style={{ fontSize: 16, fontWeight: "700", color: "#000" }}>+</Text>
       </Animated.View>
     </Pressable>
   );
@@ -4804,14 +4804,14 @@ const F_TAGS = ["전체", "운동", "독서", "게임", "사진"];
 const F_WELCOME = ["새로 오신 분 환영해요! 🎉", "이번 주 토요일 7시에 만나요", "처음엔 가볍게 와서 인사만 해도 돼요"];
 
 /** 가입한 카드가 그대로 펼쳐지는 대화방 */
-function FRoom({ j, onClose }: { j: number; onClose: () => void }) {
+function FRoom({ j, onClose, topInset }: { j: number; onClose: () => void; topInset: number }) {
   const s = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.spring(s, { toValue: 1, useNativeDriver: true, ...SPRING }).start();
   }, [s]);
   const c = F_CLUBS[j];
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, fs.room, { opacity: s, transform: [{ scale: s.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, fs.room, { paddingTop: topInset, opacity: s, transform: [{ scale: s.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }] }]}>
       <View style={[fs.roomHead, gradient(c.c[0], c.c[1], 165)]}>
         <Pressable
           accessibilityRole="button"
@@ -4892,7 +4892,7 @@ function Frame({ topInset }: { topInset: number }) {
           )}
         />
       </ScrollView>
-      {room !== null && <FRoom j={room} onClose={() => setRoom(null)} />}
+      {room !== null && <FRoom j={room} onClose={() => setRoom(null)} topInset={topInset} />}
     </View>
   );
 }
