@@ -7,6 +7,10 @@
 AI 코딩 에이전트(Claude Code · Cursor · Codex)가 찍어내는 밋밋한 모바일 UI(Mobile AI Slop)를
 스프링 물리 · 햅틱 · 제스처가 살아 있는 화면으로 바꾸는 **모바일 UX 하네스**입니다. Flutter는 모션 49종·키트 8종 전부, React Native(Expo)도 모션 49종·키트 8종을 모두 지원합니다.
 
+<p align="center"><img src="docs/demo.webp" alt="만들고 싶은 앱을 글로 적으면 앱 화면과 코드가 나오는 화면" width="800"></p>
+
+<p align="center"><sub>1/3 만들고 싶은 앱을 글로 적기 → 2/3 움직이는 앱 화면 확인 → 3/3 코드 받아 내 앱에 넣기</sub></p>
+
 - **라이브 데모:** https://tactile-ui-gules.vercel.app — 모션 쇼케이스 · [AI App Director](https://tactile-ui-gules.vercel.app/director) · [CLI 문서](https://tactile-ui-gules.vercel.app/docs)
 - **분야별 예시 앱:** [체험](https://tactile-ui-gules.vercel.app/explore) — 분야마다 그 분야 앱의 손짓(밀기 · 끌기 · 꾹 누르기 · 두 손가락)을 넣은 첫 화면. 폰에서 「홈 화면에 추가」하면 주소창 없이 앱처럼 열립니다.
 - **폰에서 만져 보기:** CLI가 만드는 Flutter · React Native 앱 뼈대를 웹으로 빌드한 모음 — [Flutter](https://yunhupark.github.io/tactile-ui/flutter/) · [React Native](https://yunhupark.github.io/tactile-ui/rn/)
