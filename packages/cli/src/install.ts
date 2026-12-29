@@ -1,5 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep, win32 } from "node:path";
 import { antiSlop, BASE_DEPENDENCIES, commands, FRAMEWORK_LABEL, loadRegistry, registryRaw, templates, type Framework } from "./assets.js";
 import type { Agent, MaterialImport } from "./detect.js";
 
@@ -109,7 +109,7 @@ export function planInit(opts: { root: string; agents: Agent[]; materialImport: 
   }
 
   if (opts.agents.includes("codex")) {
-    const p = join(opts.root, "AGENTS.md");
+    const p = safeProjectFile(opts.root, "AGENTS.md");
     const existing = existsSync(p) ? readFileSync(p, "utf8") : null;
     ops.push({ path: "AGENTS.md", content: mergeAgentsMd(existing, codexBlock(Object.keys(cmds), fw)) });
   }
@@ -170,13 +170,42 @@ export function planAdd(opts: { ids: string[]; dir: string; materialImport: Mate
   return { ops, unknown, unsupported, dependencies };
 }
 
+/** Reject writes through links or outside the explicitly selected project root. */
+function safeProjectFile(root: string, path: string): string {
+  const base = realpathSync(root);
+  if (!path || isAbsolute(path) || win32.isAbsolute(path) || path.includes(":") ||
+      path.includes("\0") || path.split(/[\\/]/).includes("..")) {
+    throw new Error(`Unsafe project path: ${path}`);
+  }
+  const abs = resolve(base, path);
+  const rel = relative(base, abs);
+  if (!rel || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    throw new Error(`Unsafe project path: ${path}`);
+  }
+  let current = base;
+  const parts = rel.split(sep);
+  for (const [index, part] of parts.entries()) {
+    current = join(current, part);
+    const st = lstatSync(current, { throwIfNoEntry: false });
+    if (!st) break;
+    const last = index === parts.length - 1;
+    if (st.isSymbolicLink() || (last ? !st.isFile() || st.nlink > 1 : !st.isDirectory())) {
+      throw new Error(`Unsafe project path: ${path}`);
+    }
+  }
+  return abs;
+}
+
 export function applyOps(root: string, ops: FileOp[], dryRun: boolean): OpResult[] {
+  // Validate the entire batch before reading or writing any target.
+  for (const op of ops) safeProjectFile(root, op.path);
   return ops.map(({ path, content }) => {
-    const abs = join(root, path);
+    const abs = safeProjectFile(root, path);
     const before = existsSync(abs) ? readFileSync(abs, "utf8") : null;
     const status: OpStatus = before === null ? "create" : before === content ? "unchanged" : "update";
     if (!dryRun && status !== "unchanged") {
       mkdirSync(dirname(abs), { recursive: true });
+      safeProjectFile(root, path);
       writeFileSync(abs, content);
     }
     return { path, status };
